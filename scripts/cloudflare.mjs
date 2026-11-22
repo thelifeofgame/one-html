@@ -181,18 +181,27 @@ async function deploy() {
   const result = run(["deploy", "--config", sandbox], { capture: true });
   const candidates =
     result.stdout.match(/https:\/\/[a-z0-9.-]+\.workers\.dev\b/g) || [];
+  const customSandboxOrigin = base.vars?.SANDBOX_ORIGIN || config.vars?.SANDBOX_ORIGIN;
   const playOrigin =
+    (customSandboxOrigin && !customSandboxOrigin.endsWith(".workers.dev")
+      ? customSandboxOrigin
+      : null) ||
     candidates.find(
       (value) => new URL(value).hostname.split(".")[0] === playConfig.name,
     ) ||
-    config.vars?.SANDBOX_ORIGIN;
+    customSandboxOrigin;
   if (!playOrigin)
     throw new Error(
       "The player deployed, but its URL could not be verified. Check the Cloudflare dashboard before retrying.",
     );
+  const customSiteOrigin = base.vars?.SITE_ORIGIN || config.vars?.SITE_ORIGIN;
   config.vars = {
     ...config.vars,
     DEMO_ONLY: "false",
+    SITE_ORIGIN:
+      (customSiteOrigin && !customSiteOrigin.endsWith(".workers.dev")
+        ? customSiteOrigin
+        : config.vars?.SITE_ORIGIN) || "https://onehtmlapp.com",
     SANDBOX_ORIGIN: playOrigin,
   };
   await saveConfig(production, config);
@@ -200,6 +209,9 @@ async function deploy() {
   const prodCandidates =
     prodResult.stdout.match(/https:\/\/[a-z0-9.-]+\.workers\.dev\b/g) || [];
   const siteOrigin =
+    (config.vars?.SITE_ORIGIN && !config.vars.SITE_ORIGIN.endsWith(".workers.dev")
+      ? config.vars.SITE_ORIGIN
+      : null) ||
     prodCandidates.find(
       (value) => new URL(value).hostname.split(".")[0] === config.name,
     ) ||

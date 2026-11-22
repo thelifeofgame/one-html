@@ -399,22 +399,32 @@ export async function loadWorkIntoPlayground({ workId, workObj, state, t, icon, 
     const versionsRes = await fetch(`/api/works/${encodeURIComponent(workId)}/versions`);
     if (!versionsRes.ok) throw new Error(t("Could not load work versions.", "无法加载作品版本。"));
     const versionsData = await versionsRes.json();
-    const targetVersionId =
-      versionsData.current_version_id ||
-      versionsData.versions?.find((v) => v.status === "published")?.id ||
-      versionsData.versions?.[0]?.id;
+    const targetVersion =
+      versionsData.versions?.find((v) => v.id === versionsData.current_version_id) ||
+      versionsData.versions?.find((v) => v.status === "published") ||
+      versionsData.versions?.[0];
+    const targetVersionId = targetVersion?.id || versionsData.current_version_id;
     if (!targetVersionId) throw new Error(t("No archived source found for this work.", "该作品暂无可用源码存档。"));
     const srcRes = await fetch(`/api/works/${encodeURIComponent(workId)}/versions/${encodeURIComponent(targetVersionId)}/source`);
     if (!srcRes.ok) throw new Error(t("Could not load work source.", "无法读取作品源码。"));
     const srcData = await srcRes.json();
     const html = srcData.html || "";
-    const displayTitle = (state.lang === "zh" && workObj?.title_zh) ? workObj.title_zh : (workObj?.title || versionsData.title || workId);
+    const origTitle = workObj?.title || versionsData.title || workId;
+    const displayTitle = (state.lang === "zh" && workObj?.title_zh) ? workObj.title_zh : origTitle;
 
     const applyWorkSource = () => {
       state.playground.code = html;
       state.playground.loadedWorkHtml = html;
       state.playground.dirtyDraft = false;
-      state.playground.activeWork = { id: workId, title: displayTitle };
+      state.playground.activeWork = {
+        id: workId,
+        title: displayTitle,
+        origTitle,
+        category: workObj?.category || "game",
+        credit: workObj?.credit || "",
+        license: workObj?.license || targetVersion?.license || "",
+        source_url: workObj?.source_url || targetVersion?.source_url || "",
+      };
       savePlaygroundDraft("");
       const textarea = document.getElementById("playground-textarea");
       if (textarea) textarea.value = html;
@@ -763,13 +773,36 @@ function bindPlaygroundEvents({ state, t, icon, toast, openUpload }) {
   });
 
   btnSubmit?.addEventListener("click", () => {
-    const code = state.playground.code;
+    const code = state.playground.code || "";
     if (!code.trim()) {
       toast(t("Please write or paste code first.", "请先编写或粘贴 HTML 代码。"));
       return;
     }
+    const byteLength = new TextEncoder().encode(code).length;
+    if (byteLength > MAX_HTML_BYTES) {
+      toast(t("The HTML file must be smaller than 2 MB.", "HTML 文件不能超过 2 MB。"));
+      return;
+    }
+    let remixPreset = null;
+    const origWork = state.playground.activeWork;
+    if (origWork && origWork.id) {
+      const fullWork = state.works?.find((w) => w.id === origWork.id) || origWork;
+      const origTitle = origWork.origTitle || origWork.title || fullWork.title || origWork.id;
+      const origSourceUrl = fullWork.source_url || origWork.source_url || "";
+      remixPreset = {
+        id: origWork.id,
+        title: `${origTitle} (Remix)`.slice(0, 80),
+        category: fullWork.category || origWork.category || "game",
+        credit: fullWork.credit || origWork.credit || "",
+        license: fullWork.license || origWork.license || "",
+        variant: "adapted",
+        source_url: `${location.origin}/work/${origWork.id}`,
+        adaptation_note: `Remixed from "${origTitle}" (${location.origin}/work/${origWork.id}) in OneHTML Live Playground.`,
+        source_note: origSourceUrl ? `Original upstream source: ${origSourceUrl}` : "",
+      };
+    }
     if (typeof openUpload === "function") {
-      openUpload(null, code);
+      openUpload(null, code, remixPreset);
     }
   });
 }

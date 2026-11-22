@@ -4,3 +4,5 @@ Disallow: /api/
 Disallow: /play/
 
 Sitemap: https://onehtmlapp.com/sitemap.xml
+# LLMs: https://onehtmlapp.com/llms.txt
+# Feed: https://onehtmlapp.com/feed.xml

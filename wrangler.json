@@ -15,7 +15,9 @@
       "/api/*",
       "/play/*",
       "/work/*",
+      "/embed/*",
       "/sitemap.xml",
+      "/feed.xml",
       "/games",
       "/experiments",
       "/tools",
@@ -37,8 +39,8 @@
   ],
   "vars": {
     "DEMO_ONLY": "false",
-    "SITE_ORIGIN": "https://onehtml.dev",
-    "SANDBOX_ORIGIN": "https://onehtmlusercontent.com"
+    "SITE_ORIGIN": "https://onehtmlapp.com",
+    "SANDBOX_ORIGIN": "https://sandbox.onehtmlapp.com"
   },
   "observability": {
     "enabled": true,

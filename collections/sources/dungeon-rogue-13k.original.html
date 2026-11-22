@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="crypt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Crypt of 13K — Turn-Based Micro Roguelike</title>
+<style>
+:root{--bg:#08070c;--panel:#12101b;--panel-alt:#1b1828;--border:#312b4b;--ink:#f3f0ff;--muted:#938bb8;--gold:#fbbf24;--crimson:#f43f5e;--emerald:#10b981;--mana:#38bdf8;--arcane:#c084fc;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}[data-theme="amber"]{--bg:#0f0a05;--panel:#1c1309;--panel-alt:#291c0e;--border:#4d351b;--ink:#fef3c7;--muted:#b49264;--gold:#f59e0b;--crimson:#ef4444;--emerald:#34d399;--mana:#60a5fa}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 20%,#1a1528 0%,var(--bg) 80%);color:var(--ink);font-family:var(--font);user-select:none;touch-action:none}.app{display:flex;flex-direction:column;width:100vw;height:100vh;max-width:1160px;margin:0 auto}.topbar{height:48px;padding:0 12px;background:rgba(18,16,27,0.94);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;letter-spacing:0.4px;white-space:nowrap}.brand-icon{width:24px;height:24px;border-radius:6px;background:linear-gradient(135deg,var(--gold),var(--crimson));display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;color:#08070c;font-weight:900;box-shadow:0 0 12px rgba(251,191,36,0.35)}.hud-pills{display:flex;align-items:center;gap:8px;font-family:var(--mono)}.pill{background:var(--panel-alt);border:1px solid var(--border);border-radius:6px;padding:3px 8px;display:flex;align-items:baseline;gap:5px}.pill-lbl{font-size:10px;color:var(--muted)}.pill-val{font-size:13px;font-weight:700;color:var(--ink)}.pill-val.hp{color:var(--crimson)}.pill-val.gold{color:var(--gold)}.pill-val.flr{color:var(--mana)}.actions{display:flex;align-items:center;gap:6px}.btn{height:28px;padding:0 9px;border-radius:6px;border:1px solid var(--border);background:var(--panel-alt);color:var(--ink);font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all 0.14s ease;white-space:nowrap}.btn:hover{border-color:var(--gold);color:var(--gold)}.btn.primary{background:linear-gradient(135deg,var(--gold),#f59e0b);color:#08070c;border-color:transparent;font-weight:800}.workspace{flex:1;display:grid;grid-template-columns:250px 1fr 260px;gap:12px;padding:10px 12px;min-height:0;align-items:center}.sidebar{background:rgba(18,16,27,0.88);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;height:100%;max-height:740px;overflow-y:auto}.card{background:var(--panel-alt);border:1px solid var(--border);border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:7px}.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--gold);display:flex;justify-content:space-between;align-items:center}.stat-rows{display:grid;grid-template-columns:1fr auto;gap:5px 8px;font-size:11.5px;font-family:var(--mono)}.stat-rows span.k{color:var(--muted);font-family:var(--font)}.inv-grid{display:flex;flex-direction:column;gap:6px}.inv-btn{width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:rgba(8,7,12,0.55);color:var(--ink);font-size:11.5px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-family:var(--font);transition:all 0.12s}.inv-btn:hover{border-color:var(--arcane);background:rgba(192,132,252,0.12)}.inv-badge{font-family:var(--mono);font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--panel);color:var(--gold)}.stage-wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:6px}canvas#dungeon{max-width:100%;max-height:100%;width:auto;height:auto;aspect-ratio:1 / 1;border-radius:14px;border:2px solid var(--border);box-shadow:0 0 32px rgba(0,0,0,0.75),inset 0 0 18px rgba(251,191,36,0.08);background:#060509;display:block;image-rendering:pixelated}.combat-banner{width:100%;max-width:540px;padding:5px 10px;border-radius:8px;background:rgba(27,24,40,0.92);border:1px solid var(--border);font-family:var(--mono);font-size:11.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;flex-shrink:0}.log-list{display:flex;flex-direction:column;gap:5px;font-size:11px;font-family:var(--mono);max-height:220px;overflow-y:auto}.log-line{padding:4px 6px;border-radius:4px;background:rgba(8,7,12,0.55);border-left:2px solid var(--gold);color:var(--ink);line-height:1.35}.log-line.dmg{border-left-color:var(--crimson)}.log-line.loot{border-left-color:var(--emerald)}.log-line.arc{border-left-color:var(--arcane)}.mobile-pad{display:none;width:100%;max-width:390px;padding:2px 8px 8px;grid-template-columns:1.2fr 1fr;gap:8px;align-items:center;flex-shrink:0}.dpad-cluster{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.pad-btn{height:36px;border-radius:8px;border:1px solid var(--border);background:var(--panel-alt);color:var(--ink);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}.pad-btn:active{transform:scale(0.95);border-color:var(--gold);color:var(--gold)}.quick-cluster{display:flex;flex-direction:column;gap:5px}.overlay-modal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,7,12,0.82);backdrop-filter:blur(4px);border-radius:14px;z-index:10;padding:16px}.overlay-modal.hidden{display:none}.modal-card{background:var(--panel);border:1px solid var(--gold);box-shadow:0 0 30px rgba(251,191,36,0.22);border-radius:14px;padding:20px 18px;max-width:330px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px}.modal-head{font-size:20px;font-weight:900;letter-spacing:0.6px;color:var(--gold)}.modal-sub{font-size:12px;color:var(--muted);line-height:1.45}.modal-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--panel-alt);padding:10px;border-radius:8px;border:1px solid var(--border);font-family:var(--mono)}@media (max-width:920px){.workspace{grid-template-columns:1fr;padding:4px 8px;gap:4px}.sidebar{display:none}.mobile-pad{display:grid;margin:0 auto}.topbar{height:42px;padding:0 8px}.pill{padding:2px 6px}.pill-val{font-size:11.5px}canvas#dungeon{max-height:55vh}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+<div class="brand">
+<div class="brand-icon">⚔</div>
+<span id="ui-title">CRYPT OF 13K</span>
+</div>
+<div class="hud-pills">
+<div class="pill">
+<span class="pill-lbl" id="lbl-hp">HP</span>
+<span class="pill-val hp" id="val-hp">24/24</span>
+</div>
+<div class="pill">
+<span class="pill-lbl" id="lbl-flr">FLR</span>
+<span class="pill-val flr" id="val-flr">1</span>
+</div>
+<div class="pill">
+<span class="pill-lbl" id="lbl-score">GOLD</span>
+<span class="pill-val gold" id="val-score">0</span>
+</div>
+<div class="pill">
+<span class="pill-lbl" id="lbl-best">BEST</span>
+<span class="pill-val gold" id="val-best">0</span>
+</div>
+</div>
+<div class="actions">
+<button class="btn" id="btn-sfx">🔊 8-Bit</button>
+<button class="btn" id="btn-theme">🎨</button>
+<button class="btn" id="btn-lang">中/EN</button>
+<button class="btn primary" id="btn-new">↻ New Run</button>
+</div>
+</header>
+<main class="workspace">
+<aside class="sidebar">
+<div class="card">
+<div class="card-title">
+<span id="lbl-hero">HERO ATTRIBUTES</span>
+<span id="val-lvl" style="color:var(--emerald)">LVL 1</span>
+</div>
+<div class="stat-rows">
+<span class="k" id="k-atk">Weapon Attack</span><span id="v-atk" style="color:var(--crimson)">5</span>
+<span class="k" id="k-def">Armor Defense</span><span id="v-def" style="color:var(--mana)">1</span>
+<span class="k" id="k-xp">Experience</span><span id="v-xp" style="color:var(--arcane)">0/15</span>
+<span class="k" id="k-kills">Monsters Slain</span><span id="v-kills" style="color:var(--gold)">0</span>
+<span class="k" id="k-turns">Turns Elapsed</span><span id="v-turns">0</span>
+</div>
+</div>
+<div class="card">
+<div class="card-title"><span id="lbl-bag">ARCANE SATCHEL (HOTKEYS)</span></div>
+<div class="inv-grid">
+<button class="inv-btn" id="btn-use-potion">
+<span id="txt-potion">🧪 [1] Crimson Potion (+12 HP)</span>
+<span class="inv-badge" id="cnt-potion">1</span>
+</button>
+<button class="inv-btn" id="btn-use-scroll">
+<span id="txt-scroll">📜 [2] Nova Scroll (6 AOE Dmg)</span>
+<span class="inv-badge" id="cnt-scroll">1</span>
+</button>
+<button class="inv-btn" id="btn-use-wait">
+<span id="txt-wait">🛡️ [Space] Brace & Wait (+1 HP)</span>
+<span class="inv-badge">TURN</span>
+</button>
+</div>
+</div>
+<div class="card">
+<div class="card-title"><span id="lbl-legend">TACTICAL LEGEND</span></div>
+<div class="stat-rows" style="font-size:11px">
+<span class="k">@ Knight Hero</span><span style="color:var(--gold)">You</span>
+<span class="k">g / s / w / D</span><span style="color:var(--crimson)">Goblin / Skel / Wraith / Dragon</span>
+<span class="k">! / ? / $</span><span style="color:var(--emerald)">Potion / Scroll / Chest</span>
+<span class="k">&gt; Stairs</span><span style="color:var(--mana)">Descend Deeper</span>
+</div>
+</div>
+</aside>
+<section class="stage-wrap">
+<canvas id="dungeon" width="544" height="544"></canvas>
+<div class="combat-banner" id="combat-banner">Welcome to the Crypt of 13K. Move with WASD / Arrows or Tap Tiles.</div>
+<div class="overlay-modal hidden" id="modal-overlay">
+<div class="modal-card">
+<div class="modal-head" id="modal-title">YOU HAVE FALLEN</div>
+<div class="modal-sub" id="modal-desc">Permadeath claimed your soul in the shadowy depths.</div>
+<div class="modal-stats">
+<div>
+<div class="pill-lbl" id="mod-lbl-score">RUN SCORE</div>
+<div class="pill-val gold" id="mod-val-score" style="font-size:16px">0</div>
+</div>
+<div>
+<div class="pill-lbl" id="mod-lbl-best">BEST RECORD</div>
+<div class="pill-val gold" id="mod-val-best" style="font-size:16px">0</div>
+</div>
+</div>
+<button class="btn primary" id="btn-modal-retry" style="height:36px;justify-content:center;font-size:13px;">⚔ DESCEND AGAIN (ENTER)</button>
+</div>
+</div>
+</section>
+<aside class="sidebar">
+<div class="card">
+<div class="card-title"><span id="lbl-log">CHRONICLE OF THE CRYPT</span></div>
+<div class="log-list" id="log-list"></div>
+</div>
+<div class="card">
+<div class="card-title"><span id="lbl-guide">ROGUELIKE MECHANICS</span></div>
+<div style="font-size:11px;color:var(--muted);line-height:1.5" id="txt-guide">
+• <b>Procedural BSP Rooms</b>: Every floor generates fresh interconnected chambers & corridors.<br/>
+• <b>Raycast Fog of War</b>: Line-of-sight torchlight reveals monsters & treasures within 5.5 tiles.<br/>
+• <b>Bump-to-Attack</b>: Step into adjacent enemies to strike. Defeat the <b>Floor 5 Elder Dragon</b>—or dive deeper for endless glory!
+</div>
+</div>
+</aside>
+</main>
+<footer class="mobile-pad">
+<div class="dpad-cluster">
+<div></div>
+<button class="pad-btn" data-dir="0,-1">▲</button>
+<div></div>
+<button class="pad-btn" data-dir="-1,0">◀</button>
+<button class="pad-btn" data-dir="0,0" title="Wait">●</button>
+<button class="pad-btn" data-dir="1,0">▶</button>
+<div></div>
+<button class="pad-btn" data-dir="0,1">▼</button>
+<div></div>
+</div>
+<div class="quick-cluster">
+<button class="pad-btn" id="m-potion" style="font-size:11px;justify-content:space-between;padding:0 10px;">
+<span>🧪 Heal</span><span id="m-cnt-p" style="color:var(--gold)">1</span>
+</button>
+<button class="pad-btn" id="m-scroll" style="font-size:11px;justify-content:space-between;padding:0 10px;">
+<span>📜 Nova</span><span id="m-cnt-s" style="color:var(--arcane)">1</span>
+</button>
+</div>
+</footer>
+</div>
+<script>
+(() => {
+"use strict";
+const $ = (id) => $(id);
+let memBestScore = 0;
+const BEST_KEY = "onehtml_crypt_13k_best_v1";
+function getBestScore() {
+try {
+const v = parseInt(window.localStorage.getItem(BEST_KEY), 10);
+if (!Number.isNaN(v) && v > 0) memBestScore = v;
+} catch (_) {}
+return memBestScore;
+}
+function setBestScore(val) {
+if (val > memBestScore) memBestScore = val;
+try {
+window.localStorage.setItem(BEST_KEY, String(memBestScore));
+} catch (_) {}
+}
+const I18N = {
+en: {
+title: "CRYPT OF 13K", hp: "HP", flr: "FLR", score: "SCORE", best: "BEST", hero: "HERO ATTRIBUTES", atk: "Weapon Attack", def: "Armor Defense", xp: "Experience", kills: "Monsters Slain", turns: "Turns Elapsed", bag: "ARCANE SATCHEL (HOTKEYS)", potion: "🧪 [1] Crimson Potion (+12 HP)", scroll: "📜 [2] Nova Scroll (6 AOE Dmg)", wait: "🛡️ [Space] Brace & Wait", legend: "TACTICAL LEGEND", log: "CHRONICLE OF THE CRYPT", guide: "ROGUELIKE MECHANICS", guideHtml: "• <b>Procedural Rooms</b>: Every floor generates fresh interconnected chambers & corridors.<br/>• <b>Raycast Fog of War</b>: Line-of-sight torchlight reveals monsters & treasures within 5.5 tiles.<br/>• <b>Bump-to-Attack</b>: Step into adjacent enemies to strike. Slay the <b>Floor 5 Elder Dragon</b> for massive score!", welcome: "Entered Floor 1. Move with WASD / Arrows or tap adjacent tiles.", newRun: "↻ New Run", retry: "⚔ DESCEND AGAIN (ENTER)", fallen: "YOU HAVE FALLEN", victory: "DRAGON SLAIN // LEGEND!"
+}, zh: {
+title: "CRYPT OF 13K · 地牢微光", hp: "生命", flr: "层数", score: "积分", best: "最高", hero: "勇者属性面板", atk: "武器攻击力", def: "护甲防御力", xp: "升级经验", kills: "击杀魔物", turns: "探索回合", bag: "奥术行囊 (快捷键 / 点击)", potion: "🧪 [1] 绯红生命药水 (+12 HP)", scroll: "📜 [2] 奥术新星卷轴 (全屏 6 伤)", wait: "🛡️ [空格] 原地驻防调息", legend: "地牢图鉴说明", log: "地牢冒险编年史", guide: "核心肉鸽机制说明", guideHtml: "• <b>程序化随机地牢</b>：每层动态生成不重复的房间、走廊、宝箱与祭坛。<br/>• <b>射线迷雾视野 (FOV)</b>：火把动态照亮周围 5.5 格视野，探索未知黑暗。<br/>• <b>碰撞即战斗</b>：向相邻怪物移动即可挥剑攻击。击败第 5 层<b>远古魔龙</b>或无限深潜冲击高分！", welcome: "踏入地下城第 1 层。使用 WASD / 方向键 或点击方向键移动。", newRun: "↻ 重开", retry: "⚔ 再次深潜 (回车 / 点击)", fallen: "勇者陨落 // PERMADEATH", victory: "屠龙传说 // 荣耀加冕"
+}
+};
+let lang = "en";
+let sfxOn = true;
+let audioCtx = null;
+function ensureAudio() {
+if (!sfxOn) return null;
+if (!audioCtx) {
+const AC = window.AudioContext || window.webkitAudioContext;
+if (AC) audioCtx = new AC();
+}
+if (audioCtx && audioCtx.state === "suspended") {
+audioCtx.resume().catch(() => {});
+}
+return audioCtx;
+}
+function play8Bit(type) {
+const ctx = ensureAudio();
+if (!ctx) return;
+const now = ctx.currentTime;
+const osc = ctx.createOscillator();
+const gain = ctx.createGain();
+osc.connect(gain);
+gain.connect(ctx.destination);
+if (type === "step") {
+osc.type = "triangle";
+osc.frequency.setValueAtTime(110, now);
+osc.frequency.exponentialRampToValueAtTime(70, now + 0.035);
+gain.gain.setValueAtTime(0.08, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+osc.start(now); osc.stop(now + 0.045);
+} else if (type === "hit") {
+osc.type = "square";
+osc.frequency.setValueAtTime(240, now);
+osc.frequency.exponentialRampToValueAtTime(95, now + 0.075);
+gain.gain.setValueAtTime(0.16, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+osc.start(now); osc.stop(now + 0.085);
+} else if (type === "hurt") {
+osc.type = "sawtooth";
+osc.frequency.setValueAtTime(150, now);
+osc.frequency.exponentialRampToValueAtTime(55, now + 0.11);
+gain.gain.setValueAtTime(0.18, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+osc.start(now); osc.stop(now + 0.125);
+} else if (type === "loot") {
+osc.type = "square";
+osc.frequency.setValueAtTime(587.33, now);
+osc.frequency.setValueAtTime(880, now + 0.055);
+gain.gain.setValueAtTime(0.14, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+osc.start(now); osc.stop(now + 0.15);
+} else if (type === "nova") {
+osc.type = "sawtooth";
+osc.frequency.setValueAtTime(520, now);
+osc.frequency.exponentialRampToValueAtTime(120, now + 0.24);
+gain.gain.setValueAtTime(0.2, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+osc.start(now); osc.stop(now + 0.26);
+} else if (type === "stairs" || type === "lvl") {
+[440, 554.37, 659.25, 880].forEach((f, i) => {
+const o = ctx.createOscillator();
+const g = ctx.createGain();
+o.type = "square";
+o.connect(g); g.connect(ctx.destination);
+const t = now + i * 0.05;
+o.frequency.setValueAtTime(f, t);
+g.gain.setValueAtTime(0.12, t);
+g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+o.start(t); o.stop(t + 0.13);
+});
+} else if (type === "dead") {
+[300, 240, 180, 110].forEach((f, i) => {
+const o = ctx.createOscillator();
+const g = ctx.createGain();
+o.type = "sawtooth";
+o.connect(g); g.connect(ctx.destination);
+const t = now + i * 0.08;
+o.frequency.setValueAtTime(f, t);
+g.gain.setValueAtTime(0.15, t);
+g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+o.start(t); o.stop(t + 0.17);
+});
+}
+}
+const GRID = 17;
+const TILE = 32;
+const WALL = 1;
+const FLOOR = 0;
+const canvas = $("dungeon");
+const ctx = canvas.getContext("2d");
+let map = [];
+let visible = [];
+let explored = [];
+let monsters = [];
+let items = [];
+let floatAnims = [];
+let stairs = { x: 1, y: 1 };
+let hero = {
+x: 1, y: 1, hp: 24, maxHp: 24, atk: 5, def: 1, lvl: 1, xp: 0, nextXp: 15, potions: 1, scrolls: 1, floor: 1, score: 0, kills: 0, turns: 0, dead: false
+};
+let bestScore = getBestScore();
+let torchPhase = 0;
+function pushLog(text, kind = "") {
+const banner = $("combat-banner");
+if (banner) banner.textContent = text;
+const list = $("log-list");
+if (!list) return;
+const div = document.createElement("div");
+div.className = `log-line ${kind}`;
+div.textContent = `[T${hero.turns}] ${text}`;
+list.prepend(div);
+while (list.children.length > 14) list.removeChild(list.lastChild);
+}
+function addFloatingText(gx, gy, text, color) {
+floatAnims.push({
+x: gx * TILE + TILE / 2, y: gy * TILE + 10, text, color, life: 0.75, maxLife: 0.75
+});
+}
+function generateFloor(floorNum) {
+map = Array.from({ length: GRID }, () => Array(GRID).fill(WALL));
+visible = Array.from({ length: GRID }, () => Array(GRID).fill(false));
+explored = Array.from({ length: GRID }, () => Array(GRID).fill(false));
+monsters = [];
+items = [];
+const rooms = [];
+const attempts = 28;
+for (let i = 0; i < attempts && rooms.length < 7; i++) {
+const w = 3 + Math.floor(Math.random() * 3); 
+const h = 3 + Math.floor(Math.random() * 3);
+const rx = 1 + Math.floor(Math.random() * (GRID - w - 2));
+const ry = 1 + Math.floor(Math.random() * (GRID - h - 2));
+let overlap = false;
+for (const r of rooms) {
+if (rx <= r.x + r.w && rx + w >= r.x && ry <= r.y + r.h && ry + h >= r.y) {
+overlap = true;
+break;
+}
+}
+if (!overlap) {
+for (let yy = ry; yy < ry + h; yy++) {
+for (let xx = rx; xx < rx + w; xx++) {
+map[yy][xx] = FLOOR;
+}
+}
+const cx = Math.floor(rx + w / 2);
+const cy = Math.floor(ry + h / 2);
+if (rooms.length > 0) {
+const prev = rooms[rooms.length - 1];
+carveCorridor(prev.cx, prev.cy, cx, cy);
+}
+rooms.push({ x: rx, y: ry, w, h, cx, cy });
+}
+}
+if (rooms.length < 2) {
+for (let y = 2; y < GRID - 2; y++) {
+for (let x = 2; x < GRID - 2; x++) map[y][x] = FLOOR;
+}
+rooms.push({ x: 2, y: 2, w: 5, h: 5, cx: 4, cy: 4 });
+rooms.push({ x: 10, y: 10, w: 5, h: 5, cx: 12, cy: 12 });
+}
+hero.x = rooms[0].cx;
+hero.y = rooms[0].cy;
+const lastRoom = rooms[rooms.length - 1];
+stairs = { x: lastRoom.cx, y: lastRoom.cy };
+const enemyPool = [
+{ kind: "goblin", sym: "g", nameEn: "Cave Goblin", nameZh: "洞穴哥布林", hp: 6 + floorNum * 2, atk: 2 + floorNum, xp: 5, color: "#4ade80", score: 45 }, { kind: "skeleton", sym: "s", nameEn: "Bone Sentinel", nameZh: "骸骨卫士", hp: 9 + floorNum * 3, atk: 3 + floorNum, xp: 8, color: "#e2e8f0", score: 75 }, { kind: "wraith", sym: "w", nameEn: "Void Wraith", nameZh: "虚空幽灵", hp: 11 + floorNum * 3, atk: 4 + floorNum, xp: 12, color: "#c084fc", score: 110 }
+];
+for (let i = 1; i < rooms.length; i++) {
+const rm = rooms[i];
+const mCount = (i === rooms.length - 1 && floorNum % 5 === 0) ? 1 : (Math.random() < 0.65 ? 2 : 1);
+for (let m = 0; m < mCount; m++) {
+const mx = rm.x + Math.floor(Math.random() * rm.w);
+const my = rm.y + Math.floor(Math.random() * rm.h);
+if ((mx === hero.x && my === hero.y) || (mx === stairs.x && my === stairs.y && !(i === rooms.length - 1 && floorNum % 5 === 0))) continue;
+if (monsters.some((e) => e.x === mx && e.y === my)) continue;
+if (i === rooms.length - 1 && floorNum % 5 === 0) {
+monsters.push({
+x: mx, y: my, kind: "dragon", sym: "D", nameEn: "Elder Void Dragon", nameZh: "远古虚空魔龙", hp: 28 + floorNum * 6, maxHp: 28 + floorNum * 6, atk: 6 + floorNum * 2, xp: 35, color: "#f43f5e", score: 500, boss: true
+});
+} else {
+const maxIdx = Math.min(enemyPool.length, 1 + Math.floor(floorNum / 2) + (Math.random() < 0.4 ? 1 : 0));
+const tpl = enemyPool[Math.floor(Math.random() * maxIdx)];
+monsters.push({
+x: mx, y: my, ...tpl, maxHp: tpl.hp
+});
+}
+}
+const ix = rm.x + Math.floor(Math.random() * rm.w);
+const iy = rm.y + Math.floor(Math.random() * rm.h);
+if ((ix !== hero.x || iy !== hero.y) && (ix !== stairs.x || iy !== stairs.y) && !items.some((it) => it.x === ix && it.y === iy)) {
+const roll = Math.random();
+if (roll < 0.34) {
+items.push({ x: ix, y: iy, type: "potion", sym: "!", color: "#f43f5e" });
+} else if (roll < 0.56) {
+items.push({ x: ix, y: iy, type: "scroll", sym: "?", color: "#c084fc" });
+} else if (roll < 0.80) {
+items.push({ x: ix, y: iy, type: "gold", sym: "$", color: "#fbbf24", amount: 30 + floorNum * 15 });
+} else if (roll < 0.91) {
+items.push({ x: ix, y: iy, type: "sword", sym: "†", color: "#38bdf8" });
+} else {
+items.push({ x: ix, y: iy, type: "shield", sym: "⛨", color: "#10b981" });
+}
+}
+}
+computeFOV();
+updateUI();
+}
+function carveCorridor(x1, y1, x2, y2) {
+let x = x1, y = y1;
+while (x !== x2) {
+map[y][x] = FLOOR;
+x += x < x2 ? 1 : -1;
+}
+while (y !== y2) {
+map[y][x] = FLOOR;
+y += y < y2 ? 1 : -1;
+}
+map[y2][x2] = FLOOR;
+}
+function computeFOV() {
+for (let y = 0; y < GRID; y++) {
+for (let x = 0; x < GRID; x++) visible[y][x] = false;
+}
+const radius = 5.6;
+for (let y = 0; y < GRID; y++) {
+for (let x = 0; x < GRID; x++) {
+const dist = Math.hypot(x - hero.x, y - hero.y);
+if (dist <= radius) {
+if (hasLineOfSight(hero.x, hero.y, x, y)) {
+visible[y][x] = true;
+explored[y][x] = true;
+}
+}
+}
+}
+}
+function hasLineOfSight(x0, y0, x1, y1) {
+const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+if (steps === 0) return true;
+for (let i = 1; i < steps; i++) {
+const tx = Math.round(x0 + ((x1 - x0) * i) / steps);
+const ty = Math.round(y0 + ((y1 - y0) * i) / steps);
+if (map[ty][tx] === WALL) return false;
+}
+return true;
+}
+function gainXp(amount) {
+hero.xp += amount;
+while (hero.xp >= hero.nextXp) {
+hero.xp -= hero.nextXp;
+hero.lvl++;
+hero.nextXp = Math.round(hero.nextXp * 1.45);
+hero.maxHp += 6;
+hero.hp = hero.maxHp;
+hero.atk += 2;
+if (hero.lvl % 2 === 0) hero.def += 1;
+play8Bit("lvl");
+addFloatingText(hero.x, hero.y, `LVL ${hero.lvl}!`, "#fbbf24");
+pushLog(
+lang === "zh"
+? `✨ 升至 ${hero.lvl} 级！生命上限 +6 并回满，攻击 +2！`
+: `✨ Level Up (${hero.lvl})! Max HP +6 (Full Heal), ATK +2!`, "loot"
+);
+}
+}
+function addScore(pts) {
+hero.score += pts;
+if (hero.score > bestScore) {
+bestScore = hero.score;
+setBestScore(bestScore);
+}
+}
+function tryMoveHero(dx, dy) {
+if (hero.dead) return;
+ensureAudio();
+if (dx === 0 && dy === 0) {
+hero.turns++;
+if (hero.hp < hero.maxHp && Math.random() < 0.45) {
+hero.hp = Math.min(hero.maxHp, hero.hp + 1);
+addFloatingText(hero.x, hero.y, "+1 HP", "#10b981");
+}
+play8Bit("step");
+pushLog(lang === "zh" ? "🛡️ 原地驻防调息..." : "🛡️ You brace your shield and wait.");
+stepMonsters();
+computeFOV();
+updateUI();
+return;
+}
+const nx = hero.x + dx;
+const ny = hero.y + dy;
+if (nx < 0 || nx >= GRID || ny < 0 || ny >= GRID) return;
+if (map[ny][nx] === WALL) {
+addFloatingText(nx, ny, "BLOCKED", "#64748b");
+return;
+}
+hero.turns++;
+const target = monsters.find((m) => m.x === nx && m.y === ny);
+if (target) {
+const dmg = Math.max(1, hero.atk + Math.floor(Math.random() * 3) - 1);
+target.hp -= dmg;
+play8Bit("hit");
+addFloatingText(target.x, target.y, `-${dmg}`, "#fbbf24");
+const mName = lang === "zh" ? target.nameZh : target.nameEn;
+if (target.hp <= 0) {
+monsters = monsters.filter((m) => m !== target);
+hero.kills++;
+addScore(target.score);
+gainXp(target.xp);
+pushLog(
+lang === "zh"
+? `⚔ 斩杀 ${mName}！获得 +${target.score} 积分`
+: `⚔ Slain ${mName}! (+${target.score} Gold, +${target.xp} XP)`, "loot"
+);
+if (target.boss) {
+addFloatingText(hero.x, hero.y, "DRAGON SLAIN!", "#fbbf24");
+}
+} else {
+pushLog(
+lang === "zh"
+? `⚔ 挥剑重创 ${mName}（-${dmg} HP，余 ${target.hp}/${target.maxHp}）`
+: `⚔ You strike ${mName} for ${dmg} dmg (${target.hp}/${target.maxHp} HP)`
+);
+}
+stepMonsters();
+computeFOV();
+updateUI();
+return;
+}
+hero.x = nx;
+hero.y = ny;
+play8Bit("step");
+const itemIdx = items.findIndex((it) => it.x === nx && it.y === ny);
+if (itemIdx !== -1) {
+const it = items[itemIdx];
+items.splice(itemIdx, 1);
+play8Bit("loot");
+if (it.type === "potion") {
+hero.potions++;
+addScore(25);
+addFloatingText(nx, ny, "+POTION", "#f43f5e");
+pushLog(lang === "zh" ? "🧪 拾获绯红生命药水！" : "🧪 Picked up a Crimson Potion!", "loot");
+} else if (it.type === "scroll") {
+hero.scrolls++;
+addScore(35);
+addFloatingText(nx, ny, "+SCROLL", "#c084fc");
+pushLog(lang === "zh" ? "📜 拾获奥术新星卷轴！" : "📜 Found an Arcane Nova Scroll!", "arc");
+} else if (it.type === "gold") {
+addScore(it.amount);
+addFloatingText(nx, ny, `+${it.amount}G`, "#fbbf24");
+pushLog(lang === "zh" ? `💰 开启宝箱获得 +${it.amount} 金币积分！` : `💰 Opened treasure chest (+${it.amount} Gold)!`, "loot");
+} else if (it.type === "sword") {
+hero.atk += 2;
+addScore(60);
+addFloatingText(nx, ny, "ATK +2", "#38bdf8");
+pushLog(lang === "zh" ? "🗡️ 拾获符文阔剑，攻击力 +2！" : "🗡️ Found Runed Blade! Attack +2!", "loot");
+} else if (it.type === "shield") {
+hero.def += 1;
+addScore(60);
+addFloatingText(nx, ny, "DEF +1", "#10b981");
+pushLog(lang === "zh" ? "🛡️ 拾获秘银盾牌，护甲防御 +1！" : "🛡️ Found Mithril Buckler! Defense +1!", "loot");
+}
+}
+if (hero.x === stairs.x && hero.y === stairs.y) {
+hero.floor++;
+addScore(120 * hero.floor);
+hero.hp = Math.min(hero.maxHp, hero.hp + 4);
+play8Bit("stairs");
+pushLog(
+lang === "zh"
+? `🔽 踏入阶梯深入第 ${hero.floor} 层地牢！（回复 +4 HP）`
+: `🔽 Descended to Crypt Floor ${hero.floor}! (+4 HP recovered)`, "arc"
+);
+generateFloor(hero.floor);
+return;
+}
+stepMonsters();
+computeFOV();
+updateUI();
+}
+function usePotion() {
+if (hero.dead) return;
+if (hero.potions <= 0) {
+pushLog(lang === "zh" ? "⚠️ 行囊中没有生命药水了！" : "⚠️ No Crimson Potions left!");
+return;
+}
+hero.potions--;
+const heal = Math.min(hero.maxHp - hero.hp, 12 + hero.lvl);
+hero.hp = Math.min(hero.maxHp, hero.hp + 12 + hero.lvl);
+hero.turns++;
+play8Bit("loot");
+addFloatingText(hero.x, hero.y, `+${heal} HP`, "#10b981");
+pushLog(lang === "zh" ? `🧪 饮用生命药水，恢复 +${heal} 生命！` : `🧪 Quaffed Crimson Potion (+${heal} HP)!`, "loot");
+stepMonsters();
+computeFOV();
+updateUI();
+}
+function useNovaScroll() {
+if (hero.dead) return;
+if (hero.scrolls <= 0) {
+pushLog(lang === "zh" ? "⚠️ 行囊中没有奥术卷轴了！" : "⚠️ No Arcane Nova Scrolls left!");
+return;
+}
+hero.scrolls--;
+hero.turns++;
+play8Bit("nova");
+const dmg = 6 + hero.lvl * 2;
+let hitCount = 0;
+for (let i = monsters.length - 1; i >= 0; i--) {
+const m = monsters[i];
+if (visible[m.y][m.x] || Math.hypot(m.x - hero.x, m.y - hero.y) <= 5.5) {
+m.hp -= dmg;
+hitCount++;
+addFloatingText(m.x, m.y, `-${dmg}⚡`, "#c084fc");
+if (m.hp <= 0) {
+monsters.splice(i, 1);
+hero.kills++;
+addScore(m.score);
+gainXp(m.xp);
+}
+}
+}
+pushLog(
+lang === "zh"
+? `📜 吟唱奥术新星卷轴！对视野内 ${hitCount} 只魔物造成 ${dmg} 点雷电伤害！`
+: `📜 Unleashed Arcane Nova! Blasted ${hitCount} monsters for ${dmg} damage!`, "arc"
+);
+stepMonsters();
+computeFOV();
+updateUI();
+}
+function stepMonsters() {
+for (const m of monsters) {
+const dist = Math.abs(m.x - hero.x) + Math.abs(m.y - hero.y);
+if (dist === 1) {
+const raw = m.atk + Math.floor(Math.random() * 2);
+const dmg = Math.max(1, raw - hero.def);
+hero.hp -= dmg;
+play8Bit("hurt");
+addFloatingText(hero.x, hero.y, `-${dmg}`, "#f43f5e");
+const mName = lang === "zh" ? m.nameZh : m.nameEn;
+pushLog(
+lang === "zh"
+? `💥 ${mName} 撕咬了你（-${dmg} HP）！`
+: `💥 ${mName} hits you for ${dmg} damage!`, "dmg"
+);
+if (hero.hp <= 0) {
+hero.hp = 0;
+hero.dead = true;
+play8Bit("dead");
+setBestScore(hero.score);
+showGameOver();
+return;
+}
+} else if (visible[m.y][m.x] || dist <= 6) {
+const candidates = [];
+if (hero.x > m.x) candidates.push([1, 0]);
+else if (hero.x < m.x) candidates.push([-1, 0]);
+if (hero.y > m.y) candidates.push([0, 1]);
+else if (hero.y < m.y) candidates.push([0, -1]);
+for (const [dx, dy] of candidates) {
+const tx = m.x + dx;
+const ty = m.y + dy;
+if (
+map[ty][tx] === FLOOR &&
+!(tx === hero.x && ty === hero.y) &&
+!monsters.some((o) => o !== m && o.x === tx && o.y === ty)
+) {
+m.x = tx;
+m.y = ty;
+break;
+}
+}
+}
+}
+}
+function showGameOver() {
+const t = I18N[lang];
+$("modal-title").textContent = t.fallen;
+$("modal-desc").textContent =
+lang === "zh"
+? `你在第 ${hero.floor} 层地牢英勇陨落，共斩杀 ${hero.kills} 只魔物。`
+: `You fell on Crypt Floor ${hero.floor} after slaying ${hero.kills} monsters.`;
+$("mod-val-score").textContent = hero.score.toLocaleString();
+$("mod-val-best").textContent = bestScore.toLocaleString();
+$("modal-overlay").classList.remove("hidden");
+}
+function startNewRun() {
+hero = {
+x: 1, y: 1, hp: 24, maxHp: 24, atk: 5, def: 1, lvl: 1, xp: 0, nextXp: 15, potions: 1, scrolls: 1, floor: 1, score: 0, kills: 0, turns: 0, dead: false
+};
+floatAnims = [];
+$("modal-overlay").classList.add("hidden");
+$("log-list").innerHTML = "";
+generateFloor(1);
+pushLog(I18N[lang].welcome);
+}
+function updateUI() {
+$("val-hp").textContent = `${hero.hp}/${hero.maxHp}`;
+$("val-flr").textContent = String(hero.floor);
+$("val-score").textContent = hero.score.toLocaleString();
+$("val-best").textContent = bestScore.toLocaleString();
+$("val-lvl").textContent = `LVL ${hero.lvl}`;
+$("v-atk").textContent = String(hero.atk);
+$("v-def").textContent = String(hero.def);
+$("v-xp").textContent = `${hero.xp}/${hero.nextXp}`;
+$("v-kills").textContent = String(hero.kills);
+$("v-turns").textContent = String(hero.turns);
+$("cnt-potion").textContent = String(hero.potions);
+$("cnt-scroll").textContent = String(hero.scrolls);
+const mp = $("m-cnt-p");
+const ms = $("m-cnt-s");
+if (mp) mp.textContent = String(hero.potions);
+if (ms) ms.textContent = String(hero.scrolls);
+}
+function render(dt) {
+torchPhase += dt * 4.2;
+const flicker = Math.sin(torchPhase) * 0.04;
+ctx.fillStyle = "#060509";
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+for (let y = 0; y < GRID; y++) {
+for (let x = 0; x < GRID; x++) {
+const px = x * TILE;
+const py = y * TILE;
+const isVis = visible[y][x];
+const isExp = explored[y][x];
+if (!isVis && !isExp) {
+ctx.fillStyle = "#050408";
+ctx.fillRect(px, py, TILE, TILE);
+continue;
+}
+if (map[y][x] === WALL) {
+ctx.fillStyle = isVis ? "#27223a" : "#14111f";
+ctx.fillRect(px, py, TILE, TILE);
+ctx.fillStyle = isVis ? "#373052" : "#1b172a";
+ctx.fillRect(px + 2, py + 2, TILE - 4, 5);
+} else {
+const dist = Math.hypot(x - hero.x, y - hero.y);
+const glow = isVis ? Math.max(0.15, 1 - dist / 6.2 + flicker) : 0.22;
+ctx.fillStyle = isVis
+? `rgba(38, 32, 58, ${0.45 + glow * 0.45})`
+: "rgba(18, 16, 28, 0.7)";
+ctx.fillRect(px, py, TILE, TILE);
+ctx.fillStyle = isVis ? "rgba(251, 191, 36, 0.08)" : "rgba(148, 163, 184, 0.03)";
+ctx.fillRect(px + 15, py + 15, 2, 2);
+}
+}
+}
+if (explored[stairs.y][stairs.x]) {
+const sx = stairs.x * TILE;
+const sy = stairs.y * TILE;
+ctx.save();
+ctx.fillStyle = visible[stairs.y][stairs.x] ? "#38bdf8" : "#1e3a8a";
+ctx.strokeStyle = "#38bdf8";
+ctx.lineWidth = 2;
+ctx.strokeRect(sx + 5, sy + 5, TILE - 10, TILE - 10);
+ctx.font = "900 16px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText(">", sx + TILE / 2, sy + TILE / 2);
+ctx.restore();
+}
+for (const it of items) {
+if (!visible[it.y][it.x] && !explored[it.y][it.x]) continue;
+const ix = it.x * TILE + TILE / 2;
+const iy = it.y * TILE + TILE / 2;
+ctx.save();
+ctx.globalAlpha = visible[it.y][it.x] ? 1 : 0.45;
+ctx.fillStyle = it.color;
+ctx.font = "900 18px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText(it.sym, ix, iy);
+ctx.restore();
+}
+for (const m of monsters) {
+if (!visible[m.y][m.x]) continue;
+const mx = m.x * TILE;
+const my = m.y * TILE;
+ctx.save();
+ctx.fillStyle = "rgba(8, 7, 12, 0.75)";
+ctx.beginPath();
+ctx.arc(mx + TILE / 2, my + TILE / 2, 12, 0, Math.PI * 2);
+ctx.fill();
+ctx.lineWidth = m.boss ? 2.5 : 1.5;
+ctx.strokeStyle = m.color;
+ctx.stroke();
+ctx.fillStyle = m.color;
+ctx.font = m.boss ? "900 18px ui-monospace, monospace" : "800 15px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText(m.sym, mx + TILE / 2, my + TILE / 2);
+const pct = Math.max(0, m.hp / m.maxHp);
+ctx.fillStyle = "rgba(0,0,0,0.7)";
+ctx.fillRect(mx + 4, my + 2, TILE - 8, 3.5);
+ctx.fillStyle = m.boss ? "#f43f5e" : "#10b981";
+ctx.fillRect(mx + 4, my + 2, (TILE - 8) * pct, 3.5);
+ctx.restore();
+}
+const hx = hero.x * TILE;
+const hy = hero.y * TILE;
+ctx.save();
+const grad = ctx.createRadialGradient(
+hx + TILE / 2, hy + TILE / 2, 2, hx + TILE / 2, hy + TILE / 2, TILE * 2.2
+);
+grad.addColorStop(0, "rgba(251, 191, 36, 0.22)");
+grad.addColorStop(1, "rgba(251, 191, 36, 0)");
+ctx.fillStyle = grad;
+ctx.beginPath();
+ctx.arc(hx + TILE / 2, hy + TILE / 2, TILE * 2.2, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = "#fbbf24";
+ctx.beginPath();
+ctx.arc(hx + TILE / 2, hy + TILE / 2, 12.5, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = "#08070c";
+ctx.font = "900 16px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText("@", hx + TILE / 2, hy + TILE / 2);
+ctx.restore();
+for (let i = floatAnims.length - 1; i >= 0; i--) {
+const f = floatAnims[i];
+f.y -= 28 * dt;
+f.life -= dt;
+if (f.life <= 0) {
+floatAnims.splice(i, 1);
+continue;
+}
+ctx.save();
+ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+ctx.fillStyle = f.color;
+ctx.font = "800 12px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.fillText(f.text, f.x, f.y);
+ctx.restore();
+}
+}
+window.addEventListener("keydown", (e) => {
+if (hero.dead) {
+if (e.code === "Enter" || e.code === "Space" || e.code === "KeyR") {
+e.preventDefault();
+startNewRun();
+}
+return;
+}
+if (e.code === "ArrowUp" || e.code === "KeyW") {
+e.preventDefault(); tryMoveHero(0, -1);
+} else if (e.code === "ArrowDown" || e.code === "KeyS") {
+e.preventDefault(); tryMoveHero(0, 1);
+} else if (e.code === "ArrowLeft" || e.code === "KeyA") {
+e.preventDefault(); tryMoveHero(-1, 0);
+} else if (e.code === "ArrowRight" || e.code === "KeyD") {
+e.preventDefault(); tryMoveHero(1, 0);
+} else if (e.code === "Space" || e.code === "Period") {
+e.preventDefault(); tryMoveHero(0, 0);
+} else if (e.code === "Digit1" || e.code === "KeyH") {
+e.preventDefault(); usePotion();
+} else if (e.code === "Digit2" || e.code === "KeyE") {
+e.preventDefault(); useNovaScroll();
+} else if (e.code === "KeyR") {
+e.preventDefault(); startNewRun();
+}
+});
+canvas.addEventListener("pointerdown", (e) => {
+e.preventDefault();
+if (hero.dead) {
+startNewRun();
+return;
+}
+const rect = canvas.getBoundingClientRect();
+const gx = Math.floor(((e.clientX - rect.left) / rect.width) * GRID);
+const gy = Math.floor(((e.clientY - rect.top) / rect.height) * GRID);
+const dx = gx - hero.x;
+const dy = gy - hero.y;
+if (dx === 0 && dy === 0) {
+tryMoveHero(0, 0);
+} else if (Math.abs(dx) >= Math.abs(dy)) {
+tryMoveHero(Math.sign(dx), 0);
+} else {
+tryMoveHero(0, Math.sign(dy));
+}
+});
+document.querySelectorAll(".pad-btn[data-dir]").forEach((btn) => {
+btn.addEventListener("pointerdown", (e) => {
+e.preventDefault();
+const [dx, dy] = btn.dataset.dir.split(",").map(Number);
+tryMoveHero(dx, dy);
+});
+});
+$("btn-use-potion").addEventListener("click", usePotion);
+$("btn-use-scroll").addEventListener("click", useNovaScroll);
+$("btn-use-wait").addEventListener("click", () => tryMoveHero(0, 0));
+$("m-potion").addEventListener("pointerdown", (e) => { e.preventDefault(); usePotion(); });
+$("m-scroll").addEventListener("pointerdown", (e) => { e.preventDefault(); useNovaScroll(); });
+$("btn-new").addEventListener("click", startNewRun);
+$("btn-modal-retry").addEventListener("click", startNewRun);
+$("btn-sfx").addEventListener("click", (e) => {
+sfxOn = !sfxOn;
+e.currentTarget.textContent = sfxOn ? "🔊 8-Bit" : "🔇 Mute";
+});
+$("btn-theme").addEventListener("click", () => {
+const root = document.documentElement;
+root.dataset.theme = root.dataset.theme === "crypt" ? "amber" : "crypt";
+});
+function applyLanguage() {
+const t = I18N[lang];
+$("ui-title").textContent = t.title;
+$("lbl-hp").textContent = t.hp;
+$("lbl-flr").textContent = t.flr;
+$("lbl-score").textContent = t.score;
+$("lbl-best").textContent = t.best;
+$("lbl-hero").textContent = t.hero;
+$("k-atk").textContent = t.atk;
+$("k-def").textContent = t.def;
+$("k-xp").textContent = t.xp;
+$("k-kills").textContent = t.kills;
+$("k-turns").textContent = t.turns;
+$("lbl-bag").textContent = t.bag;
+$("txt-potion").textContent = t.potion;
+$("txt-scroll").textContent = t.scroll;
+$("txt-wait").textContent = t.wait;
+$("lbl-legend").textContent = t.legend;
+$("lbl-log").textContent = t.log;
+$("lbl-guide").textContent = t.guide;
+$("txt-guide").innerHTML = t.guideHtml;
+$("btn-new").textContent = t.newRun;
+$("btn-modal-retry").textContent = t.retry;
+}
+$("btn-lang").addEventListener("click", () => {
+lang = lang === "en" ? "zh" : "en";
+applyLanguage();
+});
+let lastTime = performance.now();
+function loop(now) {
+const dt = Math.min(0.05, (now - lastTime) / 1000);
+lastTime = now;
+render(dt);
+requestAnimationFrame(loop);
+}
+startNewRun();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

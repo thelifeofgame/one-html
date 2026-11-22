@@ -124,10 +124,18 @@ test("curated imports publish real archives, preserve versions, and retain membe
   const user = await f.account();
   const submitted = await (await f.submit(user)).json();
   await approve(f, user, submitted.id, submitted.version_id);
+  const catalogEntries = JSON.parse(
+    await readFile(new URL("../collections/catalog.json", import.meta.url), "utf8"),
+  );
+  const expectedWorks = catalogEntries.length;
+  const expectedVersions = catalogEntries.reduce(
+    (sum, item) => sum + (item.versions?.length || 0),
+    0,
+  );
   const result = await importCollection(f.store, { replaceDemos: true });
-  assert.deepEqual(result, { works: 19, versions: 27 });
+  assert.deepEqual(result, { works: expectedWorks, versions: expectedVersions });
   let catalog = await (await f.request("/api/works")).json();
-  assert.equal(catalog.works.length, 20);
+  assert.equal(catalog.works.length, expectedWorks + 1);
   assert.ok(catalog.works.some((work) => work.id === submitted.id));
   assert.ok(!catalog.works.some((work) => work.id === "tiny-sail"));
   assert.equal(
@@ -1222,13 +1230,24 @@ test("GET /api/submissions returns user's submissions and spotlight requests, an
   assert.match(appSource, /"sponsors"/);
 });
 
-test("frontend app.js implements canonical /work/:id history navigation, share link construction, related works cards, and category pathname parsing", async () => {
+test("frontend app.js and playground.js implement canonical /work/:id navigation, embed/share snippets, topic pills, in-place showcase play, and remix prefill", async () => {
   const appSource = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(appSource, /parseCategoryFromPathname/);
   assert.match(appSource, /"\/games":\s*"game"/);
   assert.match(appSource, /"\/experiments":\s*"visual"/);
   assert.match(appSource, /"\/tools":\s*"tool"/);
-  assert.match(appSource, /\$\{location\.origin\}\/work\/\$\{state\.work\.id\}/);
+  assert.match(appSource, /buildShareSnippets/);
   assert.doesNotMatch(appSource, /history\.replaceState\(null,\s*"",\s*`#work\/\$\{work\.id\}`\)/);
   assert.match(appSource, /related-work-card/);
+  assert.match(appSource, /TOPIC_PILLS/);
+  assert.match(appSource, /neon-pinball-physics/);
+  assert.match(appSource, /dungeon-rogue-13k/);
+  assert.match(appSource, /suika-merge-drop/);
+  assert.match(appSource, /showcase-player-stage/);
+  assert.match(appSource, /data-sponsor-work/);
+
+  const pgSource = await readFile(new URL("../public/playground.js", import.meta.url), "utf8");
+  assert.match(pgSource, /\(Remix\)/);
+  assert.match(pgSource, /variant:\s*"adapted"/);
+  assert.match(pgSource, /2 \* 1024 \* 1024/);
 });

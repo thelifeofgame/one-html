@@ -891,9 +891,42 @@ function categoryDisplayLabel(category) {
   return CATEGORY_SEO_CONFIG[category]?.label || category || "app";
 }
 
+function inferWorkControls(work) {
+  if (work.controls) return work.controls;
+  const text = `${work.title || ""} ${work.description || ""} ${work.description_zh || ""}`.toLowerCase();
+  if (/wasd|fps|shooter|quake/.test(text)) {
+    return "WASD / Arrows + Mouse";
+  }
+  if (/touch|tap|drag|swipe|paint|draw/.test(text)) {
+    return "Mouse / Touch / Drag";
+  }
+  if (work.category === "game") {
+    return "Keyboard & Mouse / Touch";
+  }
+  if (work.category === "tool") {
+    return "Keyboard & Mouse / Clipboard";
+  }
+  return "Interactive Mouse & Touch";
+}
+
+function formatContentBytesKb(bytes) {
+  const num = Number(bytes) || 0;
+  if (num <= 0) return "Single-file HTML";
+  return `${(num / 1024).toFixed(1)} KB`;
+}
+
 async function renderWorkDetail(work, env, siteOrigin) {
   const baseAsset = await env.ASSETS.fetch(new Request(`${siteOrigin}/index.html`));
   const baseHtml = await baseAsset.text();
+
+  const likesCount = Number(work.likes) || 0;
+  const commentCount = Number(work.comment_count) || 0;
+  const contentBytes = Number(work.content_bytes) || 0;
+  const sponsorAmountCents = Number(work.sponsor_amount_cents) || 0;
+  const isSponsored = sponsorAmountCents > 0;
+  const fileSizeLabel = formatContentBytesKb(contentBytes);
+  const licenseLabel = work.license || "MIT / Open Web";
+  const controlsLabel = inferWorkControls(work);
 
   const details = getWorkEnrichedDetails(work);
   const titleText = `${work.title} — OneHTML`;
@@ -910,6 +943,20 @@ async function renderWorkDetail(work, env, siteOrigin) {
     "keywords": details.tags.join(", "),
     "applicationCategory": work.category === "game" ? "GameApplication" : "BrowserApplication",
     "operatingSystem": "Any",
+    "fileSize": contentBytes > 0 ? `${(contentBytes / 1024).toFixed(1)} KB` : "Single-File HTML",
+    "license": licenseLabel,
+    "interactionStatistic": [
+      {
+        "@type": "InteractionCounter",
+        "interactionType": "https://schema.org/LikeAction",
+        "userInteractionCount": likesCount,
+      },
+      {
+        "@type": "InteractionCounter",
+        "interactionType": "https://schema.org/CommentAction",
+        "userInteractionCount": commentCount,
+      },
+    ],
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -924,6 +971,7 @@ async function renderWorkDetail(work, env, siteOrigin) {
   const seoTags = [
     `<meta name="description" content="${htmlEscape(details.metaDescription)}" />`,
     `<link rel="canonical" href="${htmlEscape(workUrl)}" />`,
+    `<link rel="alternate" type="application/rss+xml" title="OneHTML RSS Feed" href="${htmlEscape(siteOrigin)}/feed.xml" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:title" content="${htmlEscape(titleText)}" />`,
     `<meta property="og:description" content="${htmlEscape(details.metaDescription)}" />`,
@@ -933,12 +981,13 @@ async function renderWorkDetail(work, env, siteOrigin) {
     `<meta name="twitter:title" content="${htmlEscape(titleText)}" />`,
     `<meta name="twitter:description" content="${htmlEscape(details.metaDescription)}" />`,
     `<meta name="twitter:image" content="${htmlEscape(coverUrl)}" />`,
-    `<script type="application/ld+json">${JSON.stringify(schema)}<\/script>`,
+    `<script type="application/ld+json">${JSON.stringify(schema)}</script>`,
   ].join("\n    ");
 
   let modified = baseHtml
-    .replace(/<title>[^<]*<\/title>/i, `<title>${htmlEscape(titleText)}<\/title>`)
-    .replace(/<meta\s+name=['"]description['"][^>]*\/?>/i, "");
+    .replace(/<title>[^<]*<\/title>/i, `<title>${htmlEscape(titleText)}</title>`)
+    .replace(/<meta\s+name=['"]description['"][^>]*\/?>/i, "")
+    .replace(/<link\s+rel=['"]alternate['"][^>]*type=['"]application\/rss\+xml['"][^>]*\/?>/i, "");
 
   modified = modified.replace("<head>", `<head>\n    ${seoTags}`);
 
@@ -969,15 +1018,21 @@ async function renderWorkDetail(work, env, siteOrigin) {
   const catLabel = categoryDisplayLabel(work.category);
 
   const showcaseHtml = `
-    <section class="work-showcase container" id="work-showcase">
+    <section class="work-showcase container" id="work-showcase" data-work-id="${htmlEscape(work.id)}">
       <div class="work-showcase-header">
         <nav class="work-breadcrumb" aria-label="Breadcrumb">
           <a href="${siteOrigin}/">← All Creations</a> / <a href="${siteOrigin}${catPath}">${htmlEscape(catLabel)}</a>
         </nav>
-        <h1 class="work-title">${htmlEscape(work.title)}</h1>
+        <div class="work-title-row">
+          <h1 class="work-title">${htmlEscape(work.title)}</h1>
+          ${isSponsored ? `<span class="cover-sponsored showcase-sponsored">✳ Sponsored Spotlight</span>` : ""}
+        </div>
         <div class="work-byline">
           <span>Created by <strong>${htmlEscape(work.credit || "OneHTML Creator")}</strong></span>
-          ${work.license ? `<span>· License: <strong>${htmlEscape(work.license)}</strong></span>` : ""}
+          <span>· License: <strong>${htmlEscape(licenseLabel)}</strong></span>
+          ${contentBytes > 0 ? `<span>· Size: <strong>${htmlEscape(fileSizeLabel)}</strong></span>` : ""}
+          <span>· ♥ <strong data-showcase-likes="${htmlEscape(work.id)}">${likesCount}</strong> likes</span>
+          <span>· 💬 <strong data-showcase-comments="${htmlEscape(work.id)}">${commentCount}</strong> comments</span>
           ${work.source_url ? `<span>· <a href="${htmlEscape(work.source_url)}" target="_blank" rel="noopener noreferrer">Source Code ↗</a></span>` : ""}
         </div>
       </div>
@@ -992,6 +1047,17 @@ async function renderWorkDetail(work, env, siteOrigin) {
           <a class="button button-outline" href="${siteOrigin}/preview?work=${htmlEscape(work.id)}">Open in Preview</a>
           <small>Click to start · Runs inside isolated sandbox</small>
         </div>
+      </div>
+
+      <div class="player-actions showcase-player-actions" id="showcase-player-actions">
+        <button class="button button-outline" data-like="${htmlEscape(work.id)}" aria-label="Like ${htmlEscape(work.title)}">♥ <span>${likesCount}</span></button>
+        <button class="button button-outline" data-save="${htmlEscape(work.id)}"><span>Save</span></button>
+        <a class="button button-outline" href="${siteOrigin}/preview?work=${htmlEscape(work.id)}" data-open-preview="${htmlEscape(work.id)}">Open in Preview</a>
+        <button class="button button-outline" data-action="share" data-share-work="${htmlEscape(work.id)}">Share &amp; Embed</button>
+        <button class="button button-outline" data-action="showcase-fullscreen" data-target-work="${htmlEscape(work.id)}">Fullscreen</button>
+        <button class="button button-outline" id="showcase-stop-player" data-action="showcase-stop-player" hidden>End play</button>
+        <button class="button button-soft" data-sponsor-work="${htmlEscape(work.id)}">✳ Promote this work</button>
+        <span id="showcase-player-status" class="player-status" role="status"></span>
       </div>
 
       <article class="work-static-details">
@@ -1018,8 +1084,20 @@ async function renderWorkDetail(work, env, siteOrigin) {
               <dd>${htmlEscape(work.category || "game")}</dd>
             </div>
             <div>
+              <dt>File Size</dt>
+              <dd>${htmlEscape(fileSizeLabel)}</dd>
+            </div>
+            <div>
+              <dt>Controls</dt>
+              <dd>${htmlEscape(controlsLabel)}</dd>
+            </div>
+            <div>
+              <dt>Community Proof</dt>
+              <dd><strong data-showcase-likes="${htmlEscape(work.id)}">${likesCount}</strong> likes · <strong data-showcase-comments="${htmlEscape(work.id)}">${commentCount}</strong> comments</dd>
+            </div>
+            <div>
               <dt>License</dt>
-              <dd>${htmlEscape(work.license || "Not specified")}</dd>
+              <dd>${htmlEscape(licenseLabel)}</dd>
             </div>
             <div>
               <dt>Source</dt>
@@ -1034,6 +1112,9 @@ async function renderWorkDetail(work, env, siteOrigin) {
               <dd>Isolated domain · noindex, nofollow</dd>
             </div>
           </dl>
+          <div class="detail-promote-box">
+            <button class="button button-outline form-full" data-sponsor-work="${htmlEscape(work.id)}">✳ Promote this work · 申请首页 7 天置顶（$5 起）</button>
+          </div>
         </aside>
       </article>
       ${otherWorks.length ? `
@@ -1102,6 +1183,7 @@ async function renderHome(env, siteOrigin) {
   const seoTags = [
     `<meta name="description" content="${htmlEscape(descText)}" />`,
     `<link rel="canonical" href="${htmlEscape(homeUrl)}" />`,
+    `<link rel="alternate" type="application/rss+xml" title="OneHTML RSS Feed" href="${htmlEscape(siteOrigin)}/feed.xml" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:title" content="${htmlEscape(titleText)}" />`,
     `<meta property="og:description" content="${htmlEscape(descText)}" />`,
@@ -1111,12 +1193,13 @@ async function renderHome(env, siteOrigin) {
     `<meta name="twitter:title" content="${htmlEscape(titleText)}" />`,
     `<meta name="twitter:description" content="${htmlEscape(descText)}" />`,
     `<meta name="twitter:image" content="${htmlEscape(defaultOgImage)}" />`,
-    `<script type="application/ld+json">${JSON.stringify(schema)}<\/script>`,
+    `<script type="application/ld+json">${JSON.stringify(schema)}</script>`,
   ].join("\n    ");
 
   let modified = baseHtml
-    .replace(/<title>[^<]*<\/title>/i, `<title>${htmlEscape(titleText)}<\/title>`)
-    .replace(/<meta\s+name=['"]description['"][^>]*\/?>/i, "");
+    .replace(/<title>[^<]*<\/title>/i, `<title>${htmlEscape(titleText)}</title>`)
+    .replace(/<meta\s+name=['"]description['"][^>]*\/?>/i, "")
+    .replace(/<link\s+rel=['"]alternate['"][^>]*type=['"]application\/rss\+xml['"][^>]*\/?>/i, "");
 
   modified = modified.replace("<head>", `<head>\n    ${seoTags}`);
 
@@ -1196,6 +1279,7 @@ async function renderCategoryLanding(category, env, siteOrigin) {
   const seoTags = [
     `<meta name="description" content="${htmlEscape(config.description)}" />`,
     `<link rel="canonical" href="${htmlEscape(pageUrl)}" />`,
+    `<link rel="alternate" type="application/rss+xml" title="OneHTML RSS Feed" href="${htmlEscape(siteOrigin)}/feed.xml" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:title" content="${htmlEscape(config.title)}" />`,
     `<meta property="og:description" content="${htmlEscape(config.description)}" />`,
@@ -1205,12 +1289,13 @@ async function renderCategoryLanding(category, env, siteOrigin) {
     `<meta name="twitter:title" content="${htmlEscape(config.title)}" />`,
     `<meta name="twitter:description" content="${htmlEscape(config.description)}" />`,
     `<meta name="twitter:image" content="${htmlEscape(defaultOgImage)}" />`,
-    `<script type="application/ld+json">${JSON.stringify(schema)}<\/script>`,
+    `<script type="application/ld+json">${JSON.stringify(schema)}</script>`,
   ].join("\n    ");
 
   let modified = baseHtml
-    .replace(/<title>[^<]*<\/title>/i, `<title>${htmlEscape(config.title)}<\/title>`)
-    .replace(/<meta\s+name=['"]description['"][^>]*\/?>/i, "");
+    .replace(/<title>[^<]*<\/title>/i, `<title>${htmlEscape(config.title)}</title>`)
+    .replace(/<meta\s+name=['"]description['"][^>]*\/?>/i, "")
+    .replace(/<link\s+rel=['"]alternate['"][^>]*type=['"]application\/rss\+xml['"][^>]*\/?>/i, "");
 
   modified = modified.replace("<head>", `<head>\n    ${seoTags}`);
 
@@ -1274,6 +1359,7 @@ async function renderLlmsTxt(env, siteOrigin) {
     `- [Single-File HTML5 Games](${siteOrigin}/games): Instant browser arcade games, 3D WebGL FPS, and retro classics.`,
     `- [Interactive Visual Experiments](${siteOrigin}/experiments): WebGL fluid shaders, Three.js 3D scenes, physics simulations, and generative art.`,
     `- [Single-File HTML5 Web Tools](${siteOrigin}/tools): Zero-dependency developer utilities, Markdown mindmaps, JSON/Regex labs, and CSS studios.`,
+    `- [OneHTML RSS 2.0 Feed](${siteOrigin}/feed.xml): Subscribe to newly published single-file HTML5 creations and AI web artifacts.`,
     "",
     "## Curated Games (`/games`)",
     "",
@@ -1295,6 +1381,127 @@ async function renderLlmsTxt(env, siteOrigin) {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "public, max-age=3600, s-maxage=86400",
       "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+async function renderFeedXml(env, siteOrigin) {
+  const works = (
+    await env.DB.prepare(
+      "SELECT id, title, description, category, credit, created_at FROM works WHERE status='published' ORDER BY created_at DESC LIMIT 100",
+    ).all()
+  ).results || [];
+
+  const lastBuildDate = works.length && works[0].created_at
+    ? new Date(works[0].created_at).toUTCString()
+    : new Date().toUTCString();
+
+  const items = works.map((w) => {
+    const workUrl = `${siteOrigin}/work/${w.id}`;
+    let pubDate;
+    try {
+      pubDate = new Date(w.created_at || Date.now()).toUTCString();
+    } catch {
+      pubDate = new Date().toUTCString();
+    }
+    const categoryLabel = categoryDisplayLabel(w.category);
+    const desc = `${w.description || "Single-file HTML5 creation"} — Created by ${w.credit || "OneHTML Creator"}.`;
+    return [
+      "    <item>",
+      `      <title>${xmlEscape(w.title)}</title>`,
+      `      <link>${xmlEscape(workUrl)}</link>`,
+      `      <guid isPermaLink="true">${xmlEscape(workUrl)}</guid>`,
+      `      <pubDate>${xmlEscape(pubDate)}</pubDate>`,
+      `      <category>${xmlEscape(categoryLabel)}</category>`,
+      `      <author>${xmlEscape(w.credit || "OneHTML Creator")}</author>`,
+      `      <description>${xmlEscape(desc)}</description>`,
+      "    </item>",
+    ].join("\n");
+  });
+
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    "  <channel>",
+    "    <title>OneHTML — Single-File HTML5 Games, Visual Experiments &amp; Web Tools</title>",
+    `    <link>${xmlEscape(siteOrigin)}/</link>`,
+    "    <description>Run, host &amp; share single-file HTML5 &amp; AI web apps online in an isolated zero-trust sandbox.</description>",
+    "    <language>en-us</language>",
+    `    <lastBuildDate>${xmlEscape(lastBuildDate)}</lastBuildDate>`,
+    `    <atom:link href="${xmlEscape(siteOrigin)}/feed.xml" rel="self" type="application/rss+xml" />`,
+    ...items,
+    "  </channel>",
+    "</rss>",
+  ].join("\n");
+
+  return new Response(xml, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/rss+xml; charset=utf-8",
+      "Cache-Control": "public, max-age=1800, s-maxage=3600",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+async function renderEmbedWork(work, env, siteOrigin) {
+  const coverUrl = resolveCoverUrl(work, siteOrigin);
+  const workUrl = `${siteOrigin}/work/${work.id}`;
+  const previewUrl = `${siteOrigin}/preview?work=${encodeURIComponent(work.id)}`;
+  const sandboxOrigin = env.SANDBOX_ORIGIN || "";
+
+  const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>${htmlEscape(work.title)} — Embed · OneHTML</title>
+    <link rel="canonical" href="${htmlEscape(workUrl)}" />
+    <link rel="stylesheet" href="/embed.css?v=20261122a" />
+    <script type="module" src="/embed.js?v=20261122a"></script>
+  </head>
+  <body>
+    <div class="embed-shell">
+      <div
+        class="embed-stage"
+        id="embed-stage"
+        data-work-id="${htmlEscape(work.id)}"
+        data-work-title="${htmlEscape(work.title)}"
+        data-sandbox-origin="${htmlEscape(sandboxOrigin)}"
+      >
+        <img class="embed-cover" src="${htmlEscape(coverUrl)}" alt="${htmlEscape(work.title)}" loading="eager" decoding="async" />
+        <div class="embed-overlay">
+          <h1 class="embed-title">${htmlEscape(work.title)}</h1>
+          <button type="button" class="embed-play-btn" id="embed-play-btn">▶ Play in Sandbox</button>
+        </div>
+      </div>
+      <footer class="embed-bar">
+        <a href="${htmlEscape(workUrl)}" target="_blank" rel="noopener noreferrer">
+          <span class="embed-brand-mark">✳</span>Hosted on OneHTML
+        </a>
+        <div class="embed-links">
+          <a class="embed-work-link" href="${htmlEscape(workUrl)}" target="_blank" rel="noopener noreferrer">${htmlEscape(work.title)}</a>
+          <a href="${htmlEscape(previewUrl)}" target="_blank" rel="noopener noreferrer">Open in Preview ↗</a>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>`;
+
+  const embedCsp =
+    mainCsp.replace("frame-ancestors 'none'", "frame-ancestors *") +
+    (env.SANDBOX_ORIGIN
+      ? `; frame-src 'self' ${env.SANDBOX_ORIGIN}`
+      : "; frame-src 'self'");
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": embedCsp,
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Cache-Control": "public, max-age=60, s-maxage=300",
     },
   });
 }
@@ -1327,6 +1534,7 @@ async function renderPreview(env, siteOrigin) {
   const seoTags = [
     `<meta name="description" content="${htmlEscape(descText)}" />`,
     `<link rel="canonical" href="${htmlEscape(previewUrl)}" />`,
+    `<link rel="alternate" type="application/rss+xml" title="OneHTML RSS Feed" href="${htmlEscape(siteOrigin)}/feed.xml" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:title" content="${htmlEscape(titleText)}" />`,
     `<meta property="og:description" content="${htmlEscape(descText)}" />`,
@@ -1336,12 +1544,13 @@ async function renderPreview(env, siteOrigin) {
     `<meta name="twitter:title" content="${htmlEscape(titleText)}" />`,
     `<meta name="twitter:description" content="${htmlEscape(descText)}" />`,
     `<meta name="twitter:image" content="${htmlEscape(defaultOgImage)}" />`,
-    `<script type="application/ld+json">${JSON.stringify(schema)}<\/script>`,
+    `<script type="application/ld+json">${JSON.stringify(schema)}</script>`,
   ].join("\n    ");
 
   let modified = baseHtml
-    .replace(/<title>[^<]*<\/title>/i, `<title>${htmlEscape(titleText)}<\/title>`)
-    .replace(/<meta\s+name=['"]description['"][^>]*\/?>/i, "");
+    .replace(/<title>[^<]*<\/title>/i, `<title>${htmlEscape(titleText)}</title>`)
+    .replace(/<meta\s+name=['"]description['"][^>]*\/?>/i, "")
+    .replace(/<link\s+rel=['"]alternate['"][^>]*type=['"]application\/rss\+xml['"][^>]*\/?>/i, "");
 
   modified = modified.replace("<head>", `<head>\n    ${seoTags}`);
 
@@ -1495,6 +1704,8 @@ export default {
           "Disallow: /play/",
           "",
           `Sitemap: ${siteOrigin}/sitemap.xml`,
+          `# LLMs: ${siteOrigin}/llms.txt`,
+          `# Feed: ${siteOrigin}/feed.xml`,
         ].join("\n");
         return new Response(robots + "\n", {
           status: 200,
@@ -1508,6 +1719,10 @@ export default {
 
       if (url.pathname === "/llms.txt" && ["GET", "HEAD"].includes(request.method)) {
         return await renderLlmsTxt(env, siteOrigin);
+      }
+
+      if (url.pathname === "/feed.xml" && ["GET", "HEAD"].includes(request.method)) {
+        return await renderFeedXml(env, siteOrigin);
       }
 
       if (url.pathname === "/sitemap.xml" && ["GET", "HEAD"].includes(request.method)) {
@@ -1527,10 +1742,29 @@ export default {
         return await renderPreview(env, siteOrigin);
       }
 
+      const embedMatch = url.pathname.match(/^\/embed\/([a-z0-9-]+)$/);
+      if (embedMatch && ["GET", "HEAD"].includes(request.method)) {
+        const work = await env.DB.prepare(
+          "SELECT * FROM works WHERE id=? AND status='published'",
+        )
+          .bind(embedMatch[1])
+          .first();
+        if (!work) {
+          return new Response("Not found", { status: 404 });
+        }
+        return await renderEmbedWork(work, env, siteOrigin);
+      }
+
       const workMatch = url.pathname.match(/^\/work\/([a-z0-9-]+)$/);
       if (workMatch && ["GET", "HEAD"].includes(request.method)) {
         const work = await env.DB.prepare(
-          "SELECT * FROM works WHERE id=? AND status='published'",
+          `SELECT w.*,
+            (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+            (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
+            COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents,
+            COALESCE(NULLIF(w.content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=w.current_version_id), 0) AS content_bytes,
+            COALESCE(NULLIF(w.license, ''), (SELECT v.license FROM work_versions v WHERE v.id=w.current_version_id), '') AS license
+          FROM works w WHERE w.id=? AND w.status='published'`,
         )
           .bind(workMatch[1])
           .first();

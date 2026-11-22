@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cosmos">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Orbital Merge — Physics Planet Drop</title>
+<style>
+:root {
+--bg: #050814;
+--panel: #0c1226;
+--panel-alt: #131c38;
+--border: #243563;
+--ink: #f8fafc;
+--muted: #8fa3c7;
+--accent: #38bdf8;
+--gold: #fbbf24;
+--danger: #f43f5e;
+--lime: #34d399;
+--font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+--mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+[data-theme="nebula"] {
+--bg: #11061c;
+--panel: #1d0c30;
+--panel-alt: #2a1245;
+--border: #4d227a;
+--accent: #e879f9;
+--gold: #facc15;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+background: radial-gradient(circle at 50% 15%, #131d3d 0%, var(--bg) 78%);
+color: var(--ink); font-family: var(--font); user-select: none;
+touch-action: none;
+}
+.app {
+display: flex; flex-direction: column; width: 100vw; height: 100vh;
+max-width: 1160px; margin: 0 auto;
+}
+.topbar {
+height: 48px; padding: 0 12px; background: rgba(12, 18, 38, 0.94);
+border-bottom: 1px solid var(--border); display: flex; align-items: center;
+justify-content: space-between; gap: 8px; flex-shrink: 0;
+}
+.brand {
+display: flex; align-items: center; gap: 8px; font-weight: 800;
+font-size: 14px; letter-spacing: 0.4px; white-space: nowrap;
+}
+.brand-badge {
+width: 24px; height: 24px; border-radius: 50%;
+background: radial-gradient(circle at 30% 30%, #fde047, #f97316, #ef4444);
+display: flex; align-items: center; justify-content: center;
+font-size: 12px; box-shadow: 0 0 12px rgba(249, 115, 22, 0.5);
+}
+.hud-stats {
+display: flex; align-items: center; gap: 8px; font-family: var(--mono);
+}
+.pill {
+background: var(--panel-alt); border: 1px solid var(--border);
+border-radius: 6px; padding: 3px 8px; display: flex; align-items: baseline; gap: 5px;
+}
+.pill-lbl { font-size: 10px; color: var(--muted); }
+.pill-val { font-size: 13px; font-weight: 700; color: var(--accent); }
+.pill-val.hi { color: var(--gold); }
+.actions { display: flex; align-items: center; gap: 6px; }
+.btn {
+height: 28px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--border);
+background: var(--panel-alt); color: var(--ink); font-size: 11px; font-weight: 600;
+font-family: var(--font); cursor: pointer; display: inline-flex; align-items: center;
+gap: 4px; transition: all 0.14s ease; white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary {
+background: linear-gradient(135deg, var(--accent), #2563eb);
+color: #fff; border-color: transparent; font-weight: 800;
+}
+.workspace {
+flex: 1; display: grid; grid-template-columns: 260px 1fr 250px;
+gap: 12px; padding: 10px 12px; min-height: 0; align-items: center;
+}
+.sidebar {
+background: rgba(12, 18, 38, 0.86); border: 1px solid var(--border);
+border-radius: 12px; padding: 12px; display: flex; flex-direction: column;
+gap: 10px; height: 100%; max-height: 750px; overflow-y: auto;
+}
+.card {
+background: var(--panel-alt); border: 1px solid var(--border);
+border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 7px;
+}
+.card-title {
+font-size: 11px; font-weight: 700; text-transform: uppercase;
+letter-spacing: 0.6px; color: var(--accent); display: flex;
+justify-content: space-between; align-items: center;
+}
+.evo-chain {
+display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 11px;
+}
+.evo-item {
+display: flex; align-items: center; gap: 6px; padding: 4px 6px;
+border-radius: 6px; background: rgba(5, 8, 20, 0.55);
+border: 1px solid rgba(36, 53, 99, 0.5);
+}
+.evo-dot {
+width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+}
+.stage-wrap {
+position: relative; width: 100%; height: 100%; display: flex;
+flex-direction: column; align-items: center; justify-content: center;
+min-height: 0; gap: 6px;
+}
+canvas#well {
+height: 100%; max-height: 740px; width: auto; max-width: 100%;
+aspect-ratio: 440 / 680; border-radius: 18px; border: 2px solid var(--border);
+box-shadow: 0 0 36px rgba(56, 189, 248, 0.14), inset 0 0 24px rgba(15, 23, 42, 0.9);
+background: #060a18; display: block; cursor: pointer;
+}
+.mobile-bar {
+display: none; width: 100%; max-width: 420px; padding: 2px 10px 8px;
+gap: 8px; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.m-btn {
+flex: 1; height: 38px; border-radius: 8px; border: 1px solid var(--border);
+background: var(--panel-alt); color: var(--ink); font-weight: 700;
+font-size: 12px; display: flex; align-items: center; justify-content: center;
+gap: 5px; cursor: pointer;
+}
+.m-btn:active { transform: scale(0.97); border-color: var(--accent); }
+.overlay-modal {
+position: absolute; inset: 0; display: flex; align-items: center;
+justify-content: center; background: rgba(5, 8, 20, 0.82);
+backdrop-filter: blur(4px); border-radius: 18px; z-index: 10; padding: 18px;
+}
+.overlay-modal.hidden { display: none; }
+.modal-card {
+background: var(--panel); border: 1px solid var(--accent);
+box-shadow: 0 0 30px rgba(56, 189, 248, 0.25); border-radius: 14px;
+padding: 20px 18px; max-width: 330px; width: 100%; text-align: center;
+display: flex; flex-direction: column; gap: 12px;
+}
+.modal-head {
+font-size: 20px; font-weight: 900; letter-spacing: 0.6px; color: var(--gold);
+}
+.modal-sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.modal-stats {
+display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+background: var(--panel-alt); padding: 10px; border-radius: 8px;
+border: 1px solid var(--border); font-family: var(--mono);
+}
+@media (max-width: 920px) {
+.workspace { grid-template-columns: 1fr; padding: 4px 8px; gap: 4px; }
+.sidebar { display: none; }
+.mobile-bar { display: flex; margin: 0 auto; }
+.topbar { height: 42px; padding: 0 8px; }
+.pill { padding: 2px 6px; }
+.pill-val { font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+<div class="brand">
+<div class="brand-badge">🪐</div>
+<span id="ui-title">ORBITAL MERGE</span>
+</div>
+<div class="hud-stats">
+<div class="pill">
+<span class="pill-lbl" id="lbl-score">SCORE</span>
+<span class="pill-val" id="val-score">0</span>
+</div>
+<div class="pill">
+<span class="pill-lbl" id="lbl-best">BEST</span>
+<span class="pill-val hi" id="val-best">0</span>
+</div>
+<div class="pill">
+<span class="pill-lbl" id="lbl-max">TIER</span>
+<span class="pill-val" id="val-max">1/11</span>
+</div>
+</div>
+<div class="actions">
+<button class="btn" id="btn-pulse" title="Gravitational Pulse Shake">🌊 Pulse (3)</button>
+<button class="btn" id="btn-sfx">🔊 SFX</button>
+<button class="btn" id="btn-theme">🎨</button>
+<button class="btn" id="btn-lang">中/EN</button>
+<button class="btn primary" id="btn-restart">↻ Reset</button>
+</div>
+</header>
+<main class="workspace">
+<aside class="sidebar">
+<div class="card">
+<div class="card-title">
+<span id="lbl-chain">STELLAR EVOLUTION CHAIN</span>
+<span>11 TIERS</span>
+</div>
+<div class="evo-chain" id="evo-chain"></div>
+</div>
+<div class="card">
+<div class="card-title"><span id="lbl-phys">VERLET SOLVER TELEMETRY</span></div>
+<div style="display:grid;grid-template-columns:1fr auto;gap:5px;font-size:11.5px;font-family:var(--mono)">
+<span style="color:var(--muted)" id="k-bodies">Bodies in Well</span><span id="v-bodies" style="color:var(--accent)">0</span>
+<span style="color:var(--muted)" id="k-merges">Total Merges</span><span id="v-merges" style="color:var(--lime)">0</span>
+<span style="color:var(--muted)" id="k-combo">Max Chain Combo</span><span id="v-combo" style="color:var(--gold)">1x</span>
+<span style="color:var(--muted)" id="k-pulses">Gravity Pulses</span><span id="v-pulses">3</span>
+</div>
+</div>
+</aside>
+<section class="stage-wrap">
+<canvas id="well" width="440" height="680"></canvas>
+<div class="overlay-modal hidden" id="modal-overlay">
+<div class="modal-card">
+<div class="modal-head" id="modal-title">EVENT HORIZON BREACHED</div>
+<div class="modal-sub" id="modal-desc">Celestial bodies overflowed the red horizon warning line for 3 seconds.</div>
+<div class="modal-stats">
+<div>
+<div class="pill-lbl" id="mod-lbl-score">FINAL SCORE</div>
+<div class="pill-val" id="mod-val-score" style="font-size:16px">0</div>
+</div>
+<div>
+<div class="pill-lbl" id="mod-lbl-best">HIGH SCORE</div>
+<div class="pill-val hi" id="mod-val-best" style="font-size:16px">0</div>
+</div>
+</div>
+<button class="btn primary" id="btn-modal-retry" style="height:36px;justify-content:center;font-size:13px;">🪐 DROP NEW COSMOS (SPACE)</button>
+</div>
+</div>
+</section>
+<aside class="sidebar">
+<div class="card">
+<div class="card-title"><span id="lbl-controls">CONTROLS & MECHANICS</span></div>
+<div style="font-size:11.5px;color:var(--muted);line-height:1.5" id="txt-controls">
+• <b>Mouse / Touch Drag & Release</b>: Slide anywhere across the containment well to aim, release to drop.<br/>
+• <b>Keyboard</b>: <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> to aim, <kbd>Space</kbd> to drop.<br/>
+• <b>Gravity Pulse (<kbd>P</kbd>)</b>: Trigger an upward shockwave to jostle stuck planets into merging!<br/>
+• <b>Red Horizon Line</b>: If stacked planets stay above the dashed red threshold for <b>3.0s</b>, the containment collapses.
+</div>
+</div>
+<div class="card">
+<div class="card-title"><span id="lbl-tips">COSMIC COMBO STRATEGY</span></div>
+<div style="font-size:11px;color:var(--muted);line-height:1.5" id="txt-tips">
+Keep larger gas giants anchored near the lower corners and cascade smaller moons downward in order. Chain merges within 1.4 seconds multiply bonus points!
+</div>
+</div>
+</aside>
+</main>
+<footer class="mobile-bar">
+<button class="m-btn" id="m-left">◀ Aim Left</button>
+<button class="m-btn" id="m-drop" style="background:rgba(56,189,248,0.18);border-color:var(--accent);color:var(--accent)">🪐 DROP</button>
+<button class="m-btn" id="m-right">Aim Right ▶</button>
+</footer>
+</div>
+<script>
+(() => {
+"use strict";
+let memHighScore = 0;
+const BEST_KEY = "onehtml_orbital_merge_best_v1";
+function loadBest() {
+try {
+const v = parseInt(window.localStorage.getItem(BEST_KEY), 10);
+if (!Number.isNaN(v) && v > 0) memHighScore = v;
+} catch (_) {}
+return memHighScore;
+}
+function saveBest(score) {
+if (score > memHighScore) memHighScore = score;
+try {
+window.localStorage.setItem(BEST_KEY, String(memHighScore));
+} catch (_) {}
+}
+const PLANETS = [
+{ tier: 0, nameEn: "Meteoroid",   nameZh: "流星尘",   r: 16,  pts: 4,    c1: "#94a3b8", c2: "#475569", face: "·_·" },
+{ tier: 1, nameEn: "Lunar Moon",  nameZh: "银白月球", r: 23,  pts: 10,   c1: "#e2e8f0", c2: "#64748b", face: "•‿•" },
+{ tier: 2, nameEn: "Mercury",     nameZh: "水星",     r: 31,  pts: 22,   c1: "#fcd34d", c2: "#b45309", face: "°◡°" },
+{ tier: 3, nameEn: "Mars",        nameZh: "赤红火星", r: 39,  pts: 45,   c1: "#fb7185", c2: "#be123c", face: "≧◡≦" },
+{ tier: 4, nameEn: "Venus",       nameZh: "金星",     r: 48,  pts: 90,   c1: "#fdba74", c2: "#c2410c", face: "◕‿◕" },
+{ tier: 5, nameEn: "Terra Earth", nameZh: "蔚蓝地球", r: 58,  pts: 170,  c1: "#38bdf8", c2: "#15803d", face: "★‿★" },
+{ tier: 6, nameEn: "Neptune",     nameZh: "海王星",   r: 69,  pts: 320,  c1: "#818cf8", c2: "#312e81", face: "˘◡˘" },
+{ tier: 7, nameEn: "Uranus",      nameZh: "天王冰星", r: 81,  pts: 600,  c1: "#2dd4bf", c2: "#0f766e", face: "✧‿✧" },
+{ tier: 8, nameEn: "Saturn",      nameZh: "光环土星", r: 94,  pts: 1100, c1: "#fde047", c2: "#a16207", face: "✪◡✪", ring: true },
+{ tier: 9, nameEn: "Jupiter",     nameZh: "木星巨擘", r: 108, pts: 2000, c1: "#fb923c", c2: "#7c2d12", face: "♛‿♛" },
+{ tier: 10, nameEn: "Helios Sun", nameZh: "赫利俄斯太阳", r: 124, pts: 4500, c1: "#fef08a", c2: "#dc2626", face: "☀‿☀", corona: true }
+];
+const I18N = {
+en: {
+title: "ORBITAL MERGE",
+score: "SCORE", best: "BEST", max: "TIER",
+chain: "STELLAR EVOLUTION CHAIN",
+phys: "VERLET SOLVER TELEMETRY",
+bodies: "Bodies in Well", merges: "Total Merges", combo: "Max Chain Combo", pulses: "Gravity Pulses",
+controls: "CONTROLS & MECHANICS",
+controlsHtml: "• <b>Mouse / Touch Drag & Release</b>: Slide across the containment well to aim, release to drop.<br/>• <b>Keyboard</b>: <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> to aim, <kbd>Space</kbd> to drop.<br/>• <b>Gravity Pulse (P)</b>: Trigger an upward shockwave to jostle stuck planets into merging!<br/>• <b>Red Horizon Line</b>: If stacked planets stay above the dashed red threshold for <b>3.0s</b>, containment collapses.",
+tips: "COSMIC COMBO STRATEGY",
+tipsText: "Keep larger gas giants anchored near the lower corners and cascade smaller moons downward in order. Chain merges within 1.4 seconds multiply bonus points!",
+reset: "↻ Reset",
+overTitle: "EVENT HORIZON BREACHED",
+overDesc: "Celestial bodies overflowed the red warning horizon for 3.0 seconds.",
+retry: "🪐 DROP NEW COSMOS (SPACE)"
+},
+zh: {
+title: "ORBITAL MERGE · 星体合成大西瓜",
+score: "得分", best: "最高", max: "最高星阶",
+chain: "11 阶星体演化图鉴",
+phys: "2D 刚体物理求解器遥测",
+bodies: "场内星体数", merges: "累计合成次数", combo: "最高连击倍率", pulses: "引力脉冲剩余",
+controls: "操控与警戒线规则",
+controlsHtml: "• <b>鼠标 / 触屏拖拽即放</b>：在引力井上方滑动瞄准，松手即可精准投落星体。<br/>• <b>键盘操控</b>：<kbd>←</kbd> <kbd>→</kbd> 或 <kbd>A</kbd> <kbd>D</kbd> 移动准星，<kbd>空格</kbd> 投落。<br/>• <b>引力脉冲 (🌊 Pulse / P键)</b>：释放微重力震波，帮助卡住的相邻同阶星体碰撞合成！<br/>• <b>红色事件视界警戒线</b>：若堆叠星体超出顶部红线持续满 <b>3.0 秒</b>，则引力井坍缩结算。",
+tips: "高分连锁合成技巧",
+tipsText: "尽量将大质量气态巨行星固定在底部两侧角落，按半径梯度依次向下投落卫星；1.4 秒内连续触发连锁合成可获得翻倍连击加分！",
+reset: "↻ 重开",
+overTitle: "视界溢满 // 引力坍缩",
+overDesc: "星体堆叠超出顶部红色警戒线超过 3 秒，本局探索结束。",
+retry: "🪐 开启新一轮星系合成 (空格)"
+}
+};
+let lang = "en";
+let sfxOn = true;
+let audioCtx = null;
+function ensureAudio() {
+if (!sfxOn) return null;
+if (!audioCtx) {
+const AC = window.AudioContext || window.webkitAudioContext;
+if (AC) audioCtx = new AC();
+}
+if (audioCtx && audioCtx.state === "suspended") {
+audioCtx.resume().catch(() => {});
+}
+return audioCtx;
+}
+function playTone(type, tier = 0) {
+const ctx = ensureAudio();
+if (!ctx) return;
+const now = ctx.currentTime;
+const osc = ctx.createOscillator();
+const gain = ctx.createGain();
+osc.connect(gain);
+gain.connect(ctx.destination);
+if (type === "drop") {
+osc.type = "sine";
+osc.frequency.setValueAtTime(320, now);
+osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
+gain.gain.setValueAtTime(0.14, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+osc.start(now); osc.stop(now + 0.095);
+} else if (type === "merge") {
+const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+const baseFreq = scale[Math.min(scale.length - 1, tier)];
+osc.type = "triangle";
+osc.frequency.setValueAtTime(baseFreq, now);
+osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.14);
+gain.gain.setValueAtTime(0.22, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+osc.start(now); osc.stop(now + 0.18);
+} else if (type === "pulse") {
+osc.type = "sawtooth";
+osc.frequency.setValueAtTime(90, now);
+osc.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+gain.gain.setValueAtTime(0.18, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+osc.start(now); osc.stop(now + 0.25);
+} else if (type === "warn") {
+osc.type = "square";
+osc.frequency.setValueAtTime(640, now);
+gain.gain.setValueAtTime(0.08, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+osc.start(now); osc.stop(now + 0.08);
+} else if (type === "over") {
+[340, 260, 190, 120].forEach((f, idx) => {
+const o = ctx.createOscillator();
+const g = ctx.createGain();
+o.type = "sawtooth";
+o.connect(g); g.connect(ctx.destination);
+const t = now + idx * 0.08;
+o.frequency.setValueAtTime(f, t);
+g.gain.setValueAtTime(0.15, t);
+g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+o.start(t); o.stop(t + 0.17);
+});
+}
+}
+const canvas = document.getElementById("well");
+const ctx = canvas.getContext("2d");
+const W = 440;
+const H = 680;
+const WELL_LEFT = 24;
+const WELL_RIGHT = W - 24;
+const WELL_BOTTOM = H - 22;
+const DANGER_Y = 128;
+const DROP_Y = 74;
+const GRAVITY = 940;
+let bodies = [];
+let particles = [];
+let popups = [];
+let stars = [];
+let score = 0;
+let highScore = loadBest();
+let highestTier = 0;
+let totalMerges = 0;
+let comboStreak = 0;
+let maxCombo = 1;
+let comboTimer = 0;
+let pulsesLeft = 3;
+let currentTier = 0;
+let nextTier = 1;
+let aimX = W / 2;
+let dropCooldown = 0;
+let dangerTimer = 0;
+let warnBeepTimer = 0;
+let gameOver = false;
+let isDragging = false;
+for (let i = 0; i < 55; i++) {
+stars.push({
+x: Math.random() * W,
+y: Math.random() * H,
+r: 0.7 + Math.random() * 1.4,
+phase: Math.random() * Math.PI * 2
+});
+}
+function renderEvolutionSidebar() {
+const container = document.getElementById("evo-chain");
+if (!container) return;
+container.innerHTML = "";
+PLANETS.forEach((p, idx) => {
+const div = document.createElement("div");
+div.className = "evo-item";
+const dot = document.createElement("span");
+dot.className = "evo-dot";
+dot.style.background = `radial-gradient(circle at 30% 30%, ${p.c1}, ${p.c2})`;
+const txt = document.createElement("span");
+txt.textContent = `${idx + 1}. ${lang === "zh" ? p.nameZh : p.nameEn}`;
+div.appendChild(dot);
+div.appendChild(txt);
+container.appendChild(div);
+});
+}
+function randomDropTier() {
+return Math.floor(Math.random() * 5);
+}
+function clampAim(x) {
+const r = PLANETS[currentTier].r;
+return Math.max(WELL_LEFT + r + 2, Math.min(WELL_RIGHT - r - 2, x));
+}
+function spawnSparkles(x, y, color, count = 18) {
+for (let i = 0; i < count; i++) {
+const a = Math.random() * Math.PI * 2;
+const spd = 50 + Math.random() * 190;
+particles.push({
+x, y,
+vx: Math.cos(a) * spd,
+vy: Math.sin(a) * spd,
+r: 2 + Math.random() * 3,
+color,
+life: 0.45 + Math.random() * 0.25,
+maxLife: 0.7
+});
+}
+}
+function spawnPopup(x, y, text, color = "#fde047") {
+popups.push({ x, y, text, color, life: 0.85, maxLife: 0.85 });
+}
+function dropCurrentPlanet() {
+if (gameOver || dropCooldown > 0) return;
+ensureAudio();
+const p = PLANETS[currentTier];
+const spawnX = clampAim(aimX);
+bodies.push({
+id: Math.random(),
+tier: currentTier,
+x: spawnX,
+y: DROP_Y,
+vx: (Math.random() - 0.5) * 14,
+vy: 45,
+r: p.r,
+mass: p.r * p.r,
+angle: 0,
+angVel: 0,
+age: 0,
+scale: 1,
+merged: false
+});
+playTone("drop");
+currentTier = nextTier;
+nextTier = randomDropTier();
+aimX = clampAim(aimX);
+dropCooldown = 0.42;
+updateHud();
+}
+function triggerGravityPulse() {
+if (gameOver || pulsesLeft <= 0 || bodies.length === 0) return;
+ensureAudio();
+pulsesLeft--;
+playTone("pulse");
+for (const b of bodies) {
+b.vy -= 340 + Math.random() * 140;
+b.vx += (Math.random() - 0.5) * 260;
+}
+spawnPopup(W / 2, H / 2, lang === "zh" ? "🌊 引力脉冲震荡！" : "🌊 GRAVITY PULSE!", "#38bdf8");
+updateHud();
+}
+function stepPhysics(dt) {
+if (gameOver) return;
+if (dropCooldown > 0) dropCooldown = Math.max(0, dropCooldown - dt);
+if (comboTimer > 0) {
+comboTimer -= dt;
+if (comboTimer <= 0) comboStreak = 0;
+}
+const subSteps = 8;
+const subDt = dt / subSteps;
+for (let s = 0; s < subSteps; s++) {
+for (const b of bodies) {
+b.age += subDt;
+if (b.scale < 1) b.scale = Math.min(1, b.scale + subDt * 6);
+b.vy += GRAVITY * subDt;
+b.vx *= 0.9985;
+b.vy *= 0.9985;
+b.x += b.vx * subDt;
+b.y += b.vy * subDt;
+b.angle += b.angVel * subDt;
+b.angVel *= 0.985;
+if (b.x - b.r < WELL_LEFT) {
+b.x = WELL_LEFT + b.r;
+b.vx = Math.abs(b.vx) * 0.45;
+} else if (b.x + b.r > WELL_RIGHT) {
+b.x = WELL_RIGHT - b.r;
+b.vx = -Math.abs(b.vx) * 0.45;
+}
+if (b.y + b.r > WELL_BOTTOM) {
+b.y = WELL_BOTTOM - b.r;
+b.vy = -Math.abs(b.vy) * 0.25;
+b.vx *= 0.94;
+b.angVel = b.vx / b.r;
+}
+}
+const toAdd = [];
+for (let i = 0; i < bodies.length; i++) {
+const b1 = bodies[i];
+if (b1.merged) continue;
+for (let j = i + 1; j < bodies.length; j++) {
+const b2 = bodies[j];
+if (b2.merged) continue;
+const dx = b2.x - b1.x;
+const dy = b2.y - b1.y;
+const dist = Math.hypot(dx, dy);
+const minDist = b1.r + b2.r;
+if (dist < minDist && dist > 0.0001) {
+if (b1.tier === b2.tier && b1.tier < PLANETS.length - 1) {
+b1.merged = true;
+b2.merged = true;
+const newTier = b1.tier + 1;
+const np = PLANETS[newTier];
+const mx = (b1.x + b2.x) * 0.5;
+const my = (b1.y + b2.y) * 0.5;
+toAdd.push({
+id: Math.random(),
+tier: newTier,
+x: Math.max(WELL_LEFT + np.r, Math.min(WELL_RIGHT - np.r, mx)),
+y: Math.min(WELL_BOTTOM - np.r, my),
+vx: (b1.vx + b2.vx) * 0.35,
+vy: Math.min(0, (b1.vy + b2.vy) * 0.35) - 65,
+r: np.r,
+mass: np.r * np.r,
+angle: 0,
+angVel: (Math.random() - 0.5) * 2,
+age: 0.5,
+scale: 0.45,
+merged: false
+});
+totalMerges++;
+comboStreak++;
+comboTimer = 1.4;
+if (comboStreak > maxCombo) maxCombo = comboStreak;
+if (newTier > highestTier) highestTier = newTier;
+const mult = Math.min(4, 1 + (comboStreak - 1) * 0.5);
+const earned = Math.round(np.pts * mult);
+score += earned;
+if (score > highScore) {
+highScore = score;
+saveBest(highScore);
+}
+playTone("merge", newTier);
+spawnSparkles(mx, my, np.c1, 22);
+const label = comboStreak > 1 ? `${comboStreak}x COMBO +${earned}` : `+${earned}`;
+spawnPopup(mx, my, label, comboStreak > 1 ? "#38bdf8" : "#fde047");
+break;
+}
+const nx = dx / dist;
+const ny = dy / dist;
+const overlap = minDist - dist;
+const totalMass = b1.mass + b2.mass;
+const r1 = b2.mass / totalMass;
+const r2 = b1.mass / totalMass;
+b1.x -= nx * overlap * r1;
+b1.y -= ny * overlap * r1;
+b2.x += nx * overlap * r2;
+b2.y += ny * overlap * r2;
+const rvx = b2.vx - b1.vx;
+const rvy = b2.vy - b1.vy;
+const velAlongNormal = rvx * nx + rvy * ny;
+if (velAlongNormal < 0) {
+const restitution = 0.22;
+const jImp = (-(1 + restitution) * velAlongNormal) / (1 / b1.mass + 1 / b2.mass);
+const impX = jImp * nx;
+const impY = jImp * ny;
+b1.vx -= impX / b1.mass;
+b1.vy -= impY / b1.mass;
+b2.vx += impX / b2.mass;
+b2.vy += impY / b2.mass;
+const tx = -ny;
+const ty = nx;
+const relTan = rvx * tx + rvy * ty;
+b1.angVel += (relTan * 0.004);
+b2.angVel -= (relTan * 0.004);
+}
+}
+}
+}
+if (toAdd.length > 0) {
+bodies = bodies.filter((b) => !b.merged).concat(toAdd);
+updateHud();
+}
+}
+const breaching = bodies.some((b) => b.age > 1.15 && (b.y - b.r) < DANGER_Y);
+if (breaching) {
+dangerTimer += dt;
+warnBeepTimer += dt;
+if (warnBeepTimer > 0.45) {
+warnBeepTimer = 0;
+playTone("warn");
+}
+if (dangerTimer >= 3.0) {
+gameOver = true;
+playTone("over");
+saveBest(score);
+showGameOverModal();
+}
+} else {
+dangerTimer = Math.max(0, dangerTimer - dt * 1.5);
+}
+for (let i = particles.length - 1; i >= 0; i--) {
+const pt = particles[i];
+pt.x += pt.vx * dt;
+pt.y += pt.vy * dt;
+pt.life -= dt;
+if (pt.life <= 0) particles.splice(i, 1);
+}
+for (let i = popups.length - 1; i >= 0; i--) {
+const pp = popups[i];
+pp.y -= 36 * dt;
+pp.life -= dt;
+if (pp.life <= 0) popups.splice(i, 1);
+}
+}
+function showGameOverModal() {
+const t = I18N[lang];
+document.getElementById("modal-title").textContent = t.overTitle;
+document.getElementById("modal-desc").textContent = t.overDesc;
+document.getElementById("mod-val-score").textContent = score.toLocaleString();
+document.getElementById("mod-val-best").textContent = highScore.toLocaleString();
+document.getElementById("modal-overlay").classList.remove("hidden");
+}
+function resetGame() {
+bodies = [];
+particles = [];
+popups = [];
+score = 0;
+highestTier = 0;
+totalMerges = 0;
+comboStreak = 0;
+maxCombo = 1;
+pulsesLeft = 3;
+dangerTimer = 0;
+gameOver = false;
+currentTier = 0;
+nextTier = 1;
+aimX = W / 2;
+document.getElementById("modal-overlay").classList.add("hidden");
+updateHud();
+}
+function updateHud() {
+document.getElementById("val-score").textContent = score.toLocaleString();
+document.getElementById("val-best").textContent = highScore.toLocaleString();
+document.getElementById("val-max").textContent = `${highestTier + 1}/11`;
+document.getElementById("v-bodies").textContent = String(bodies.length);
+document.getElementById("v-merges").textContent = String(totalMerges);
+document.getElementById("v-combo").textContent = `${maxCombo}x`;
+document.getElementById("v-pulses").textContent = String(pulsesLeft);
+document.getElementById("btn-pulse").textContent = `🌊 Pulse (${pulsesLeft})`;
+}
+function drawPlanet(x, y, tier, scale = 1, angle = 0, alpha = 1) {
+const p = PLANETS[tier];
+const r = p.r * scale;
+ctx.save();
+ctx.globalAlpha = alpha;
+ctx.translate(x, y);
+ctx.rotate(angle);
+if (p.corona) {
+ctx.shadowColor = "#f59e0b";
+ctx.shadowBlur = 24;
+}
+if (p.ring) {
+ctx.save();
+ctx.strokeStyle = "rgba(253, 224, 71, 0.55)";
+ctx.lineWidth = 6 * scale;
+ctx.beginPath();
+ctx.ellipse(0, 0, r * 1.32, r * 0.36, -0.25, 0, Math.PI * 2);
+ctx.stroke();
+ctx.restore();
+}
+ctx.beginPath();
+ctx.arc(0, 0, r, 0, Math.PI * 2);
+const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.12, 0, 0, r);
+grad.addColorStop(0, p.c1);
+grad.addColorStop(1, p.c2);
+ctx.fillStyle = grad;
+ctx.fill();
+ctx.lineWidth = 2;
+ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+ctx.stroke();
+ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+ctx.font = `800 ${Math.max(10, Math.round(r * 0.36))}px ui-monospace, monospace`;
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText(p.face, 0, -2);
+ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+ctx.font = `700 ${Math.max(8, Math.round(r * 0.25))}px sans-serif`;
+ctx.fillText(lang === "zh" ? p.nameZh : p.nameEn, 0, r * 0.46);
+ctx.restore();
+}
+function render(now) {
+ctx.fillStyle = "#060a18";
+ctx.fillRect(0, 0, W, H);
+for (const st of stars) {
+const a = 0.25 + 0.35 * Math.sin(now * 0.002 + st.phase);
+ctx.fillStyle = `rgba(226, 232, 240, ${a})`;
+ctx.beginPath();
+ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+ctx.fill();
+}
+ctx.save();
+ctx.fillStyle = "rgba(19, 28, 56, 0.85)";
+ctx.strokeStyle = "#243563";
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+ctx.roundRect(W - 110, 12, 92, 46, 10);
+ctx.fill();
+ctx.stroke();
+ctx.fillStyle = "#8fa3c7";
+ctx.font = "700 10px ui-monospace, monospace";
+ctx.fillText(lang === "zh" ? "下一颗" : "NEXT", W - 98, 28);
+const np = PLANETS[nextTier];
+ctx.beginPath();
+ctx.arc(W - 40, 35, 13, 0, Math.PI * 2);
+ctx.fillStyle = np.c1;
+ctx.fill();
+ctx.restore();
+ctx.save();
+ctx.strokeStyle = "#38bdf8";
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(WELL_LEFT, DANGER_Y - 18);
+ctx.lineTo(WELL_LEFT, WELL_BOTTOM);
+ctx.lineTo(WELL_RIGHT, WELL_BOTTOM);
+ctx.lineTo(WELL_RIGHT, DANGER_Y - 18);
+ctx.stroke();
+ctx.restore();
+ctx.save();
+const warnRatio = Math.min(1, dangerTimer / 3.0);
+ctx.strokeStyle = warnRatio > 0.05 ? `rgba(244, 63, 94, ${0.45 + Math.sin(now * 0.015) * 0.45})` : "rgba(244, 63, 94, 0.32)";
+ctx.lineWidth = warnRatio > 0.05 ? 3 : 1.5;
+ctx.setLineDash([8, 6]);
+ctx.beginPath();
+ctx.moveTo(WELL_LEFT + 4, DANGER_Y);
+ctx.lineTo(WELL_RIGHT - 4, DANGER_Y);
+ctx.stroke();
+if (warnRatio > 0.05) {
+ctx.fillStyle = "#f43f5e";
+ctx.font = "800 12px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.fillText(`⚠️ HORIZON OVERFLOW: ${(3.0 - dangerTimer).toFixed(1)}s`, W / 2, DANGER_Y - 8);
+}
+ctx.restore();
+if (!gameOver && dropCooldown <= 0.05) {
+const cx = clampAim(aimX);
+ctx.save();
+ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+ctx.lineWidth = 1.5;
+ctx.setLineDash([5, 5]);
+ctx.beginPath();
+ctx.moveTo(cx, DROP_Y);
+ctx.lineTo(cx, WELL_BOTTOM);
+ctx.stroke();
+ctx.restore();
+drawPlanet(cx, DROP_Y, currentTier, 1, 0, 0.92);
+}
+for (const b of bodies) {
+drawPlanet(b.x, b.y, b.tier, b.scale, b.angle, 1);
+}
+for (const pt of particles) {
+ctx.save();
+ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+ctx.fillStyle = pt.color;
+ctx.beginPath();
+ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
+}
+for (const pp of popups) {
+ctx.save();
+ctx.globalAlpha = Math.max(0, pp.life / pp.maxLife);
+ctx.fillStyle = pp.color;
+ctx.font = "900 13px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.fillText(pp.text, pp.x, pp.y);
+ctx.restore();
+}
+}
+function updateAimFromEvent(e) {
+const rect = canvas.getBoundingClientRect();
+const relX = ((e.clientX - rect.left) / rect.width) * W;
+aimX = clampAim(relX);
+}
+canvas.addEventListener("pointerdown", (e) => {
+e.preventDefault();
+ensureAudio();
+if (gameOver) {
+resetGame();
+return;
+}
+isDragging = true;
+updateAimFromEvent(e);
+});
+window.addEventListener("pointermove", (e) => {
+if (gameOver) return;
+const rect = canvas.getBoundingClientRect();
+if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+updateAimFromEvent(e);
+} else if (isDragging) {
+updateAimFromEvent(e);
+}
+});
+window.addEventListener("pointerup", (e) => {
+if (isDragging) {
+isDragging = false;
+updateAimFromEvent(e);
+dropCurrentPlanet();
+}
+});
+window.addEventListener("keydown", (e) => {
+if (gameOver) {
+if (e.code === "Space" || e.code === "Enter" || e.code === "KeyR") {
+e.preventDefault();
+resetGame();
+}
+return;
+}
+if (e.code === "ArrowLeft" || e.code === "KeyA") {
+e.preventDefault();
+aimX = clampAim(aimX - 22);
+} else if (e.code === "ArrowRight" || e.code === "KeyD") {
+e.preventDefault();
+aimX = clampAim(aimX + 22);
+} else if (e.code === "Space" || e.code === "ArrowDown" || e.code === "Enter") {
+e.preventDefault();
+dropCurrentPlanet();
+} else if (e.code === "KeyP") {
+e.preventDefault();
+triggerGravityPulse();
+} else if (e.code === "KeyR") {
+e.preventDefault();
+resetGame();
+}
+});
+document.getElementById("m-left").addEventListener("pointerdown", (e) => {
+e.preventDefault();
+aimX = clampAim(aimX - 28);
+});
+document.getElementById("m-right").addEventListener("pointerdown", (e) => {
+e.preventDefault();
+aimX = clampAim(aimX + 28);
+});
+document.getElementById("m-drop").addEventListener("pointerdown", (e) => {
+e.preventDefault();
+dropCurrentPlanet();
+});
+document.getElementById("btn-pulse").addEventListener("click", triggerGravityPulse);
+document.getElementById("btn-restart").addEventListener("click", resetGame);
+document.getElementById("btn-modal-retry").addEventListener("click", resetGame);
+document.getElementById("btn-sfx").addEventListener("click", (e) => {
+sfxOn = !sfxOn;
+e.currentTarget.textContent = sfxOn ? "🔊 SFX" : "🔇 Mute";
+});
+document.getElementById("btn-theme").addEventListener("click", () => {
+const root = document.documentElement;
+root.dataset.theme = root.dataset.theme === "cosmos" ? "nebula" : "cosmos";
+});
+function applyLanguage() {
+const t = I18N[lang];
+document.getElementById("ui-title").textContent = t.title;
+document.getElementById("lbl-score").textContent = t.score;
+document.getElementById("lbl-best").textContent = t.best;
+document.getElementById("lbl-max").textContent = t.max;
+document.getElementById("lbl-chain").textContent = t.chain;
+document.getElementById("lbl-phys").textContent = t.phys;
+document.getElementById("k-bodies").textContent = t.bodies;
+document.getElementById("k-merges").textContent = t.merges;
+document.getElementById("k-combo").textContent = t.combo;
+document.getElementById("k-pulses").textContent = t.pulses;
+document.getElementById("lbl-controls").textContent = t.controls;
+document.getElementById("txt-controls").innerHTML = t.controlsHtml;
+document.getElementById("lbl-tips").textContent = t.tips;
+document.getElementById("txt-tips").textContent = t.tipsText;
+document.getElementById("btn-restart").textContent = t.reset;
+document.getElementById("btn-modal-retry").textContent = t.retry;
+renderEvolutionSidebar();
+}
+document.getElementById("btn-lang").addEventListener("click", () => {
+lang = lang === "en" ? "zh" : "en";
+applyLanguage();
+});
+let lastTime = performance.now();
+function loop(now) {
+const dt = Math.min(0.033, (now - lastTime) / 1000);
+lastTime = now;
+stepPhysics(dt);
+render(now);
+requestAnimationFrame(loop);
+}
+renderEvolutionSidebar();
+resetGame();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { request as httpRequest } from "node:http";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { once } from "node:events";
@@ -126,8 +126,11 @@ test("server runtime preserves public origins, host isolation and secure session
       req.end();
     });
   }
+  const catalogEntries = JSON.parse(
+    await readFile(new URL("../collections/catalog.json", import.meta.url), "utf8"),
+  );
   const catalog = await (await request("/api/works")).json();
-  assert.equal(catalog.works.length, 19);
+  assert.equal(catalog.works.length, catalogEntries.length);
   assert.equal(catalog.sandbox_origin, sandbox);
   assert.equal((await request("/", { host: "untrusted.test" })).status, 403);
   assert.equal((await request("//untrusted.test/api/me")).status, 400);

@@ -7,6 +7,9 @@
     "description_zh": "约 1.4 MB 的雨夜港口 FPS：机械巡逻、湿地倒影、三座中继与撤离任务。「几猫」中文流传版，原作为 Felix Rieseberg 的 Saltline。首次需现场生成场景，请等待开始按钮；设置内可提高画质。WASD 移动、鼠标瞄准、R 换弹、E 交互。",
     "category": "game",
     "credit": "Felix Rieseberg · Claude",
+    "license": "MIT",
+    "controls": "WASD Move · Mouse Aim & Shoot · R Reload · E Interact",
+    "controls_zh": "WASD 移动 · 鼠标瞄准射击 · R 换弹 · E 交互",
     "source_url": "https://github.com/Megasu/jimao-3a-game",
     "versions": [
       {
@@ -39,6 +42,9 @@
     "description_zh": "穿过雾气与花叶，用一次次轻拍保持飞行，在林间寻找空隙。Ayi1337 发布的单文件 3D 游戏；点击或空格振翅，支持触屏。",
     "category": "game",
     "credit": "Ayi1337 · GPT-6 Astra",
+    "license": "MIT",
+    "controls": "Space / Click / Touch Tap to Flap",
+    "controls_zh": "空格键 / 鼠标点击 / 触屏轻拍振翅飞行",
     "source_url": "https://github.com/Ayi1337/gpt6-astra-one-shot-games/tree/main/mosswing",
     "versions": [
       {
@@ -57,6 +63,9 @@
     "description_zh": "把伦敦放进一张 3D 玩具沙盘：小火车、大本钟、伦敦眼、游船与四季灯光。可自动游览，也可切换列车驾驶视角。OpenAI 官方展厅收录作品。",
     "category": "visual",
     "credit": "Peter Gostev · Codex",
+    "license": "MIT",
+    "controls": "Drag Orbit · Scroll Zoom · UI Buttons Switch Camera & Season",
+    "controls_zh": "拖拽旋转视角 · 滚轮缩放 · 界面按钮切换驾驶视角与四季灯光",
     "source_url": "https://developers.openai.com/showcase/london-train",
     "versions": [
       {
@@ -83,6 +92,9 @@
     "description_zh": "OpenAI 官方公开的 GPT-5.2 单文件演示。实时海浪与天空，可调风速、浪高与光照，拖动视角看水面起伏。",
     "category": "visual",
     "credit": "OpenAI · GPT-5.2",
+    "license": "Apache-2.0",
+    "controls": "Mouse / Touch Drag Camera · Sliders Adjust Wind, Waves & Sun",
+    "controls_zh": "鼠标或触屏拖拽视角 · 滑块实时调节风速、浪高与日照角度",
     "source_url": "https://github.com/openai/gpt-5-coding-examples/tree/77f6322723703941f0b884d1a1cb77c60aad5187/apps/ocean-wave-simulation-5.2",
     "versions": [
       {
@@ -101,6 +113,9 @@
     "description_zh": "OpenAI 官方 GPT-5.2 演示。穿行星空、查看行星轨道与信息，控制时间流速，在一个 HTML 里漫游太阳系。",
     "category": "visual",
     "credit": "OpenAI · GPT-5.2",
+    "license": "Apache-2.0",
+    "controls": "Drag Orbit · Scroll Zoom · Click Planets · Adjust Time Speed",
+    "controls_zh": "拖拽旋转轨道 · 滚轮缩放 · 点击行星查看详情与调节时间流速",
     "source_url": "https://github.com/openai/gpt-5-coding-examples/tree/77f6322723703941f0b884d1a1cb77c60aad5187/apps/solar-system-explorer-5.2",
     "versions": [
       {
@@ -119,6 +134,9 @@
     "description_zh": "OpenAI 官方 GPT-5.2 太空空战演示。驾驶飞船迎击敌机波次，在霓虹拖尾和爆炸粒子中突围。按游戏内提示操控。",
     "category": "game",
     "credit": "OpenAI · GPT-5.2",
+    "license": "Apache-2.0",
+    "controls": "WASD / Arrow Keys Thrust & Steer · Space Fire · Shift Boost",
+    "controls_zh": "WASD / 方向键转向推进 · 空格键射击 · Shift 加速突围",
     "source_url": "https://github.com/openai/gpt-5-coding-examples/tree/77f6322723703941f0b884d1a1cb77c60aad5187/apps/asteroid-game-5.2",
     "versions": [
       {
@@ -137,6 +155,9 @@
     "description_zh": "OpenAI 官方 GPT-5 音乐灯光秀。用内置节拍点亮 LED 点阵，自由组合色彩与动态图案，调节速度、亮度和网格密度。",
     "category": "visual",
     "credit": "OpenAI · GPT-5",
+    "license": "Apache-2.0",
+    "controls": "Play Demo Beat · Switch LED Patterns, Palettes & Sliders",
+    "controls_zh": "开启内置音乐节拍 · 切换灯光矩阵图案、配色与灵敏度滑块",
     "source_url": "https://github.com/openai/gpt-5-coding-examples/tree/77f6322723703941f0b884d1a1cb77c60aad5187/apps/festival-lights-show",
     "versions": [
       {
@@ -155,6 +176,9 @@
     "description_zh": "致敬 1996 年 Quake 初代的 13KB 极客奇迹之作。自研轻量 WebGL 引擎、动态光照与碰撞检测，内含双关卡、五种敌人怪物、武器拾取与完整自研音效。WASD 移动，鼠标瞄准射击。",
     "category": "game",
     "credit": "Dominic Szablewski · PhobosLab",
+    "license": "MIT",
+    "controls": "WASD Move · Mouse Look & Shoot · Space Jump · 1-4 Weapons",
+    "controls_zh": "WASD 移动 · 鼠标瞄准射击 · 空格跳跃 · 数字键切换武器",
     "source_url": "https://github.com/phoboslab/q1k3",
     "versions": [
       {
@@ -178,6 +202,9 @@
     "description_zh": "惊艳全网的 WebGL GPU 实时流体物理模拟。轻按或拖拽屏幕即可激荡出璀璨的流体烟雾与炫光倒影，支持多点触控与参数自由调节。",
     "category": "visual",
     "credit": "Pavel Dobryakov · PavelDoGreat",
+    "license": "MIT",
+    "controls": "Mouse Drag / Multi-Touch Swirl · Panel Adjusts Viscosity & Bloom",
+    "controls_zh": "鼠标拖拽或多点触控搅动流体 · 参数面板调节粘度与辉光",
     "source_url": "https://github.com/PavelDoGreat/WebGL-Fluid-Simulation",
     "versions": [
       {
@@ -201,6 +228,9 @@
     "description_zh": "在 13KB 体积内实现的 WebGL 太空站地牢射击。拥有实时动态光影投射、激光武器、终端黑客系统与合成器音效。WASD 移动、鼠标瞄准射击。",
     "category": "game",
     "credit": "Dominic Szablewski · PhobosLab",
+    "license": "MIT",
+    "controls": "WASD Move · Mouse Aim & Left-Click Shoot",
+    "controls_zh": "WASD 移动探索 · 鼠标瞄准与左键射击",
     "source_url": "https://github.com/phoboslab/underrun",
     "versions": [
       {
@@ -224,6 +254,9 @@
     "description_zh": "高品质纯单文件 HTML5 Canvas 俄罗斯方块。纯净无外链广告，具有街机霓虹质感、灵敏的按键与触控响应，手机和桌面端即开即玩。",
     "category": "game",
     "credit": "Dionysis Zindros · dionyziz",
+    "license": "MIT",
+    "controls": "Arrow Keys Move & Rotate · Space Hard Drop · Touch Controls",
+    "controls_zh": "方向键移动与旋转 · 空格键硬降 · 支持触屏按键",
     "source_url": "https://github.com/dionyziz/canvas-tetris",
     "versions": [
       {
@@ -247,6 +280,9 @@
     "description_zh": "经典的细胞自动机粒子落沙物理玩具。随手涂抹沙粒、水流、火焰、木板与酸液，观察它们在像素网格中的重力流动与生化连锁反应。",
     "category": "visual",
     "credit": "Open Source Community · MIT / CC0",
+    "license": "MIT",
+    "controls": "Pick Element Brush · Mouse / Touch Draw on Grid",
+    "controls_zh": "选择顶部材质画笔 · 鼠标或触屏在画布涂抹生成反应",
     "source_url": "https://github.com/Mahnoor-Zaffar/The-2D-Falling-Sand-Physics-Simulator",
     "versions": [
       {
@@ -270,6 +306,9 @@
     "description_zh": "左侧编辑 Markdown 缩进大纲，右侧实时渲染高颜值交互式 SVG 思维导图。支持节点折叠展开、画布缩放平移、多套主题切换以及一键导出 SVG/PNG，纯单文件零外部依赖。",
     "category": "tool",
     "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Type Indented Markdown · Drag Pan & Wheel Zoom · Export SVG/PNG",
+    "controls_zh": "左侧输入缩进大纲 · 拖拽平移与滚轮缩放 · 一键导出 SVG/PNG",
     "source_url": "https://github.com/thelifeofgame/one-html",
     "versions": [
       {
@@ -287,6 +326,9 @@
     "description_zh": "专为开发者打造的双模式单文件便携调试台：支持 JSON 格式化/压缩/报错行列定位与树形 JSONPath 一键复制；支持正则表达式实时高亮匹配、捕获组拆解、替换预览与常用速查模板。",
     "category": "tool",
     "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Paste JSON or Regex · Click Tree Nodes to Copy JSONPath",
+    "controls_zh": "粘贴 JSON 或正则表达式 · 点击节点一键复制 JSONPath",
     "source_url": "https://github.com/thelifeofgame/one-html",
     "versions": [
       {
@@ -304,6 +346,9 @@
     "description_zh": "实时调校线性、径向与角向多色标 CSS 渐变，内置文字 WCAG AA/AAA 无障碍对比度检测、精选配色预设，支持一键复制 CSS 变量、Tailwind 类名以及导出高分辨率 SVG/PNG 背景图。",
     "category": "tool",
     "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Adjust Color Stops & Angle · Audit WCAG Contrast · Copy CSS",
+    "controls_zh": "调节色标与角度 · 实时检测 WCAG 对比度 · 一键复制 CSS 或导出图片",
     "source_url": "https://github.com/thelifeofgame/one-html",
     "versions": [
       {
@@ -322,6 +367,8 @@
     "category": "visual",
     "credit": "Claude Artifacts Community",
     "license": "MIT",
+    "controls": "Draw / Stamp Cells · Space Play/Pause · Switch Rules & Export",
+    "controls_zh": "鼠标或触屏绘制细胞 · 空格暂停演化 · 切换规则与导出快照",
     "source_url": "https://github.com/thelifeofgame/one-html",
     "cover": "/covers/cellular-automata-sandbox.png",
     "versions": [
@@ -342,6 +389,8 @@
     "category": "tool",
     "credit": "OneHTML Lab",
     "license": "MIT",
+    "controls": "Click Sequencer Grid or Piano Keys · Shape ADSR · Export WAV/JS",
+    "controls_zh": "点击音序器矩阵或琴键 · 调节 ADSR 包络 · 导出 WAV 或复制 JS 代码",
     "source_url": "https://github.com/thelifeofgame/one-html",
     "cover": "/covers/web-audio-synth-studio.png",
     "versions": [
@@ -362,6 +411,8 @@
     "category": "tool",
     "credit": "OneHTML Lab",
     "license": "MIT",
+    "controls": "Drag Anchor & Tangent Handles · Compare Easing · Copy SVG/CSS",
+    "controls_zh": "拖拽锚点与切线控制柄 · 预览缓动动画 · 一键复制 SVG 路径与 CSS",
     "source_url": "https://github.com/thelifeofgame/one-html",
     "cover": "/covers/svg-path-bezier-editor.png",
     "versions": [
@@ -381,6 +432,9 @@
     "description_zh": "轻盈迷人的 HTML5 Canvas 2D 引力粒子星座交互实验。70 颗霓虹星尘在深空画布中自由漫游，在临界距离内自动编织动态几何连线网格，并随鼠标或触控轨迹产生柔顺的引力聚拢响应。",
     "category": "visual",
     "credit": "孙猛",
+    "license": "Creator Archived",
+    "controls": "Move Mouse or Drag Touch to Attract Particle Constellation",
+    "controls_zh": "移动鼠标或触屏滑动牵引星尘粒子聚合",
     "preserve_author": true,
     "cover": "/covers/gravity.png",
     "source_url": "",
@@ -388,7 +442,74 @@
       {
         "file": "gravity.original.html",
         "sha256": "b787f1a3ef0887a869e472e0d8dd79f4d9eedc6ed542772723c5f8b4cdc773e5",
+        "license": "Creator Archived",
         "source_note": "Creator-submitted standalone HTML5 Canvas particle constellation experiment by 孙猛, preserved byte for byte."
+      }
+    ]
+  },
+  {
+    "id": "neon-pinball-physics",
+    "title": "Neon Cyber Pinball",
+    "title_zh": "Neon Pinball · 霓虹赛博物理弹球台",
+    "description": "A zero-dependency 2D rigid-body arcade pinball machine in a single HTML file. Features an 8-substep collision solver, angular flipper impulses, reactive turbo bumpers, C-Y-B-E-R rollover jackpot lanes, drop target multipliers, 3-ball multiball lock, and procedural Web Audio synth SFX.",
+    "description_zh": "纯单文件零外部依赖的 2D 刚体物理街机弹球台。内置 8 子步进碰撞物理引擎、挡板角速度冲量传递、反应堆涡轮弹柱、C-Y-B-E-R 顶轨头奖灯、左侧升降护盾靶组、3 球狂潮（Multiball）锁定漩涡与 Web Audio 实时合成音效，支持桌面键盘与手机左右半屏触控。",
+    "category": "game",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "←/→ or A/D Flippers · Space Plunger · W Nudge · Touch Left/Right Half",
+    "controls_zh": "←/→ 或 A/D 操控左右挡板 · 空格蓄力发射 · W 推台 · 手机点击左右半屏",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/neon-pinball-physics.png",
+    "versions": [
+      {
+        "file": "neon-pinball-physics.original.html",
+        "sha256": "53f39ee316d7accccd924acb0304fc8fff92518d72605be56a35176df28c7b7e",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file HTML5 2D rigid-body pinball game built for OneHTML Games collection."
+      }
+    ]
+  },
+  {
+    "id": "dungeon-rogue-13k",
+    "title": "Crypt of 13K — Turn-Based Micro Roguelike",
+    "title_zh": "Crypt of 13K · 地牢微光",
+    "description": "A procedural turn-based dungeon crawler roguelike in one self-contained HTML file. Explore randomized interconnected chambers with raycast line-of-sight fog of war, bump-to-attack tactical combat, arcane Nova scrolls, boss dragons, permadeath scoring, and 8-bit Web Audio chiptune SFX.",
+    "description_zh": "致敬 js13k 极客美学的单文件回合制地牢肉鸽（Roguelike）游戏。每层程序化随机生成房间与走廊，内置射线迷雾视野（Raycast FOV）、碰撞挥剑战斗、绯红药水与奥术新星卷轴、第 5 层远古魔龙 Boss、永久死亡高分记录及 8-bit 芯片合成音效，支持 WASD/方向键与屏幕虚拟方向键触控。",
+    "category": "game",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "WASD / Arrow Keys Move & Attack · 1 Potion · 2 Scroll · Space Wait · Touch D-Pad",
+    "controls_zh": "WASD / 方向键移动与挥剑攻击 · 1 喝药 · 2 卷轴 · 空格驻防 · 支持虚拟方向键与点格移动",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/dungeon-rogue-13k.png",
+    "versions": [
+      {
+        "file": "dungeon-rogue-13k.original.html",
+        "sha256": "ce2625a2e353c75c34d7fb9e51efb08fcb6e35b0b0e0e92311750d5f250748c4",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file HTML5 procedural roguelike dungeon crawler built for OneHTML Games collection."
+      }
+    ]
+  },
+  {
+    "id": "suika-merge-drop",
+    "title": "Orbital Merge — Physics Planet Drop",
+    "title_zh": "Orbital Merge · 星体合成大西瓜",
+    "description": "A tactile 2D physics planet-merging puzzle inspired by Suika Game, packed into a single zero-dependency HTML file. Aim, drag and release celestial spheres into a gravity containment well, chain-merging 11 tiers from Meteoroids up to the blazing Helios Sun before breaching the red event horizon.",
+    "description_zh": "灵感源自合成大西瓜（Suika Game）的单文件 2D 物理星体合成休闲游戏。在引力井中滑动瞄准、拖拽即放，利用多子步刚体碰撞与滚动摩擦将同阶星体两两融合，从流星尘、月球、地球、光环土星一路连锁演化至 11 阶赫利俄斯太阳，内置顶部红色警戒线倒计时预警与引力脉冲震波技能。",
+    "category": "game",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Mouse / Touch Drag & Release to Drop · ←/→ Aim & Space Drop · P Gravity Pulse",
+    "controls_zh": "鼠标或触屏滑动瞄准松手投落 · ←/→ 移动与空格投落 · P 键释放引力脉冲",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/suika-merge-drop.png",
+    "versions": [
+      {
+        "file": "suika-merge-drop.original.html",
+        "sha256": "14c8586b5e9911eb22a262f1ee58bebe2e23dd1100ee96017fad17dff124c354",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file HTML5 2D physics Suika-style merge puzzle built for OneHTML Games collection."
       }
     ]
   }

@@ -58,3 +58,25 @@
 - **验证与发布**：
   - `npm run check`、`npm test`（50/50 全部通过）、`npm run cf:check` 均通过。
   - 本地主站（`https://onehtmlapp.com`，tmux `onehtml`）与 Cloudflare 生产节点（`https://onehtml.onehtml.workers.dev` / `https://onehtml-play.onehtml.workers.dev`）均已同步上线并实测通过：双端均返回 **19 款**作品（`game: 6, visual: 8, tool: 5`）、`/sitemap.xml` **24 条** URL、`/llms.txt` 正常返回且沙盒试玩正常，真机无头浏览器实测 `/games`、`/tools`、`/work/:id` 与弹窗沙盒加载均无异常。
+
+---
+
+## 2026-11-22 (Day 4 · 周日)
+- **巡检快照与审批状态**：
+  - 巡检基线：24h 访问回落至 `30`（累计 `20,329`），全站点赞 `0`；已发布 `19` 款（`game: 6, visual: 8, tool: 5`），`game` 自 Day 1 起停滞于 6 款且偏重桌面键鼠射击；`/work/:id` 点击 Play 会二次弹出 `#app-modal`、缺少可见社会证明与 Sponsor 推广入口；`/preview` 投稿按钮未带 Remix 元数据预填；缺少 `/embed/:id` 嵌入载体与 `/feed.xml` RSS 订阅源；`wrangler.json` 仍残留 `onehtml.dev` 默认变量。
+  - 审批人：`@香港老大` 批准执行 Day 4 全部 3 项提案（含帧安全策略、原地直玩全屏生命周期兼容、Sponsor 非作者友好引导及 `wrangler.json` 规范化约束）。
+- **已落地交付项**：
+  1. **提案 1：周日游戏品类补齐（Weekend Gaming Drop）+ 全量元数据规范化（P0）**：
+     - 新增上线 3 款零外部依赖、全端触控友好的单文件 HTML5 游戏：`neon-pinball-physics`（Neon Cyber Pinball，44,539 B）、`dungeon-rogue-13k`（Crypt of 13K 微肉鸽，38,539 B）、`suika-merge-drop`（Orbital Merge 星体合成大西瓜，32,059 B），配套 3 张 `1200×630` PNG 封面图。
+     - 全量补齐 `collections/catalog.json` 22 款作品的顶层 `license`（`MIT` / `Creator Archived` 等）与双语 `controls` / `controls_zh` 操作说明，`src/seo-meta.js` 同步补充 3 款新作 5 句式英文深度介绍与 `#Tags`；前端新增 4 个水平滚动技术专题胶囊（Topic Pills）。
+  2. **提案 2：`/work/:id` 原地直玩 + Remix 预填 + 社会证明与 Sponsor 钩子（P0）**：
+     - `public/app.js` 改造 `/work/:id` 点击 `#showcase-player-stage [data-launch]` 时直接在容器内挂载沙盒 `iframe`（不重复弹出 `#app-modal`），配套 `Fullscreen` / `End play` / 乐观更新点赞与 `getActiveStage()` 兼容。
+     - `public/playground.js` 打通 `/preview?work=:id` 点击「一键投稿」自动预填 Remix 标题、原分类、`variant="adapted"`、`source_url` 与改编说明（未登录时先拉起登录态）。
+     - `src/worker.js` 详情页 SQL 与 `renderWorkDetail` 聚合 `likes`、`comment_count`、`content_bytes`（KB）与 `sponsor_amount_cents`，同步输出可见数据、JSON-LD `interactionStatistic`/`fileSize` 与 `✳ Promote this work`（`$5 / 7 天` 首页置顶）自助引导入口。
+  3. **提案 3：`/embed/:id` 嵌入裂变 + `/feed.xml` + Share 升级 + 周日外推包（P0）**：
+     - 新增 `GET /embed/:id`（`public/embed.js` + `public/embed.css`）轻量外部嵌入播放器，响应头设置 `frame-ancestors *` 与 `frame-src 'self' ${SANDBOX_ORIGIN}` 兼顾第三方网站嵌套与零信任沙箱隔离；沙箱域访问 `/embed/*` 与 `/feed.xml` 严格返回 `404` + `X-Robots-Tag: noindex`。
+     - 新增 `GET /feed.xml`（RSS 2.0 XML + `<atom:link rel="self">`）、全站 SSR `<head>` RSS 自动发现标签、`/robots.txt` 补充 `# LLMs` 与 `# Feed` 指引、`/llms.txt` 补充 `/feed.xml` 入口；Share 按钮升级为「Canonical Link / Responsive Iframe Embed（含反向外链）/ Markdown Badge」三合一面板；规范化 `wrangler.json` 为 `https://onehtmlapp.com` 并把 `/embed/*`、`/feed.xml` 纳入 `run_worker_first`。
+     - 产出周日主题多渠道冷启动物料包 `docs/launch-pack-2026-11-22.md`（Reddit `r/WebGames`/`r/html5`/`r/ClaudeAI`、IndieHackers、Dev.to、V2EX `/go/create` 与 X 5-Tweet Thread）。
+- **验证与发布**：
+  - `npm run check`、`npm test`（53/53 全部通过）、`npm run cf:check` 均通过。
+  - 已完成 `npm run collection:import`（22 款作品 / 30 个版本）、Cloudflare KV 3 个新作源码对象上传与 D1 28 条 SQL 同步，本地主站（`https://onehtmlapp.com`，tmux `onehtml`）与 Cloudflare 生产节点（`https://onehtml.onehtml.workers.dev` / `https://onehtml-play.onehtml.workers.dev`）双端部署上线并通过接口与内置浏览器实测：双端均返回 **22 款**作品（`game: 9, visual: 8, tool: 5`）、`/sitemap.xml` **27 条** URL、`/feed.xml`、`/embed/:id` 沙盒挂载、`/work/neon-pinball-physics` 原地直玩与分享嵌入面板均正常无报错。

@@ -189,6 +189,36 @@ export const CURATED_WORK_METADATA = {
       "Archived byte-for-byte in OneHTML's isolated sandbox at just 2.2 KB, it demonstrates how pure vanilla JavaScript and Canvas 2D can deliver tactile visual art with zero dependencies.",
     ],
   },
+  "neon-pinball-physics": {
+    tags: ["#HTML5Game", "#PhysicsEngine", "#Canvas", "#WebAudio", "#Arcade", "#SingleFileHTML"],
+    sentences: [
+      "Neon Cyber Pinball is a self-contained 2D rigid-body arcade pinball machine engineered entirely inside a single zero-dependency HTML5 document.",
+      "Its custom 8-substep physics solver calculates continuous circle-to-capsule flipper angular impulses, slingshot kicker reflections, drop-target shield banks, and high-speed turbo bumper collisions at 60fps.",
+      "Players can light the top C-Y-B-E-R rollover lanes for a 25,000-point jackpot, advance the table multiplier up to 5x, or shoot the upper-right Nexus Core vortex to unleash chaotic 3-ball multiball.",
+      "Every flipper snap, bumper chime, electromagnetic plunger launch, and jackpot arpeggio is synthesized procedurally in real time using the native Web Audio API.",
+      "Designed for both desktop keyboards and mobile touchscreens with resilient sandboxed high-score persistence, it runs offline inside OneHTML's isolated runtime.",
+    ],
+  },
+  "dungeon-rogue-13k": {
+    tags: ["#HTML5Game", "#Roguelike", "#Procedural", "#Canvas", "#WebAudio", "#SingleFileHTML"],
+    sentences: [
+      "Crypt of 13K is a turn-based procedural micro-roguelike dungeon crawler built in pure vanilla JavaScript and HTML5 Canvas 2D without external assets.",
+      "Each descent dynamically generates interconnected dungeon chambers and corridors populated with goblins, bone sentinels, void wraiths, treasure chests, and the Floor 5 Elder Void Dragon.",
+      "A real-time raycast line-of-sight Field of View (FOV) engine illuminates tiles within torchlight range while shrouding unexplored territory in tactical fog of war.",
+      "Players engage in bump-to-attack melee combat, quaff Crimson Potions, unleash Area-of-Effect Arcane Nova Scrolls, and hear retro 8-bit chiptune sound effects synthesized via the Web Audio API.",
+      "Featuring both keyboard WASD/Arrow controls and an on-screen mobile D-Pad with fault-tolerant local high-score tracking, it executes securely inside OneHTML's zero-trust sandbox.",
+    ],
+  },
+  "suika-merge-drop": {
+    tags: ["#HTML5Game", "#PhysicsEngine", "#Canvas", "#Puzzle", "#WebAudio", "#SingleFileHTML"],
+    sentences: [
+      "Orbital Merge is a tactile 2D physics planet-merging puzzle game inspired by Suika Game, packaged completely inside a single portable HTML file.",
+      "Powered by an 8-substep Verlet-style circle collision and angular rolling solver, celestial spheres bounce, roll, and settle realistically inside a deep-space gravity containment well.",
+      "When two identical bodies touch, they fuse into the next tier along an 11-stage stellar evolution chain—progressing from tiny Meteoroids and Terra Earth up to ringed Saturn and the blazing Helios Sun.",
+      "Harmonic pentatonic Web Audio chimes reward rapid chain combos, while a Gravity Pulse shockwave ability and a 3-second red Event Horizon overflow warning add strategic tension.",
+      "Supporting seamless mouse or touch drag-and-release aiming alongside keyboard controls, it runs with zero external requests inside OneHTML's isolated sandbox.",
+    ],
+  },
 };
 
 export function getWorkEnrichedDetails(work) {

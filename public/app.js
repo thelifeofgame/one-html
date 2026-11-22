@@ -1,4 +1,4 @@
-import { createPlaygroundUI, loadWorkIntoPlayground } from "./playground.js?v=20261120b";
+import { createPlaygroundUI, loadWorkIntoPlayground } from "./playground.js?v=20261122a";
 import { art } from "./art.js";
 import { createPlayer } from "./player.js";
 
@@ -63,6 +63,80 @@ function getCategoryPath(category) {
   return CATEGORY_TO_PATH[category] || "/";
 }
 
+export const TOPIC_PILLS = [
+  {
+    id: "ai-artifacts",
+    label: "✨ Claude & AI Artifacts",
+    label_zh: "✨ Claude & AI 作品",
+    workIds: [
+      "saltline",
+      "mosswing",
+      "london-railway",
+      "openai-ocean",
+      "openai-solar",
+      "openai-asteroids",
+      "openai-lights",
+      "cellular-automata-sandbox",
+      "suika-merge-drop",
+    ],
+    pattern: /claude|gpt|openai|ai|gemini|artifact/i,
+  },
+  {
+    id: "13kb-demoscene",
+    label: "⚡ 13KB & Demoscene Gems",
+    label_zh: "⚡ 13KB & 极客体积奇迹",
+    workIds: [
+      "q1k3",
+      "underrun",
+      "dungeon-rogue-13k",
+      "canvas-tetris",
+      "7ff64f93-a1a6-4f4c-9618-23763484e1f2",
+    ],
+    pattern: /13k|js13k|demoscene|rogue/i,
+  },
+  {
+    id: "physics-simulation",
+    label: "🎛️ Physics & Simulation",
+    label_zh: "🎛️ 物理引擎与模拟",
+    workIds: [
+      "webgl-fluid",
+      "sand-spiel-lite",
+      "cellular-automata-sandbox",
+      "openai-ocean",
+      "openai-solar",
+      "neon-pinball-physics",
+      "suika-merge-drop",
+      "7ff64f93-a1a6-4f4c-9618-23763484e1f2",
+    ],
+    pattern: /physics|simulation|fluid|sand|pinball|suika|automata|gravity/i,
+  },
+  {
+    id: "webaudio-synth",
+    label: "🎹 Web Audio & Synth",
+    label_zh: "🎹 Web Audio & 合成器音效",
+    workIds: [
+      "web-audio-synth-studio",
+      "openai-lights",
+      "q1k3",
+      "underrun",
+      "neon-pinball-physics",
+      "dungeon-rogue-13k",
+      "suika-merge-drop",
+      "little-piano",
+    ],
+    pattern: /audio|synth|sound|music|piano|chiptune/i,
+  },
+];
+
+function matchesTopic(work, topicId) {
+  if (!topicId) return true;
+  const topic = TOPIC_PILLS.find((item) => item.id === topicId);
+  if (!topic) return true;
+  if (topic.workIds.includes(work.id)) return true;
+  const hay = `${work.id} ${work.title || ""} ${work.title_zh || ""} ${work.description || ""} ${work.description_zh || ""} ${work.credit || ""}`;
+  return topic.pattern ? topic.pattern.test(hay) : false;
+}
+
 const state = {
   lang:
     localStorage.getItem("onehtml.lang") ||
@@ -70,6 +144,7 @@ const state = {
   works: [],
   user: null,
   category: parseCategoryFromPathname(),
+  topic: "",
   search: "",
   view: location.pathname === "/preview" || location.hash === "#preview" ? "preview" : "discover",
   spaceTab: "favorites",
@@ -93,7 +168,19 @@ const state = {
   },
 };
 let activePlayer = null,
+  activePlayerStage = null,
   modalEpoch = 0;
+
+function getActiveStage() {
+  return (
+    activePlayerStage ||
+    document.fullscreenElement ||
+    $(".player-fallback-fullscreen") ||
+    $("#modal-content #player-stage") ||
+    $("#showcase-player-stage") ||
+    $("#player-stage")
+  );
+}
 
 function removeFullscreenExitButton() {
   document.querySelectorAll(".fullscreen-exit-btn").forEach((btn) => btn.remove());
@@ -102,8 +189,9 @@ function removeFullscreenExitButton() {
 function updateFullscreenExitButton(stage) {
   removeFullscreenExitButton();
   if (
-    document.fullscreenElement === stage ||
-    stage?.classList.contains("player-fallback-fullscreen")
+    stage &&
+    (document.fullscreenElement === stage ||
+      stage.classList.contains("player-fallback-fullscreen"))
   ) {
     const exitBtn = document.createElement("button");
     exitBtn.className = "fullscreen-exit-btn";
@@ -117,6 +205,7 @@ function updateFullscreenExitButton(stage) {
 }
 
 async function requestFullscreen(stage) {
+  if (!stage) stage = getActiveStage();
   if (!stage) return;
   if (stage.requestFullscreen) {
     try {
@@ -132,12 +221,15 @@ async function requestFullscreen(stage) {
 }
 
 async function exitFullscreen(stage) {
-  if (!stage) stage = $("#modal-content #player-stage") || $("#player-stage");
+  if (!stage) stage = getActiveStage();
   if (document.fullscreenElement) {
     try {
       await document.exitFullscreen();
     } catch {}
   }
+  document
+    .querySelectorAll(".player-fallback-fullscreen")
+    .forEach((el) => el.classList.remove("player-fallback-fullscreen"));
   if (stage?.classList.contains("player-fallback-fullscreen")) {
     stage.classList.remove("player-fallback-fullscreen");
   }
@@ -145,15 +237,37 @@ async function exitFullscreen(stage) {
 }
 
 document.addEventListener("fullscreenchange", () => {
-  const stage = $("#modal-content #player-stage") || $("#player-stage");
+  const stage =
+    document.fullscreenElement ||
+    activePlayerStage ||
+    $("#modal-content #player-stage") ||
+    $("#showcase-player-stage") ||
+    $("#player-stage");
   if (stage) updateFullscreenExitButton(stage);
 });
 
+function restoreShowcaseStageIdle(stage, workObj) {
+  if (!stage || stage.id !== "showcase-player-stage") return;
+  const workId = workObj?.id || stage.dataset.workId;
+  const w = workObj || state.works.find((item) => item.id === workId);
+  if (!w) return;
+  stage.innerHTML = `${artwork(w)}<div class="launch-overlay"><button class="button button-primary" data-launch="${esc(w.id)}">${icon("play")}<span>${t("Play", "开始体验")} ${esc(title(w))}</span></button><a class="button button-outline" href="/preview?work=${encodeURIComponent(w.id)}" data-open-preview="${esc(w.id)}">${t("Open in Preview", "在预览台打开调试")}</a><small>${t("Click to start · Runs inside isolated sandbox", "点击即玩 · 独立沙盒安全运行")}</small></div>`;
+  const stopBtn = $("#showcase-stop-player");
+  if (stopBtn) stopBtn.hidden = true;
+  const statusEl = $("#showcase-player-status");
+  if (statusEl) statusEl.textContent = "";
+}
+
 function releasePlayer() {
-  exitFullscreen($("#modal-content #player-stage") || $("#player-stage"));
+  const prevStage = activePlayerStage;
+  exitFullscreen(prevStage || getActiveStage());
   const player = activePlayer;
   activePlayer = null;
+  activePlayerStage = null;
   player?.destroy();
+  if (prevStage && prevStage.id === "showcase-player-stage") {
+    restoreShowcaseStageIdle(prevStage);
+  }
 }
 const t = (en, zh) => (state.lang === "zh" ? zh : en);
 const title = (work) =>
@@ -195,8 +309,13 @@ const button = (text, action, className = "button-primary", glyph = "") =>
   `<button class="button ${className}" data-action="${action}">${glyph ? icon(glyph) : ""}${text}</button>`;
 
 function computeDocumentTitle() {
+  const pathWorkMatch = location.pathname.match(/^\/work\/([a-z0-9-]+)$/);
   if (state.work) {
     return `${title(state.work)} — OneHTML`;
+  }
+  if (pathWorkMatch) {
+    const matched = state.works.find((w) => w.id === pathWorkMatch[1]);
+    if (matched) return `${title(matched)} — OneHTML`;
   }
   if (state.view === "preview") {
     return t(
@@ -341,10 +460,17 @@ function render() {
   $("#header-actions").innerHTML =
     `${visitStatsHtml}<button class="language-button" data-action="language" aria-label="${t("Switch to Chinese", "切换到英文")}">${icon("globe")}${t("中文", "EN")}</button>${state.user ? `<details class="profile"><summary><span class="avatar">${esc(state.user.display_name[0].toUpperCase())}</span>${esc(state.user.display_name)}</summary><div class="profile-menu"><button data-space-jump="favorites">${t("Saved works", "我的收藏")}</button><button data-space-jump="submissions">${t("My submissions", "我的投稿")}</button><button data-space-jump="sponsors">${t("Spotlight requests", "赞助申请")}</button>${state.user.role === "admin" ? `<button data-action="admin">${t("Review desk", "审核后台")}</button>` : ""}<button data-action="logout">${t("Sign out", "退出登录")}</button></div></details>` : `<button class="text-button" data-action="login">${t("Sign in", "登录")}</button>`}${button(t("Submit a creation", "投稿作品"), "upload", "button-dark", "plus")}`;
   const isPreview = state.view === "preview";
-  const onWorkDetailPage = Boolean(location.pathname.match(/^\/work\/[a-z0-9-]+$/));
+  const pathWorkMatch = location.pathname.match(/^\/work\/([a-z0-9-]+)$/);
+  const onWorkDetailPage = Boolean(pathWorkMatch);
   const hasCategoryIntro = Boolean($("#category-seo-intro") && state.category !== "all" && state.view === "discover");
   if ($("#hero")) $("#hero").hidden = state.view !== "discover" || onWorkDetailPage || hasCategoryIntro;
-  if ($("#work-showcase")) $("#work-showcase").hidden = isPreview || !onWorkDetailPage;
+  if ($("#work-showcase")) {
+    $("#work-showcase").hidden = isPreview || !onWorkDetailPage;
+    if (onWorkDetailPage && pathWorkMatch) {
+      const showcaseWork = state.works.find((w) => w.id === pathWorkMatch[1]);
+      if (showcaseWork) syncShowcaseActionButtons(showcaseWork);
+    }
+  }
   if ($("#category-seo-intro")) {
     $("#category-seo-intro").hidden =
       isPreview || state.view !== "discover" || state.category === "all";
@@ -377,9 +503,7 @@ function render() {
   const visibleWorksCount =
     state.view === "saved"
       ? spaceCount
-      : state.category === "all"
-        ? state.works.length
-        : state.works.filter((work) => work.category === state.category).length;
+      : filteredWorks().length;
   $("#collection-heading").innerHTML =
     `<div class="section-title"><h2 id="collection-title">${state.view === "saved" ? t("My space", "我的空间") : state.view === "leaderboard" ? t("Community favorites", "大家都喜欢") : t("The good stuff", "有趣的，都在这里")}</h2><span class="count-badge">${visibleWorksCount}</span></div><span class="section-aside">${icon("leaf")}${state.view === "saved" ? t("Saved works, submissions & spotlight progress.", "收藏作品、投稿审核与赞助进度，一站查看。") : t("Small creations. A little joy.", "小小作品，大大乐趣。")}</span>`;
   const spaceTabs = [
@@ -387,9 +511,10 @@ function render() {
     ["submissions", "code", t("My submissions", "我的投稿"), state.submissions.length],
     ["sponsors", "visual", t("Spotlights", "赞助申请"), state.sponsorRequests.length],
   ];
+  const topicPillsBar = `<div class="topic-pills" role="group" aria-label="${t("Curated topics", "精选主题标签")}">${TOPIC_PILLS.map((pill) => `<button type="button" class="topic-pill ${state.topic === pill.id ? "active" : ""}" data-topic="${pill.id}" aria-pressed="${state.topic === pill.id}">${esc(state.lang === "zh" ? pill.label_zh : pill.label)}</button>`).join("")}</div>`;
   $("#toolbar").innerHTML = state.view === "saved"
-    ? `<div class="category-tabs">${spaceTabs.map(([tab, glyph, label, count]) => `<button class="category-tab ${state.spaceTab === tab ? "active" : ""}" data-space-tab="${tab}">${icon(glyph)}${label}${state.user ? ` <span class="tab-count">${count}</span>` : ""}</button>`).join("")}</div><div class="search-sort"><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="${t("Filter your space…", "筛选我的空间…")}" aria-label="${t("Filter my space", "筛选我的空间")}" value="${esc(state.search)}"></label></div>`
-    : `<div class="category-tabs">${["all", "game", "visual", "tool"].map((category) => `<button class="category-tab ${state.category === category ? "active" : ""}" data-category="${category}">${icon(category === "all" ? "grid" : category)}${categoryName(category)}</button>`).join("")}</div><div class="search-sort"><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="${t("Find something fun…", "搜点有趣的…")}" aria-label="${t("Search creations", "搜索作品")}" value="${esc(state.search)}"></label></div>`;
+    ? `<div class="toolbar-main"><div class="category-tabs">${spaceTabs.map(([tab, glyph, label, count]) => `<button class="category-tab ${state.spaceTab === tab ? "active" : ""}" data-space-tab="${tab}">${icon(glyph)}${label}${state.user ? ` <span class="tab-count">${count}</span>` : ""}</button>`).join("")}</div><div class="search-sort"><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="${t("Filter your space…", "筛选我的空间…")}" aria-label="${t("Filter my space", "筛选我的空间")}" value="${esc(state.search)}"></label></div></div>`
+    : `<div class="toolbar-main"><div class="category-tabs">${["all", "game", "visual", "tool"].map((category) => `<button class="category-tab ${state.category === category ? "active" : ""}" data-category="${category}">${icon(category === "all" ? "grid" : category)}${categoryName(category)}</button>`).join("")}</div><div class="search-sort"><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="${t("Find something fun…", "搜点有趣的…")}" aria-label="${t("Search creations", "搜索作品")}" value="${esc(state.search)}"></label></div></div>${topicPillsBar}`;
   $("#sponsor-banner").innerHTML =
     `<aside class="sponsor-banner"><span class="sponsor-icon">✳</span><div><h3>${t("Made something worth a little spotlight?", "你的作品，值得更多人看见。")}</h3><p>${t("Apply for a 7-day sponsored spot, from $5. Reviewed by a human.", "申请 7 天赞助展示，5 美元起，人工审核。")}</p></div>${button(t("Get a little spotlight", "申请展示位置"), "sponsor", "button-outline", "arrow")}</aside>`;
   $("#closing-note").innerHTML =
@@ -414,6 +539,7 @@ function filteredWorks() {
       (work) =>
         (state.view === "saved" || state.category === "all" || work.category === state.category) &&
         (state.view !== "saved" || work.saved) &&
+        (state.view === "saved" || matchesTopic(work, state.topic)) &&
         (!query ||
           [
             work.title,
@@ -450,9 +576,39 @@ function renderRelatedWorksHtml(currentWork) {
     .join("");
   return `<section class="related-works-section modal-related-works" aria-label="${t("Related Creations", "相关作品推荐")}"><div class="related-works-header"><h3>${t("Related Creations", "相关作品推荐")}</h3><span class="related-works-sub">${t("Same category prioritized · click to switch", "同分类优先推荐 · 点击无缝切换")}</span></div><div class="related-works-grid">${cards}</div></section>`;
 }
+
+function syncShowcaseActionButtons(work) {
+  if (!work) return;
+  document
+    .querySelectorAll(`[data-showcase-likes="${work.id}"]`)
+    .forEach((el) => {
+      el.textContent = String(work.likes || 0);
+    });
+  document
+    .querySelectorAll(`[data-showcase-comments="${work.id}"]`)
+    .forEach((el) => {
+      el.textContent = String(work.comment_count || 0);
+    });
+  const showcaseActions = $("#showcase-player-actions");
+  if (!showcaseActions) return;
+  const likeBtn = showcaseActions.querySelector(`[data-like="${work.id}"]`);
+  if (likeBtn) {
+    likeBtn.classList.toggle("active", Boolean(work.liked));
+    likeBtn.setAttribute("aria-pressed", String(Boolean(work.liked)));
+    likeBtn.innerHTML = `${icon("heart")}<span>${work.likes || 0}</span>`;
+  }
+  const saveBtn = showcaseActions.querySelector(`[data-save="${work.id}"]`);
+  if (saveBtn) {
+    saveBtn.classList.toggle("active", Boolean(work.saved));
+    saveBtn.setAttribute("aria-pressed", String(Boolean(work.saved)));
+    saveBtn.innerHTML = `${icon("bookmark")}<span>${work.saved ? t("Saved", "已收藏") : t("Save", "收藏")}</span>`;
+  }
+}
+
 function updateWorkShowcaseDom(work) {
   const showcase = $("#work-showcase");
   if (!showcase) return;
+  showcase.dataset.workId = work.id;
   const titleEl = showcase.querySelector(".work-title");
   if (titleEl) titleEl.textContent = title(work);
   const bylineStrong = showcase.querySelector(".work-byline strong");
@@ -467,8 +623,12 @@ function updateWorkShowcaseDom(work) {
       if (span) span.textContent = `${t("Play", "开始体验")} ${title(work)}`;
     }
     const previewLink = stage.querySelector('a[href*="/preview"]');
-    if (previewLink) previewLink.setAttribute("href", `/preview?work=${encodeURIComponent(work.id)}`);
+    if (previewLink) {
+      previewLink.setAttribute("href", `/preview?work=${encodeURIComponent(work.id)}`);
+      previewLink.dataset.openPreview = work.id;
+    }
   }
+  syncShowcaseActionButtons(work);
 }
 function renderSpaceTab(element) {
   const query = state.search.trim().toLowerCase();
@@ -488,7 +648,7 @@ function renderSpaceTab(element) {
     element.innerHTML = `<div class="space-list">${items
       .map((work) => {
         const isPublished = work.status === "published" && state.works.some((w) => w.id === work.id);
-        return `<article class="space-card"><div class="space-card-head"><div class="space-card-title-group">${isPublished ? `<button class="space-card-title" data-work="${work.id}">${esc(title(work))}</button>` : `<h3 class="space-card-heading">${esc(title(work))}</h3>`}<span class="status-badge status-${work.status}">${statusName(work.status)}</span>${work.category ? `<span class="space-chip">${categoryName(work.category)}</span>` : ""}${work.pending_versions ? `<span class="status-badge status-pending">${t("Pending version", "待审新版本")} (${work.pending_versions})</span>` : ""}</div><span class="space-card-date">${t("Submitted", "提交于")} ${new Date(work.created_at).toLocaleDateString(locale)}</span></div>${description(work) ? `<p class="space-card-desc">${esc(description(work))}</p>` : ""}${work.review_note ? `<div class="space-feedback"><strong>${t("Review feedback:", "审核反馈：")}</strong>${esc(work.review_note)}</div>` : ""}<div class="review-buttons">${isPublished ? `<button class="button button-outline" data-work="${work.id}">${t("Open", "打开体验")}</button>` : ""}<button class="button button-outline" data-versions="${work.id}">${t("Version history", "版本历史")}</button><button class="button button-primary" data-version-upload="${work.id}">${t("Submit new version", "提交新版本")}</button></div></article>`;
+        return `<article class="space-card"><div class="space-card-head"><div class="space-card-title-group">${isPublished ? `<button class="space-card-title" data-work="${work.id}">${esc(title(work))}</button>` : `<h3 class="space-card-heading">${esc(title(work))}</h3>`}<span class="status-badge status-${work.status}">${statusName(work.status)}</span>${work.category ? `<span class="space-chip">${categoryName(work.category)}</span>` : ""}${work.pending_versions ? `<span class="status-badge status-pending">${t("Pending version", "待审新版本")} (${work.pending_versions})</span>` : ""}</div><span class="space-card-date">${t("Submitted", "提交于")} ${new Date(work.created_at).toLocaleDateString(locale)}</span></div>${description(work) ? `<p class="space-card-desc">${esc(description(work))}</p>` : ""}${work.review_note ? `<div class="space-feedback"><strong>${t("Review feedback:", "审核反馈：")}</strong>${esc(work.review_note)}</div>` : ""}<div class="review-buttons">${isPublished ? `<button class="button button-outline" data-work="${work.id}">${t("Open", "打开体验")}</button>` : ""}<button class="button button-outline" data-versions="${work.id}">${t("Version history", "版本历史")}</button><button class="button button-primary" data-version-upload="${work.id}">${t("Submit new version", "提交新版本")}</button>${isPublished ? `<button class="button button-soft" data-sponsor-work="${work.id}">✳ ${t("Promote ($5+)", "申请置顶 ($5起)")}</button>` : ""}</div></article>`;
       })
       .join("")}<div class="space-footer-cta">${button(t("Submit another creation", "投稿新作品"), "upload", "button-dark", "plus")}</div></div>`;
     return;
@@ -515,7 +675,7 @@ function renderSpaceTab(element) {
       .map((req) => {
         const workTitle = state.lang === "zh" && req.work_title_zh ? req.work_title_zh : req.work_title;
         const canOpen = req.work_status === "published" && state.works.some((w) => w.id === req.work_id);
-        return `<article class="space-card"><div class="space-card-head"><div class="space-card-title-group">${canOpen ? `<button class="space-card-title" data-work="${req.work_id}">${esc(workTitle)}</button>` : `<h3 class="space-card-heading">${esc(workTitle)}</h3>`}<span class="status-badge status-${req.status}">${statusName(req.status)}</span><span class="space-chip">${(req.amount_cents / 100).toFixed(2)} / 7 ${t("days", "天")}</span></div><span class="space-card-date">${t("Applied", "申请于")} ${new Date(req.created_at).toLocaleString(locale)}</span></div><p class="space-card-desc">${t("Contact email:", "联系邮箱：")}${esc(req.email)}${req.note ? ` · ${t("Note:", "说明：")}${esc(req.note)}` : ""}</p><div class="space-feedback">${hintText(req.status)}</div></article>`;
+        return `<article class="space-card"><div class="space-card-head"><div class="space-card-title-group">${canOpen ? `<button class="space-card-title" data-work="${req.work_id}">${esc(workTitle)}</button>` : `<h3 class="space-card-heading">${esc(workTitle)}</h3>`}<span class="status-badge status-${req.status}">${statusName(req.status)}</span><span class="space-chip">$${(req.amount_cents / 100).toFixed(2)} / 7 ${t("days", "天")}</span></div><span class="space-card-date">${t("Applied", "申请于")} ${new Date(req.created_at).toLocaleString(locale)}</span></div><p class="space-card-desc">${t("Contact email:", "联系邮箱：")}${esc(req.email)}${req.note ? ` · ${t("Note:", "说明：")}${esc(req.note)}` : ""}</p><div class="space-feedback">${hintText(req.status)}</div></article>`;
       })
       .join("")}<div class="space-footer-cta">${button(t("Apply for another spotlight", "发起新的展示位申请"), "sponsor", "button-outline", "arrow")}</div></div>`;
     return;
@@ -576,7 +736,16 @@ $("#app-modal").addEventListener("close", () => {
   $("#modal-content").innerHTML = "";
   state.modal = null;
   state.work = null;
-  if (wasWorkModal || location.pathname.startsWith("/work/") || location.hash.startsWith("#work/")) {
+  if (wasWorkModal || location.hash.startsWith("#work/")) {
+    const onDirectShowcase = Boolean(
+      $("#work-showcase") &&
+      !$("#work-showcase").hidden &&
+      location.pathname.startsWith("/work/"),
+    );
+    if (onDirectShowcase) {
+      render();
+      return;
+    }
     const fallbackPath = closedWork ? getCategoryPath(closedWork.category) : "/";
     const restorePath =
       state.previousPath && !state.previousPath.startsWith("/work/")
@@ -629,31 +798,45 @@ function openAuth(register = false) {
 function htmlFields() {
   return `<div class="upload-zone"><p>${t("Choose a single HTML file · up to 2 MB", "选择单个 HTML 文件 · 最大 2 MB")}</p><input id="html-file" type="file" accept=".html,.htm,text/html" aria-label="${t("Choose HTML file", "选择 HTML 文件")}"></div><input name="original_filename" id="source-filename" type="hidden">${field(t("HTML code", "HTML 代码"), '<textarea class="code-input" name="html" id="html-code" spellcheck="false" placeholder="<!doctype html>" required></textarea>', t("Inline scripts, styles, and embedded assets are supported. External resources are blocked by the isolated player.", "支持内联脚本、样式和嵌入素材；隔离播放器会阻止外部资源。"))}`;
 }
-function sourceFields(work = {}) {
-  return `<details class="source-fields"><summary>${t("Source and version · optional", "来源与版本 · 均为可选")}</summary><div class="form-grid">${field(t("Source URL", "来源链接"), `<input name="source_url" type="url" value="${esc(work.source_url || "")}" placeholder="https://" maxlength="500">`)}${field(t("Source version / commit", "来源版本 / 提交号"), '<input name="source_revision" maxlength="120">')}${field(t("License · optional", "许可 · 可留空"), `<input name="license" value="${esc(work.license || "")}" maxlength="120">`)}${field(t("Version type", "版本类型"), `<select name="variant"><option value="original">${t("Original", "原版")}</option><option value="adapted">${t("Adapted", "适配版")}</option></select>`)}</div>${field(t("Source notes", "来源备注"), '<textarea name="source_note" maxlength="600"></textarea>')}${field(t("Adaptation notes · if modified", "适配说明 · 修改过时填写"), '<textarea name="adaptation_note" maxlength="600"></textarea>')}</details>`;
+function sourceFields(work = {}, openByDefault = false) {
+  const variant = work.variant === "adapted" ? "adapted" : "original";
+  return `<details class="source-fields"${openByDefault ? " open" : ""}><summary>${t("Source and version · optional", "来源与版本 · 均为可选")}</summary><div class="form-grid">${field(t("Source URL", "来源链接"), `<input name="source_url" type="url" value="${esc(work.source_url || "")}" placeholder="https://" maxlength="500">`)}${field(t("Source version / commit", "来源版本 / 提交号"), `<input name="source_revision" value="${esc(work.source_revision || "")}" maxlength="120">`)}${field(t("License · optional", "许可 · 可留空"), `<input name="license" value="${esc(work.license || "")}" maxlength="120">`)}${field(t("Version type", "版本类型"), `<select name="variant"><option value="original"${variant === "original" ? " selected" : ""}>${t("Original", "原版")}</option><option value="adapted"${variant === "adapted" ? " selected" : ""}>${t("Adapted", "适配版")}</option></select>`)}</div>${field(t("Source notes", "来源备注"), `<textarea name="source_note" maxlength="600">${esc(work.source_note || "")}</textarea>`)}${field(t("Adaptation notes · if modified", "适配说明 · 修改过时填写"), `<textarea name="adaptation_note" maxlength="600">${esc(work.adaptation_note || "")}</textarea>`)}</details>`;
 }
-function openUpload(work = null, initialCode = "") {
+function openUpload(work = null, initialCode = "", remixPreset = null) {
   if (!requireUser()) return;
+  const preset = remixPreset || work || {};
+  const presetCat = preset.category || "game";
   modalForm(
     work
       ? t("Submit a new version", "提交新版本")
-      : t("Add a creation", "收录一个作品"),
+      : remixPreset
+        ? t("Submit your Remix", "提交你的改编作品 (Remix)")
+        : t("Add a creation", "收录一个作品"),
     work
       ? t(
           `Updating ${esc(work.title)}. The current published version stays available during review.`,
           `更新「${esc(work.title)}」。审核期间，当前已发布版本继续可用。`,
         )
-      : t(
-          "Upload one HTML file or paste code. Source and license details are optional.",
-          "上传 HTML 或粘贴代码即可收录，来源和许可信息均可留空。",
-        ),
-    `<form id="${work ? "version-form" : "upload-form"}" ${work ? `data-work="${work.id}"` : ""}>${work ? "" : `<div class="form-grid">${field(t("Creation name", "作品名称"), '<input name="title" maxlength="80" minlength="2" required>')}${field(t("Category", "作品分类"), `<select name="category">${["game", "visual", "tool"].map((value) => `<option value="${value}">${categoryName(value)}</option>`).join("")}</select>`)}</div>${field(t("What does it do?", "作品介绍"), '<textarea name="description" minlength="10" maxlength="600" required></textarea>')}${field(t("Original creator · optional", "原作者 · 可留空"), '<input name="credit" maxlength="80">')}`}${htmlFields()}${sourceFields(work || {})}<button class="button button-primary form-full" type="submit">${t("Send for review", "提交审核")}${icon("arrow")}</button><p class="form-note">${t("Source files and version records are kept. License information is optional.", "保留源文件和版本记录，许可信息不是收录前提。")}</p><div class="form-error" role="alert"></div></form>`,
+      : remixPreset
+        ? t(
+            "Pre-filled with upstream attribution. Describe your remix and send it for review.",
+            "已自动填入原作来源与改编归属信息，补充介绍后即可提交审核。",
+          )
+        : t(
+            "Upload one HTML file or paste code. Source and license details are optional.",
+            "上传 HTML 或粘贴代码即可收录，来源和许可信息均可留空。",
+          ),
+    `<form id="${work ? "version-form" : "upload-form"}" ${work ? `data-work="${work.id}"` : ""}>${work ? "" : `<div class="form-grid">${field(t("Creation name", "作品名称"), `<input name="title" value="${esc(remixPreset?.title || "")}" maxlength="80" minlength="2" required>`)}${field(t("Category", "作品分类"), `<select name="category">${["game", "visual", "tool"].map((value) => `<option value="${value}"${presetCat === value ? " selected" : ""}>${categoryName(value)}</option>`).join("")}</select>`)}</div>${field(t("What does it do?", "作品介绍"), `<textarea name="description" minlength="10" maxlength="600" required>${esc(remixPreset?.description || "")}</textarea>`)}${field(t("Original creator · optional", "原作者 · 可留空"), `<input name="credit" value="${esc(remixPreset?.credit || "")}" maxlength="80">`)}`}${htmlFields()}${sourceFields(preset, Boolean(remixPreset))}<button class="button button-primary form-full" type="submit">${t("Send for review", "提交审核")}${icon("arrow")}</button><p class="form-note">${t("Source files and version records are kept. License information is optional.", "保留源文件和版本记录，许可信息不是收录前提。")}</p><div class="form-error" role="alert"></div></form>`,
     "medium",
     "upload",
   );
   if (initialCode) {
     const codeEl = $("#html-code");
     if (codeEl) codeEl.value = initialCode;
+  }
+  if (remixPreset) {
+    const detailsEl = $(".source-fields");
+    if (detailsEl) detailsEl.setAttribute("open", "");
   }
   const zone = $(".upload-zone");
   zone.addEventListener("dragover", (event) => event.preventDefault());
@@ -696,6 +879,9 @@ const WORK_TAGS_MAP = {
   "web-audio-synth-studio": ["#WebTool", "#WebAudio", "#AudioAPI", "#Canvas", "#GameDev", "#SingleFileHTML"],
   "svg-path-bezier-editor": ["#WebTool", "#SVG", "#CSS", "#DesignTools", "#Productivity", "#SingleFileHTML"],
   "7ff64f93-a1a6-4f4c-9618-23763484e1f2": ["#Canvas", "#ParticleSystem", "#GenerativeArt", "#Interactive", "#HTML5", "#SingleFileHTML"],
+  "neon-pinball-physics": ["#Canvas", "#PhysicsEngine", "#HTML5Game", "#WebAudio", "#Arcade", "#SingleFileHTML"],
+  "dungeon-rogue-13k": ["#Canvas", "#HTML5Game", "#13KBGems", "#WebAudio", "#Roguelike", "#SingleFileHTML"],
+  "suika-merge-drop": ["#Canvas", "#PhysicsEngine", "#HTML5Game", "#AIWebApps", "#WebAudio", "#SingleFileHTML"],
 };
 
 function getWorkTechTags(work) {
@@ -736,6 +922,64 @@ function getWorkTechTags(work) {
   return Array.from(tags);
 }
 
+function buildShareSnippets(work) {
+  const workId = work?.id || location.pathname.match(/^\/work\/([a-z0-9-]+)$/)?.[1] || "";
+  const workTitle = work ? title(work) : "OneHTML Creation";
+  const canonicalUrl = workId ? `${location.origin}/work/${workId}` : `${location.origin}${location.pathname}`;
+  const embedUrl = workId ? `${location.origin}/embed/${workId}` : canonicalUrl;
+  const iframeEmbed = `<iframe src="${embedUrl}" width="100%" height="520" style="border:0;border-radius:12px;overflow:hidden;" allow="fullscreen; autoplay" loading="lazy" title="${esc(workTitle)} — OneHTML"></iframe>\n<p>Play <a href="${canonicalUrl}">${esc(workTitle)}</a> on <a href="${location.origin}/">OneHTML</a></p>`;
+  const markdownBadge = `[![Play ${workTitle} on OneHTML](https://img.shields.io/badge/OneHTML-Play_in_Sandbox-e8613d?style=flat-square)](${canonicalUrl})`;
+  return { canonicalUrl, embedUrl, iframeEmbed, markdownBadge, workTitle };
+}
+
+function renderSharePanelHtml(work) {
+  const { canonicalUrl, iframeEmbed, markdownBadge } = buildShareSnippets(work);
+  return `<div class="share-panel" id="share-panel" hidden>
+    <div class="share-panel-head">
+      <strong>${t("Share & Embed this creation", "分享与外部嵌入")}</strong>
+      <button type="button" class="text-button" data-action="close-share">${icon("close")}</button>
+    </div>
+    <div class="share-panel-grid">
+      <div class="share-row">
+        <div class="share-row-label">${t("Canonical Link", "作品直达链接")}</div>
+        <div class="share-row-control">
+          <input type="text" readonly value="${esc(canonicalUrl)}" id="share-canonical-input" />
+          <button type="button" class="button button-outline" data-copy-share="canonical">${icon("copy")}<span>${t("Copy Link", "复制链接")}</span></button>
+        </div>
+      </div>
+      <div class="share-row">
+        <div class="share-row-label">${t("Responsive Iframe Embed (with attribution)", "响应式 Iframe 嵌入代码（含归属外链）")}</div>
+        <div class="share-row-control">
+          <textarea readonly rows="2" id="share-embed-input">${esc(iframeEmbed)}</textarea>
+          <button type="button" class="button button-outline" data-copy-share="embed">${icon("code")}<span>${t("Copy Embed", "复制嵌入代码")}</span></button>
+        </div>
+      </div>
+      <div class="share-row">
+        <div class="share-row-label">${t("Markdown Badge (GitHub / README)", "Markdown 徽章 (GitHub / 文档)")}</div>
+        <div class="share-row-control">
+          <input type="text" readonly value="${esc(markdownBadge)}" id="share-markdown-input" />
+          <button type="button" class="button button-outline" data-copy-share="markdown">${icon("copy")}<span>${t("Copy Markdown", "复制 Markdown")}</span></button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleSharePanel(work, containerEl) {
+  const host = containerEl || $("#modal-content") || $("#work-showcase") || document.body;
+  let panel = host.querySelector("#share-panel");
+  if (!panel) {
+    const actionsRow = host.querySelector(".player-actions");
+    if (actionsRow) {
+      actionsRow.insertAdjacentHTML("afterend", renderSharePanelHtml(work));
+      panel = host.querySelector("#share-panel");
+    }
+  }
+  if (!panel) return;
+  const nextHidden = !panel.hidden;
+  panel.hidden = nextHidden;
+}
+
 async function openWork(workId, { fromPopState = false } = {}) {
   const work = state.works.find((item) => item.id === workId);
   if (!work) return;
@@ -763,8 +1007,9 @@ async function openWork(workId, { fromPopState = false } = {}) {
   updateWorkShowcaseDom(work);
   const tags = getWorkTechTags(work);
   const relatedHtml = renderRelatedWorksHtml(work);
+  const sizeKb = work.content_bytes ? `${(work.content_bytes / 1024).toFixed(1)} KB` : t("Single-File HTML", "单文件 HTML");
   openModal(
-    `<div class="player-header"><div class="player-heading"><span class="player-badge">${artwork(work)}</span><div><h2>${esc(title(work))}</h2><p>${esc(work.credit)} · ${categoryName(work.category)}${work.original ? " · " + t("Original demo", "本站原创示例") : ""}</p></div></div>${closeButton()}</div><div class="player-stage" id="player-stage">${artwork(work)}<div class="launch-overlay">${button(t("Let’s play", "开始体验"), "launch", "button-primary", "play")}<small>${t("Click to start · Sound may be enabled", "点击后运行 · 部分作品带有声音")}</small></div></div><div class="player-actions"><button class="button button-outline ${work.liked ? "active" : ""}" data-like="${work.id}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><button class="button button-outline" data-save="${work.id}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}<span>${work.saved ? t("Saved", "已收藏") : t("Save", "收藏")}</span></button><button class="button button-outline" data-open-preview="${work.id}">${icon("code")}${t("Open in Preview", "在预览台打开调试")}</button>${button(t("Share", "分享"), "share", "button-outline", "share")}${button(t("Fullscreen", "全屏"), "fullscreen", "button-outline", "fullscreen")}<button class="report-button" data-action="report">${t("Report an issue", "举报问题")}</button></div><div class="detail-columns"><div><p class="detail-description">${esc(description(work))}</p><div class="work-tech-tags" style="margin-bottom:16px;">${tags.map((t) => `<span class="tech-tag">${esc(t)}</span>`).join(" ")}</div><div class="detail-label">${t("A little conversation", "聊聊这个作品")}</div>${state.user ? `<form id="comment-form" class="comment-form"><textarea name="body" maxlength="2000" placeholder="${t("What do you think?", "你觉得怎么样？")}" aria-label="${t("Your comment", "你的评论")}" required></textarea><button class="button button-dark" type="submit">${t("Post", "发送")}</button></form>` : `<p class="modal-copy"><button class="text-button" data-action="login">${t("Sign in to join the conversation →", "登录，加入讨论 →")}</button></p>`}<div id="comments"><p class="no-comments">${t("Loading comments…", "正在加载评论…")}</p></div></div><aside class="detail-meta"><dl><div><dt>${t("Created by", "创作者")}</dt><dd>${esc(work.credit)}</dd></div><div><dt>${t("License", "作品许可")}</dt><dd>${esc(work.license)}</dd></div><div><dt>${t("Source", "作品来源")}</dt><dd>${work.source_url ? `<a href="${esc(work.source_url)}" target="_blank" rel="noopener noreferrer">${t("Visit original source ↗", "查看原始来源 ↗")}</a>` : work.original ? t("OneHTML original example", "OneHTML 本站原创示例") : t("Submitted by creator", "创作者投稿")}</dd></div><div><dt>${t("Format", "作品格式")}</dt><dd>${t("One HTML · Runs in your browser", "单个 HTML · 浏览器运行")}</dd></div></dl></aside></div>${relatedHtml}`,
+    `<div class="player-header"><div class="player-heading"><span class="player-badge">${artwork(work)}</span><div><h2>${esc(title(work))}</h2><p>${esc(work.credit)} · ${categoryName(work.category)} · ${esc(sizeKb)}${work.original ? " · " + t("Original demo", "本站原创示例") : ""}</p></div></div>${closeButton()}</div><div class="player-stage" id="player-stage">${artwork(work)}<div class="launch-overlay">${button(t("Let’s play", "开始体验"), "launch", "button-primary", "play")}<small>${t("Click to start · Sound may be enabled", "点击后运行 · 部分作品带有声音")}</small></div></div><div class="player-actions"><button class="button button-outline ${work.liked ? "active" : ""}" data-like="${work.id}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><button class="button button-outline ${work.saved ? "active" : ""}" data-save="${work.id}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}<span>${work.saved ? t("Saved", "已收藏") : t("Save", "收藏")}</span></button><button class="button button-outline" data-open-preview="${work.id}">${icon("code")}${t("Open in Preview", "在预览台打开调试")}</button>${button(t("Share", "分享"), "share", "button-outline", "share")}${button(t("Fullscreen", "全屏"), "fullscreen", "button-outline", "fullscreen")}<button class="button button-soft" data-sponsor-work="${work.id}">✳ ${t("Promote ($5+)", "申请置顶")}</button><button class="report-button" data-action="report">${t("Report an issue", "举报问题")}</button></div>${renderSharePanelHtml(work)}<div class="detail-columns"><div><p class="detail-description">${esc(description(work))}</p><div class="work-tech-tags" style="margin-bottom:16px;">${tags.map((t) => `<span class="tech-tag">${esc(t)}</span>`).join(" ")}</div><div class="detail-label">${t("A little conversation", "聊聊这个作品")}</div>${state.user ? `<form id="comment-form" class="comment-form"><textarea name="body" maxlength="2000" placeholder="${t("What do you think?", "你觉得怎么样？")}" aria-label="${t("Your comment", "你的评论")}" required></textarea><button class="button button-dark" type="submit">${t("Post", "发送")}</button></form>` : `<p class="modal-copy"><button class="text-button" data-action="login">${t("Sign in to join the conversation →", "登录，加入讨论 →")}</button></p>`}<div id="comments"><p class="no-comments">${t("Loading comments…", "正在加载评论…")}</p></div></div><aside class="detail-meta"><dl><div><dt>${t("Created by", "创作者")}</dt><dd>${esc(work.credit)}</dd></div><div><dt>${t("File Size", "文件体积")}</dt><dd>${esc(sizeKb)}</dd></div><div><dt>${t("License", "作品许可")}</dt><dd>${esc(work.license || t("Not specified", "未填写"))}</dd></div><div><dt>${t("Source", "作品来源")}</dt><dd>${work.source_url ? `<a href="${esc(work.source_url)}" target="_blank" rel="noopener noreferrer">${t("Visit original source ↗", "查看原始来源 ↗")}</a>` : work.original ? t("OneHTML original example", "OneHTML 本站原创示例") : t("Submitted by creator", "创作者投稿")}</dd></div><div><dt>${t("Format", "作品格式")}</dt><dd>${t("One HTML · Runs in your browser", "单个 HTML · 浏览器运行")}</dd></div></dl><div class="detail-promote-box"><button class="button button-outline form-full" data-sponsor-work="${esc(work.id)}">✳ ${t("Promote this work · $5 / 7d", "申请首页 7 天置顶（$5 起）")}</button></div></aside></div>${relatedHtml}`,
     "wide",
     "work",
   );
@@ -776,9 +1021,6 @@ async function openWork(workId, { fromPopState = false } = {}) {
     "beforeend",
     `<button id="stop-player" class="button button-outline" data-action="stop-player" hidden>${t("End play", "结束试玩")}</button><button class="button button-outline" data-versions="${work.id}">${t("Version history", "版本历史")}</button><span id="player-status" class="player-status" role="status"></span>`,
   );
-  const licenseValue = $(".detail-meta dl>div:nth-child(2) dd");
-  if (licenseValue && !work.license)
-    licenseValue.textContent = t("Not specified", "未填写");
   await renderComments(work.id);
 }
 async function renderComments(workId) {
@@ -793,16 +1035,31 @@ async function renderComments(workId) {
         .join("")
     : `<p class="no-comments">${t("Be the first to leave a little thought.", "还没有评论，来留下第一条想法吧。")}</p>`;
 }
-async function launch() {
-  const work = state.work;
-  if (!work) return;
+async function launch(targetStage = null, targetWork = null) {
+  const stage =
+    targetStage ||
+    $("#modal-content #player-stage") ||
+    $("#showcase-player-stage") ||
+    $("#player-stage");
+  if (!stage) return;
+  const isShowcaseStage = stage.id === "showcase-player-stage";
+  const workId = targetWork?.id || stage.dataset.workId || state.work?.id;
+  const work =
+    targetWork ||
+    state.works.find((item) => item.id === workId) ||
+    state.work || {
+      id: workId,
+      title: $("#work-showcase .work-title")?.textContent || workId,
+      cover: "custom",
+    };
+  if (!work || !work.id) return;
   if (!state.sandboxOrigin)
     return toast(
       t("The isolated player is not configured yet.", "隔离播放器尚未配置。"),
     );
-  if (activePlayer?.phase === "loading") return false;
+  if (activePlayer?.phase === "loading" && activePlayerStage === stage) return false;
   releasePlayer();
-  const stage = $("#modal-content #player-stage") || $("#player-stage");
+  activePlayerStage = stage;
   const player = createPlayer({
     container: stage,
     title: title(work),
@@ -811,13 +1068,18 @@ async function launch() {
       api(`/works/${work.id}/play`, { method: "POST", signal }),
     onState: (phase) => {
       if (activePlayer !== player) return;
-      if (["idle", "error"].includes(phase))
-        stage.innerHTML = `${artwork(work)}<div class="launch-overlay">${button(phase === "error" ? t("Try again", "重新加载") : t("Let’s play", "开始体验"), "launch", "button-primary", "play")}</div>`;
+      if (["idle", "error"].includes(phase)) {
+        if (isShowcaseStage) {
+          stage.innerHTML = `${artwork(work)}<div class="launch-overlay"><button class="button button-primary" data-launch="${esc(work.id)}">${icon("play")}<span>${phase === "error" ? t("Try again", "重新加载") : `${t("Play", "开始体验")} ${esc(title(work))}`}</span></button><a class="button button-outline" href="/preview?work=${encodeURIComponent(work.id)}" data-open-preview="${esc(work.id)}">${t("Open in Preview", "在预览台打开调试")}</a><small>${t("Click to start · Runs inside isolated sandbox", "点击即玩 · 独立沙盒安全运行")}</small></div>`;
+        } else {
+          stage.innerHTML = `${artwork(work)}<div class="launch-overlay">${button(phase === "error" ? t("Try again", "重新加载") : t("Let’s play", "开始体验"), "launch", "button-primary", "play")}</div>`;
+        }
+      }
       if (phase === "loading")
         stage.innerHTML = `<div class="launch-overlay"><span class="button button-outline">${t("Loading…", "正在加载…")}</span></div>`;
-      const end = $("#stop-player");
+      const end = isShowcaseStage ? $("#showcase-stop-player") : $("#stop-player");
       if (end) end.hidden = phase === "idle";
-      const status = $("#player-status");
+      const status = isShowcaseStage ? $("#showcase-player-status") : $("#player-status");
       if (status)
         status.textContent =
           phase === "loading"
@@ -834,34 +1096,67 @@ async function launch() {
 async function interact(workId, operation) {
   if (!requireUser()) return;
   const work = state.works.find((item) => item.id === workId);
+  if (!work) return;
   const property = operation === "like" ? "liked" : "saved";
-  const result = await api(`/works/${workId}/${operation}`, {
-    method: "POST",
-    body: { active: !work[property] },
-  });
-  work[property] = result.active;
-  work.likes = result.likes;
-  render();
+  const nextActive = !work[property];
+  // Optimistic UI update for immediate feedback
+  const prevActive = Boolean(work[property]);
+  const prevLikes = Number(work.likes) || 0;
+  work[property] = nextActive;
+  if (operation === "like") {
+    work.likes = Math.max(0, prevLikes + (nextActive ? 1 : -1));
+  }
+  syncShowcaseActionButtons(work);
   document
     .querySelectorAll(`[data-${operation}="${workId}"]`)
     .forEach((element) => {
-      element.setAttribute("aria-pressed", result.active);
-      element.classList.toggle("active", result.active);
+      element.setAttribute("aria-pressed", String(nextActive));
+      element.classList.toggle("active", nextActive);
       const label = element.querySelector("span");
       if (label)
         label.textContent =
           operation === "like"
-            ? result.likes
-            : result.active
+            ? work.likes
+            : nextActive
               ? t("Saved", "已收藏")
               : t("Save", "收藏");
     });
-  if (operation === "save")
-    toast(
-      result.active
-        ? t("Added to your collection.", "已加入收藏。")
-        : t("Removed from your collection.", "已取消收藏。"),
-    );
+  try {
+    const result = await api(`/works/${workId}/${operation}`, {
+      method: "POST",
+      body: { active: nextActive },
+    });
+    work[property] = result.active;
+    work.likes = result.likes;
+    render();
+    syncShowcaseActionButtons(work);
+    document
+      .querySelectorAll(`[data-${operation}="${workId}"]`)
+      .forEach((element) => {
+        element.setAttribute("aria-pressed", result.active);
+        element.classList.toggle("active", result.active);
+        const label = element.querySelector("span");
+        if (label)
+          label.textContent =
+            operation === "like"
+              ? result.likes
+              : result.active
+                ? t("Saved", "已收藏")
+                : t("Save", "收藏");
+      });
+    if (operation === "save")
+      toast(
+        result.active
+          ? t("Added to your collection.", "已加入收藏。")
+          : t("Removed from your collection.", "已取消收藏。"),
+      );
+  } catch (err) {
+    work[property] = prevActive;
+    work.likes = prevLikes;
+    syncShowcaseActionButtons(work);
+    render();
+    throw err;
+  }
 }
 
 function openContact() {
@@ -917,8 +1212,17 @@ function openInfo(guidelines = false) {
     "info",
   );
 }
-function openSponsor() {
-  if (!requireUser()) return;
+function openSponsor(preferredWorkId = "") {
+  if (!state.user) {
+    toast(
+      t(
+        "Please sign in first to apply for a 7-day homepage spotlight.",
+        "请先登录账号，再为你的作品申请 7 天首页置顶展示。",
+      ),
+    );
+    openAuth();
+    return;
+  }
   const owned = state.works.filter((work) => work.author_id === state.user.id);
   const eligible =
     state.user.role === "admin"
@@ -927,10 +1231,24 @@ function openSponsor() {
           ...state.works.filter((work) => work.author_id !== state.user.id),
         ]
       : owned;
+  const preferredWork = preferredWorkId
+    ? state.works.find((work) => work.id === preferredWorkId)
+    : null;
+  const isPreferredEligible = Boolean(
+    preferredWorkId && eligible.some((work) => work.id === preferredWorkId),
+  );
+  const notOwnedHint =
+    preferredWork && !isPreferredEligible
+      ? `<div class="notice">${t(
+          `"${esc(title(preferredWork))}" belongs to another creator. You can request promotion for your own published creations below, or remix/submit a new creation first.`,
+          `「${esc(title(preferredWork))}」由其他创作者发布。你可以在下方选择你自己已发布的作品申请置顶，或先投稿/改编一个属于你的作品。`,
+        )}</div>`
+      : "";
+  const selectedId = isPreferredEligible ? preferredWorkId : eligible[0]?.id || "";
   modalForm(
     t("Give your creation a little spotlight.", "让你的作品，站到聚光灯下。"),
     t("7-day sponsored placement · offers from $5", "7 天赞助展示 · 5 美元起"),
-    `<div class="notice">${t("Applications are open. Checkout and live auctions are not enabled. Submitting this form does not charge you or reserve a position. An administrator will review your request first.", "目前接受展示申请，尚未开通在线付款及实时竞拍。提交不会扣款，也不会预留位置；管理员会先审核申请。")}</div>${eligible.length ? `<form id="sponsor-form">${field(t("Your published creation", "你的已发布作品"), `<select name="work_id">${eligible.map((work) => `<option value="${work.id}">${esc(title(work))}</option>`).join("")}</select>`)}<div class="form-grid">${field(t("Contact email", "联系邮箱"), '<input type="email" name="email" maxlength="254" required>')}${field(t("Your offer (USD / 7 days)", "申请报价（美元 / 7 天）"), '<input type="number" name="amount" min="5" max="10000" step="0.01" value="5" required>')}</div>${field(t("Anything we should know?", "补充说明（可选）"), '<textarea name="note" maxlength="1000"></textarea>')}<button class="button button-primary form-full" type="submit">${t("Send application · no payment", "提交申请 · 暂不付款")}${icon("arrow")}</button><div class="form-error" role="alert"></div></form>` : `<p class="modal-copy">${t("You’ll need a published creation before applying for a sponsored spot. Submit your work first, and we’ll take a look.", "先发布一个属于你的作品，再申请展示位置。提交作品后，我们会尽快审核。")}</p>${button(t("Submit your creation", "投稿我的作品"), "upload", "button-primary", "plus")}`}<p class="form-note">${t("Sponsored placements will be labeled and kept separate from the organic likes ranking.", "赞助展示会明确标注，与自然点赞排名分开展示。")}</p>`,
+    `${notOwnedHint}<div class="notice">${t("Applications are open. Checkout and live auctions are not enabled. Submitting this form does not charge you or reserve a position. An administrator will review your request first.", "目前接受展示申请，尚未开通在线付款及实时竞拍。提交不会扣款，也不会预留位置；管理员会先审核申请。")}</div>${eligible.length ? `<form id="sponsor-form">${field(t("Your published creation", "你的已发布作品"), `<select name="work_id">${eligible.map((work) => `<option value="${work.id}"${work.id === selectedId ? " selected" : ""}>${esc(title(work))}</option>`).join("")}</select>`)}<div class="form-grid">${field(t("Contact email", "联系邮箱"), '<input type="email" name="email" maxlength="254" required>')}${field(t("Your offer (USD / 7 days)", "申请报价（美元 / 7 天）"), '<input type="number" name="amount" min="5" max="10000" step="0.01" value="5" required>')}</div>${field(t("Anything we should know?", "补充说明（可选）"), '<textarea name="note" maxlength="1000"></textarea>')}<button class="button button-primary form-full" type="submit">${t("Send application · no payment", "提交申请 · 暂不付款")}${icon("arrow")}</button><div class="form-error" role="alert"></div></form>` : `<p class="modal-copy">${t("You’ll need a published creation before applying for a sponsored spot. Submit your work first, and we’ll take a look.", "先发布一个属于你的作品，再申请展示位置。提交作品后，我们会尽快审核。")}</p>${button(t("Submit your creation", "投稿我的作品"), "upload", "button-primary", "plus")}`}<p class="form-note">${t("Sponsored placements will be labeled and kept separate from the organic likes ranking.", "赞助展示会明确标注，与自然点赞排名分开展示。")}</p>`,
     "",
     "sponsor",
   );
@@ -946,7 +1264,7 @@ async function openSubmissions() {
       "Review status and feedback for your submissions and spotlight requests.",
       "查看投稿审核状态、反馈与赞助展示申请进度。",
     ),
-    `${works.length ? works.map((work) => `<article class="submission-item"><h3>${esc(work.title)}</h3><span class="status-badge status-${work.status}">${statusName(work.status)}</span>${work.pending_versions ? `<p>${t("Versions awaiting review", "待审核版本")}：${work.pending_versions}</p>` : ""}${work.review_note ? `<p>${esc(work.review_note)}</p>` : ""}<p>${new Date(work.created_at).toLocaleDateString()}</p><div class="review-buttons"><button class="button button-outline" data-versions="${work.id}">${t("Version history", "版本历史")}</button><button class="button button-primary" data-version-upload="${work.id}">${t("Submit new version", "提交新版本")}</button></div></article>`).join("") : `<p class="modal-copy">${t("Your first little creation could go right here.", "你的第一个小作品，就从这里开始。")}</p>`}${sponsors.length ? `<h3 style="margin:20px 0 10px;font-size:15px;">${t("Spotlight requests", "赞助申请进度")}</h3>${sponsors.map((req) => `<article class="submission-item"><h3>${esc(req.work_title)}</h3><span class="status-badge status-${req.status}">${statusName(req.status)}</span><p>${(req.amount_cents / 100).toFixed(2)} / 7 ${t("days", "天")} · ${esc(req.email)}</p>${req.note ? `<p>${esc(req.note)}</p>` : ""}<p>${new Date(req.created_at).toLocaleString()}</p></article>`).join("")}` : ""}${button(t("Submit another creation", "投稿作品"), "upload", "button-primary", "plus")}`,
+    `${works.length ? works.map((work) => `<article class="submission-item"><h3>${esc(work.title)}</h3><span class="status-badge status-${work.status}">${statusName(work.status)}</span>${work.pending_versions ? `<p>${t("Versions awaiting review", "待审核版本")}：${work.pending_versions}</p>` : ""}${work.review_note ? `<p>${esc(work.review_note)}</p>` : ""}<p>${new Date(work.created_at).toLocaleDateString()}</p><div class="review-buttons"><button class="button button-outline" data-versions="${work.id}">${t("Version history", "版本历史")}</button><button class="button button-primary" data-version-upload="${work.id}">${t("Submit new version", "提交新版本")}</button></div></article>`).join("") : `<p class="modal-copy">${t("Your first little creation could go right here.", "你的第一个小作品，就从这里开始。")}</p>`}${sponsors.length ? `<h3 style="margin:20px 0 10px;font-size:15px;">${t("Spotlight requests", "赞助申请进度")}</h3>${sponsors.map((req) => `<article class="submission-item"><h3>${esc(req.work_title)}</h3><span class="status-badge status-${req.status}">${statusName(req.status)}</span><p>$${(req.amount_cents / 100).toFixed(2)} / 7 ${t("days", "天")} · ${esc(req.email)}</p>${req.note ? `<p>${esc(req.note)}</p>` : ""}<p>${new Date(req.created_at).toLocaleString()}</p></article>`).join("")}` : ""}${button(t("Submit another creation", "投稿作品"), "upload", "button-primary", "plus")}`,
     "medium",
     "submissions",
   );
@@ -1038,7 +1356,7 @@ async function openAdmin() {
     items = queue.sponsors
       .map(
         (request) =>
-          `<article class="review-item"><h3>${esc(request.title)} <span class="status-badge status-${request.status}">${statusName(request.status)}</span></h3><p>${esc(request.email)} · ${(request.amount_cents / 100).toFixed(2)} / 7 ${t("days", "天")}</p><p>${esc(request.note)}</p>${request.status === "pending" ? `<div class="review-buttons"><button class="button button-primary" data-sponsor-status="${request.id}" data-status="contacted">${t("Approve spotlight", "通过并置顶展示")}</button><button class="button button-outline" data-sponsor-status="${request.id}" data-status="declined">${t("Decline", "不接受")}</button></div>` : request.status === "contacted" ? `<div class="review-buttons"><button class="button button-outline" data-sponsor-status="${request.id}" data-status="declined">${t("End spotlight", "结束展示")}</button></div>` : `<div class="review-buttons"><button class="button button-outline" data-sponsor-status="${request.id}" data-status="contacted">${t("Restore spotlight", "恢复展示")}</button></div>`}</article>`,
+          `<article class="review-item"><h3>${esc(request.title)} <span class="status-badge status-${request.status}">${statusName(request.status)}</span></h3><p>${esc(request.email)} · $${(request.amount_cents / 100).toFixed(2)} / 7 ${t("days", "天")}</p><p>${esc(request.note)}</p>${request.status === "pending" ? `<div class="review-buttons"><button class="button button-primary" data-sponsor-status="${request.id}" data-status="contacted">${t("Approve spotlight", "通过并置顶展示")}</button><button class="button button-outline" data-sponsor-status="${request.id}" data-status="declined">${t("Decline", "不接受")}</button></div>` : request.status === "contacted" ? `<div class="review-buttons"><button class="button button-outline" data-sponsor-status="${request.id}" data-status="declined">${t("End spotlight", "结束展示")}</button></div>` : `<div class="review-buttons"><button class="button button-outline" data-sponsor-status="${request.id}" data-status="contacted">${t("Restore spotlight", "恢复展示")}</button></div>`}</article>`,
       )
       .join("");
   modalForm(
@@ -1056,8 +1374,10 @@ async function openAdmin() {
 document.addEventListener("click", async (event) => {
   if (event.target.closest(".brand")) {
     event.preventDefault();
+    releasePlayer();
     state.view = "discover";
     state.category = "all";
+    state.topic = "";
     state.search = "";
     if ($("#work-showcase")) $("#work-showcase").hidden = true;
     try {
@@ -1066,12 +1386,65 @@ document.addEventListener("click", async (event) => {
     render();
     return;
   }
-  const element = event.target.closest("button,[data-view],[data-work]");
+  const launchBtn = event.target.closest("[data-launch]");
+  if (launchBtn) {
+    event.preventDefault();
+    const showcaseStage = launchBtn.closest("#showcase-player-stage");
+    if (showcaseStage) {
+      const workId = launchBtn.dataset.launch || showcaseStage.dataset.workId;
+      const workObj = state.works.find((w) => w.id === workId);
+      return await launch(showcaseStage, workObj);
+    }
+    return await openWork(launchBtn.dataset.launch);
+  }
+  const element = event.target.closest(
+    "button,[data-view],[data-work],[data-open-preview],[data-sponsor-work],[data-topic],[data-copy-share]",
+  );
   if (!element) return;
   try {
+    if (element.dataset.copyShare) {
+      const kind = element.dataset.copyShare;
+      const activeWork =
+        state.work ||
+        state.works.find(
+          (w) =>
+            w.id ===
+            ($("#work-showcase")?.dataset.workId ||
+              location.pathname.match(/^\/work\/([a-z0-9-]+)$/)?.[1]),
+        );
+      const snippets = buildShareSnippets(activeWork);
+      const textToCopy =
+        kind === "embed"
+          ? snippets.iframeEmbed
+          : kind === "markdown"
+            ? snippets.markdownBadge
+            : snippets.canonicalUrl;
+      await navigator.clipboard.writeText(textToCopy);
+      toast(
+        kind === "embed"
+          ? t("Iframe embed code copied.", "Iframe 嵌入代码已复制。")
+          : kind === "markdown"
+            ? t("Markdown badge copied.", "Markdown 徽章已复制。")
+            : t("Link copied. Share a little joy.", "链接已复制，把快乐分享出去。"),
+      );
+      return;
+    }
+    if (element.dataset.sponsorWork) {
+      event.preventDefault();
+      openSponsor(element.dataset.sponsorWork);
+      return;
+    }
+    if (element.dataset.topic) {
+      const clickedTopic = element.dataset.topic;
+      state.topic = state.topic === clickedTopic ? "" : clickedTopic;
+      render();
+      return;
+    }
     if (element.dataset.openPreview) {
+      event.preventDefault();
       const workId = element.dataset.openPreview;
       const workObj = state.works.find((w) => w.id === workId);
+      releasePlayer();
       closeModal();
       state.view = "preview";
       try { history.pushState(null, "", `/preview?work=${encodeURIComponent(workId)}`); } catch(_) {}
@@ -1114,6 +1487,7 @@ document.addEventListener("click", async (event) => {
     if (element.dataset.spaceJump) {
       element.closest("details")?.removeAttribute("open");
       if (!requireUser()) return;
+      releasePlayer();
       state.view = "saved";
       state.spaceTab = element.dataset.spaceJump;
       state.search = "";
@@ -1123,6 +1497,7 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (element.dataset.category) {
+      releasePlayer();
       state.category = element.dataset.category;
       const nextPath = getCategoryPath(state.category);
       if ($("#work-showcase")) $("#work-showcase").hidden = true;
@@ -1135,6 +1510,7 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (element.dataset.view) {
+      releasePlayer();
       if (element.dataset.view === "saved" && state.user) {
         refreshSpaceData().then(() => render()).catch(() => {});
       }
@@ -1162,6 +1538,7 @@ document.addEventListener("click", async (event) => {
         method: "DELETE",
       });
       state.work.comment_count = Math.max(0, state.work.comment_count - 1);
+      syncShowcaseActionButtons(state.work);
       await renderComments(state.work.id);
       renderWorks();
       return;
@@ -1227,6 +1604,7 @@ document.addEventListener("click", async (event) => {
         onError: (error) => toast(error.message),
       });
       activePlayer = player;
+      activePlayerStage = stage;
       player.start();
       const epoch = modalEpoch;
       const result = await api(
@@ -1309,6 +1687,7 @@ document.addEventListener("click", async (event) => {
       case "reset":
         state.view = "discover";
         state.category = "all";
+        state.topic = "";
         state.search = "";
         try {
           if (location.pathname !== "/") history.pushState(null, "", "/");
@@ -1319,6 +1698,7 @@ document.addEventListener("click", async (event) => {
         await launch();
         break;
       case "stop-player":
+      case "showcase-stop-player":
         activePlayer?.stop();
         break;
       case "retry-player":
@@ -1340,22 +1720,55 @@ document.addEventListener("click", async (event) => {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         break;
       }
-      case "fullscreen":
-        if (!$("#player")) await launch();
-        await requestFullscreen($("#modal-content #player-stage") || $("#player-stage"));
+      case "fullscreen": {
+        const modalStage = $("#modal-content #player-stage") || $("#player-stage");
+        if (!$("#player")) await launch(modalStage);
+        await requestFullscreen(modalStage);
         break;
+      }
+      case "showcase-fullscreen": {
+        const showcaseStage = $("#showcase-player-stage");
+        if (!showcaseStage) break;
+        const workId = element.dataset.targetWork || showcaseStage.dataset.workId;
+        const workObj = state.works.find((w) => w.id === workId);
+        if (!showcaseStage.querySelector("iframe")) {
+          await launch(showcaseStage, workObj);
+        }
+        await requestFullscreen(showcaseStage);
+        break;
+      }
       case "share": {
-        const shareUrl = state.work?.id
-          ? `${location.origin}/work/${state.work.id}`
+        const targetWorkId =
+          element.dataset.shareWork ||
+          state.work?.id ||
+          $("#work-showcase")?.dataset.workId ||
+          location.pathname.match(/^\/work\/([a-z0-9-]+)$/)?.[1];
+        const targetWork =
+          state.works.find((w) => w.id === targetWorkId) || state.work;
+        const shareUrl = targetWork?.id
+          ? `${location.origin}/work/${targetWork.id}`
           : `${location.origin}${location.pathname}`;
-        await navigator.clipboard.writeText(shareUrl);
-        toast(
-          t("Link copied. Share a little joy.", "链接已复制，把快乐分享出去。"),
-        );
+        const hostContainer = element.closest("#modal-content") || element.closest("#work-showcase");
+        if (hostContainer) {
+          toggleSharePanel(targetWork, hostContainer);
+        }
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          toast(
+            t("Link copied · Share & Embed panel opened.", "链接已复制 · 已展开多格式分享与嵌入面板。"),
+          );
+        } catch {
+          toast(shareUrl);
+        }
+        break;
+      }
+      case "close-share": {
+        const panel = element.closest("#share-panel");
+        if (panel) panel.hidden = true;
         break;
       }
       case "sponsor":
-        openSponsor();
+        openSponsor(state.work?.id || "");
         break;
       case "submissions":
         await openSubmissions();
@@ -1375,6 +1788,9 @@ document.addEventListener("click", async (event) => {
         );
         break;
       }
+      case "reload":
+        location.reload();
+        break;
     }
   } catch (error) {
     toast(error.message);
@@ -1447,6 +1863,7 @@ document.addEventListener("submit", async (event) => {
         });
         form.reset();
         state.work.comment_count++;
+        syncShowcaseActionButtons(state.work);
         await renderComments(state.work.id);
         renderWorks();
         break;
@@ -1502,8 +1919,14 @@ document.addEventListener("visibilitychange", () => {
     activePlayer.stop();
 });
 window.addEventListener("popstate", () => {
+  releasePlayer();
   const workPathMatch = location.pathname.match(/^\/work\/([a-z0-9-]+)$/);
   if (workPathMatch) {
+    if ($("#work-showcase") && $("#work-showcase").dataset.workId === workPathMatch[1]) {
+      if ($("#app-modal")?.open && state.modal === "work") closeModal();
+      render();
+      return;
+    }
     openWork(workPathMatch[1], { fromPopState: true }).catch((error) =>
       toast(error.message),
     );
@@ -1594,17 +2017,11 @@ load()
     if (pathMatch && $("#work-showcase") && $("#hero")) {
       $("#hero").innerHTML = "";
       $("#hero").hidden = true;
+      const showcaseWork = state.works.find((w) => w.id === pathMatch[1]);
+      if (showcaseWork) syncShowcaseActionButtons(showcaseWork);
     }
   })
   .catch((error) => {
     $("#works").innerHTML =
       `<div class="empty-state"><h3>${t("The gallery is taking a moment.", "画廊暂时没有连接上。")}</h3><p>${esc(error.message)}</p><button class="button button-primary" data-action="reload">${t("Try again", "重新连接")}</button></div>`;
   });
-document.addEventListener("click", async (event) => {
-  const launchBtn = event.target.closest("[data-launch]");
-  if (launchBtn) {
-    event.preventDefault();
-    return await openWork(launchBtn.dataset.launch);
-  }
-  if (event.target.closest('[data-action="reload"]')) location.reload();
-});
