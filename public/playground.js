@@ -64,6 +64,121 @@ loop();
 </body>
 </html>`,
 
+  arcade: `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Mini Arcade Game Starter</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#090d16; color:#f8fafc; font-family:system-ui,sans-serif; user-select:none; }
+  canvas { display:block; width:100%; height:100%; }
+  #hud { position:absolute; top:14px; left:16px; right:16px; display:flex; justify-content:space-between; font-weight:700; font-size:14px; pointer-events:none; }
+</style>
+</head>
+<body>
+<div id="hud"><span>🚀 SCORE: <b id="score">0</b></span><span>Move: Mouse / Touch / Arrows</span></div>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+let w, h, score = 0, playerX = 200, orbs = [];
+function resize(){ w = c.width = window.innerWidth; h = c.height = window.innerHeight; playerX = w / 2; }
+window.addEventListener('resize', resize); resize();
+window.addEventListener('pointermove', e => { playerX = e.clientX; });
+window.addEventListener('keydown', e => {
+  if(e.key === 'ArrowLeft' || e.key === 'a') playerX -= 28;
+  if(e.key === 'ArrowRight' || e.key === 'd') playerX += 28;
+});
+function spawnOrb(){
+  orbs.push({ x: Math.random()*(w-40)+20, y: -20, vy: 2.5 + Math.random()*2.5, r: 10, good: Math.random() > 0.25 });
+}
+setInterval(spawnOrb, 550);
+function loop(){
+  ctx.fillStyle = 'rgba(9, 13, 22, 0.35)';
+  ctx.fillRect(0, 0, w, h);
+  playerX = Math.max(30, Math.min(w - 30, playerX));
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.roundRect(playerX - 28, h - 36, 56, 14, 7);
+  ctx.fill();
+  for(let i = orbs.length - 1; i >= 0; i--){
+    const o = orbs[i];
+    o.y += o.vy;
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+    ctx.fillStyle = o.good ? '#22c55e' : '#f43f5e';
+    ctx.fill();
+    if(Math.abs(o.y - (h - 29)) < 18 && Math.abs(o.x - playerX) < 36){
+      score = Math.max(0, score + (o.good ? 10 : -15));
+      document.getElementById('score').textContent = score;
+      orbs.splice(i, 1);
+    } else if(o.y > h + 30){
+      orbs.splice(i, 1);
+    }
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>`,
+
+  utility: `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Local Utility Tool Starter</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:#f8fafc; color:#0f172a; font-family:system-ui,-apple-system,sans-serif; }
+  .card { max-width:680px; margin:0 auto; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; box-shadow:0 4px 16px rgba(15,23,42,0.04); }
+  h2 { margin:0 0 6px; font-size:18px; }
+  p { margin:0 0 14px; font-size:13px; color:#64748b; }
+  textarea { width:100%; height:130px; padding:12px; border:1px solid #cbd5e1; border-radius:8px; font-family:ui-monospace,monospace; font-size:13px; resize:vertical; }
+  .actions { display:flex; gap:8px; margin:12px 0; flex-wrap:wrap; }
+  button { padding:7px 13px; border-radius:7px; border:1px solid #cbd5e1; background:#f1f5f9; font-weight:600; font-size:12px; cursor:pointer; }
+  button.primary { background:#ea580c; color:#fff; border-color:#ea580c; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px; }
+  .stat { background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:8px; text-align:center; }
+  .stat b { display:block; font-size:18px; color:#ea580c; }
+  .stat span { font-size:11px; color:#64748b; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>🛠️ Local Text & JSON Workbench Starter</h2>
+  <p>100% client-side single-file utility template. Type or paste text below:</p>
+  <textarea id="input" placeholder="Paste text or JSON here...">{"project":"OneHTML","mode":"Single-File Sandbox","offline":true}</textarea>
+  <div class="actions">
+    <button class="primary" onclick="formatJson()">Prettify JSON</button>
+    <button onclick="toUpper()">UPPERCASE</button>
+    <button onclick="toBase64()">Base64 Encode</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="chars">0</b><span>Characters</span></div>
+    <div class="stat"><b id="words">0</b><span>Words</span></div>
+    <div class="stat"><b id="lines">0</b><span>Lines</span></div>
+  </div>
+</div>
+<script>
+const el = document.getElementById('input');
+function updateStats(){
+  const v = el.value;
+  document.getElementById('chars').textContent = v.length;
+  document.getElementById('words').textContent = v.trim() ? v.trim().split(/\\s+/).length : 0;
+  document.getElementById('lines').textContent = v ? v.split(/\\n/).length : 0;
+}
+function formatJson(){
+  try { el.value = JSON.stringify(JSON.parse(el.value), null, 2); updateStats(); }
+  catch(e) { alert('Invalid JSON: ' + e.message); }
+}
+function toUpper(){ el.value = el.value.toUpperCase(); updateStats(); }
+function toBase64(){ try { el.value = btoa(unescape(encodeURIComponent(el.value))); updateStats(); } catch(e){} }
+el.addEventListener('input', updateStats);
+updateStats();
+</script>
+</body>
+</html>`,
+
   clock: `<!DOCTYPE html>
 <html>
 <head>
@@ -303,6 +418,8 @@ export function createPlaygroundUI({ state, t, icon, toast, openUpload }) {
           <div class="pane-actions">
             <select class="playground-select" id="playground-template-select" title="${t("Choose template", "选择模板")}">
               <option value="">${t("Templates…", "示例模板…")}</option>
+              <option value="arcade">${t("Mini Arcade Game Starter", "街机小游戏起步模板")}</option>
+              <option value="utility">${t("Local Utility Tool Starter", "本地实用小工具起步模板")}</option>
               <option value="particles">${t("Particles (Canvas)", "粒子流光星空")}</option>
               <option value="clock">${t("Neon Cyber Clock", "极客霓虹时钟")}</option>
               <option value="physics">${t("Physics Balls", "弹性重力球物理")}</option>

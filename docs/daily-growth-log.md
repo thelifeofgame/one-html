@@ -80,3 +80,21 @@
 - **验证与发布**：
   - `npm run check`、`npm test`（53/53 全部通过）、`npm run cf:check` 均通过。
   - 已完成 `npm run collection:import`（22 款作品 / 30 个版本）、Cloudflare KV 3 个新作源码对象上传与 D1 28 条 SQL 同步，本地主站（`https://onehtmlapp.com`，tmux `onehtml`）与 Cloudflare 生产节点（`https://onehtml.onehtml.workers.dev` / `https://onehtml-play.onehtml.workers.dev`）双端部署上线并通过接口与内置浏览器实测：双端均返回 **22 款**作品（`game: 9, visual: 8, tool: 5`）、`/sitemap.xml` **27 条** URL、`/feed.xml`、`/embed/:id` 沙盒挂载、`/work/neon-pinball-physics` 原地直玩与分享嵌入面板均正常无报错。
+
+## 2026-11-23 (Day 5 · 周一)
+- **巡检快照与审批状态**：
+  - 巡检基线：24h 访问 `30`（累计 `20,359`），全站总点赞 `1`、评论 `1`、Sponsored `0`；已发布 `22` 款（`game: 9, visual: 8, tool: 5`），`tool` 类明显偏少且缺少开发者高频刚需场景；`collections/catalog.json` 前 15 款缺少显式 `cover`、12 张历史封面未达 `1200×630` 标准 OG 比例；`TOPIC_PILLS` 仅做前端内存过滤且遗留死 ID `little-piano`；详情页缺少双语深度解析、`plays` 真实游玩热度统计与一键下载 `.html` / `Copy AI Prompt` 裂变钩子；尚未接入 IndexNow 主动收录推送。
+  - 审批人：`@香港老大` 批准执行 Day 5 全部 3 项提案（含零外部依赖红线、`wrangler.json` 路由放行、`<!DOCTYPE html>` 后置溯源注释规范、双语防 Thin Content 与双端部署实测约束）。
+- **已落地交付项**：
+  1. **提案 1：周一生产力工具矩阵扩容（`tool: 5 → 8`）与全量 25 款资产规范化（P0）**：
+     - 新增上线 3 款零外部依赖单文件 HTML5 开发者工具：`mermaid-flow-studio`（FlowCanvas 文本转架构图与流程图工作台，35,423 B）、`csv-sql-pivot-bench`（DataSlice CSV/JSON 本地数据透视与查询分析台，31,349 B）、`jwt-diff-cron-swissknife`（DevKnife JWT/Myers Diff/Cron/Crypto 全栈瑞士军刀，31,356 B），配套 3 张 `1200×630` PNG 封面图。
+     - 将 12 张历史非标封面图统一升级重制为 `1200×630` 标准 OG 尺寸（全库 26 张含 `default-og.png` 均通过 IHDR `1200×630` 校验，原历史封面备份移至 `.data/covers_backup`）；`collections/catalog.json` 全量 25 款补齐显式 `cover`；`src/seo-meta.js` 全量补齐 25 款作品的 `sentences_zh`、`highlights` 与 `highlights_zh`。
+  2. **提案 2：`/topics/:slug` 5 大专题与 `/leaderboard` 双轨 SSR + 双语防 Thin Content 升级（P0）**：
+     - 新增 `src/topics-meta.js` 统一维护 5 个高搜索意图专题（`ai-artifacts`、`13kb-demoscene`、`physics-simulation`、`webaudio-synth`、`dev-productivity`）与 `/leaderboard` 元数据，清理死 ID `little-piano` 并修正正则边界防止跨专题误匹配；`wrangler.json` 的 `run_worker_first` 同步纳入 `/topics/*` 与 `/leaderboard`。
+     - `src/worker.js` 新增 `renderTopicsLanding` 与 `renderLeaderboard` SSR 路由（独立 TDK、Canonical、OG/Twitter、`CollectionPage` + `ItemList` JSON-LD 与可见卡片；未知 slug 返回 `404`；沙箱域严格返回 `404` + `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`）；详情页双语切换与 JSON-LD `featureList` / `PlayAction` 同步增强；`/sitemap.xml` 准确扩容至 **36 条** URL，`/llms.txt` 同步纳新。
+  3. **提案 3：免改表 `plays` 热度闭环、单文件溯源下载、`/preview` 模板与 IndexNow + 周一外推（P0）**：
+     - 复用 `visit_counts`（`id = "play:" || workId`）在 `POST /api/works/:id/play` 中原子递增真实试玩热度，并在列表、榜单、详情页与 SSR 中实时展示；新增 `GET /api/works/:id/download` 在 `<!DOCTYPE html>` 之后注入精简溯源注释导出 `.html`；详情页与弹窗同步新增 `⬇ Download .html` 与 `✨ Copy AI Prompt` 按钮；`public/playground.js` 新增 `Mini Arcade Game Starter` 与 `Local Utility Tool Starter` 起步模板。
+     - 落地 IndexNow 静态密钥文件 `public/9f4c8a2e1b7d4c6f8a0e3d5b7c9a1f2e.txt` 与零依赖推送脚本 `scripts/ping-indexnow.mjs`（向 `api.indexnow.org` 推送 36 条 URL 返回 `HTTP 202 Accepted`），并产出周一主题多渠道冷启动物料包 `docs/launch-pack-2026-11-23.md`（Hacker News Show HN、Reddit `r/webdev`/`r/ClaudeAI`/`r/ProgrammerHumor`、Dev.to、X 5-Tweet Thread 与 V2EX `/go/create`）。
+- **验证与发布**：
+  - `npm run check`、`npm test`（**57/57** 全部通过）与 `npm run cf:check`（Wrangler Dry-Run 打包校验）全绿通过。
+  - 已完成 `npm run collection:import`（25 款作品 / 33 个版本）、Cloudflare KV 3 个新作源码对象上传与 D1 31 条 SQL 同步，本地主站（`https://onehtmlapp.com`，tmux `onehtml`）与 Cloudflare 生产节点（`https://onehtml.onehtml.workers.dev` / `https://onehtml-play.onehtml.workers.dev`）双端部署上线并通过内置浏览器与接口实测：双端均返回 **25 款**作品（`game: 9, visual: 8, tool: 8`）、`/sitemap.xml` **36 条** URL、`/topics/dev-productivity` 精准展示 8 款工具、`/leaderboard` 实时排序、3 款工具沙箱直玩与 `plays` 自增（0→1）、`Copy AI Prompt`、`Download .html` 与 IndexNow 推送均正常无报错。

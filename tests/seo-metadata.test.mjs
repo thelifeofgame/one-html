@@ -8,6 +8,7 @@ import { openStore } from "../scripts/local-store.mjs";
 import { issuePlayTicket } from "../src/play-tickets.js";
 import { importCollection } from "../scripts/import-collection.mjs";
 import { getWorkEnrichedDetails } from "../src/seo-meta.js";
+import { TOPIC_LIST } from "../src/topics-meta.js";
 
 const origin = "https://onehtmlapp.com";
 const sandboxOrigin = "https://sandbox.onehtmlapp.com";
@@ -55,6 +56,7 @@ async function fixture(t) {
         method,
         headers: {
           "Content-Type": "application/json",
+          ...(method !== "GET" ? { Origin: base } : {}),
           ...headers,
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
@@ -166,8 +168,18 @@ test("Sandbox domain strictly enforces X-Robots-Tag: noindex, nofollow across al
   assert.match(mainPlayHeader, /noindex/i);
   assert.match(mainPlayHeader, /nofollow/i);
 
-  // 6. Sandbox domain requests to /games, /experiments, /tools, /llms.txt, /feed.xml, /embed/:id must return 404 + X-Robots-Tag: noindex
-  for (const blockedPath of ["/games", "/experiments", "/tools", "/llms.txt", "/feed.xml", "/embed/q1k3"]) {
+  // 6. Sandbox domain requests to /games, /experiments, /tools, /topics/*, /leaderboard, /llms.txt, /feed.xml, /embed/:id must return 404 + X-Robots-Tag: noindex
+  for (const blockedPath of [
+    "/games",
+    "/experiments",
+    "/tools",
+    "/topics/ai-artifacts",
+    "/topics/dev-productivity",
+    "/leaderboard",
+    "/llms.txt",
+    "/feed.xml",
+    "/embed/q1k3",
+  ]) {
     const blockedRes = await f.request(blockedPath, { sandbox: true });
     assert.equal(blockedRes.status, 404, `Sandbox ${blockedPath} must return 404`);
     const blockedRobots = blockedRes.headers.get("x-robots-tag");
@@ -223,19 +235,24 @@ test("Curated work page contains crawler-readable static text, 3~5 sentence desc
   assert.match(html, /<h1 class=["']work-title["']>Q1K3 - 13KB WebGL 3D FPS<\/h1>/);
   assert.match(html, /Dominic Szablewski · PhobosLab/);
 
-  // Social proof, file size, license, controls, and promote hook in SSR HTML
+  // Social proof (including plays), file size, license, controls, download, copy prompt, and promote hook in SSR HTML
+  assert.match(html, /data-showcase-plays=["']q1k3["']>\d+<\/strong>\s*plays/i);
   assert.match(html, /data-showcase-likes=["']q1k3["']>\d+<\/strong>\s*likes/i);
   assert.match(html, /data-showcase-comments=["']q1k3["']>\d+<\/strong>\s*comments/i);
   assert.match(html, /Size:\s*<strong>\d+(?:\.\d+)?\s*KB<\/strong>/);
   assert.match(html, /License:\s*<strong>MIT<\/strong>/);
   assert.match(html, /<dt>Controls<\/dt>/);
   assert.match(html, /data-sponsor-work=["']q1k3["']/);
+  assert.match(html, /data-download-work=["']q1k3["']/);
+  assert.match(html, /data-copy-prompt=["']q1k3["']/);
   assert.match(html, /id=["']showcase-player-actions["']/);
 
-  // JSON-LD interactionStatistic and fileSize
+  // JSON-LD interactionStatistic (PlayAction, LikeAction, CommentAction), featureList and fileSize
   assert.match(html, /"interactionStatistic":\[/);
+  assert.match(html, /PlayAction/);
   assert.match(html, /LikeAction/);
   assert.match(html, /CommentAction/);
+  assert.match(html, /"featureList":\[/);
   assert.match(html, /"fileSize":"\d+(?:\.\d+)? KB"/);
 
   // Technical tags present (e.g. #WebGL, #ThreeJS, etc.)
@@ -258,17 +275,19 @@ test("Curated work page contains crawler-readable static text, 3~5 sentence desc
   const relatedIds = relatedCardMatches.map((m) => m[1]);
   assert.ok(!relatedIds.includes("q1k3"), "Related works must not include current work");
 
-  // Check same-category priority for a tool work (there are 5 tools in baseline works, so first 4 related works for markflow-mindmap must be the other 4 tools)
+  // Check same-category priority for a tool work
+  const allTools = (
+    await f.store.DB.prepare("SELECT id FROM works WHERE status='published' AND category='tool' AND id != 'markflow-mindmap'").all()
+  ).results.map((r) => r.id);
   const toolRes = await f.request("/work/markflow-mindmap");
   assert.equal(toolRes.status, 200);
   const toolHtml = await toolRes.text();
   const toolRelatedIds = [...toolHtml.matchAll(/class="related-work-card"\s+href="https:\/\/onehtmlapp\.com\/work\/([a-z0-9-]+)"/g)].map((m) => m[1]);
   assert.equal(toolRelatedIds.length, 6);
-  assert.deepEqual(
-    toolRelatedIds.slice(0, 4).sort(),
-    ["css-gradient-studio", "json-regex-lab", "svg-path-bezier-editor", "web-audio-synth-studio"],
-    "Same-category works must be prioritized first in related recommendations",
-  );
+  const expectedToolSliceCount = Math.min(6, allTools.length);
+  for (const rId of toolRelatedIds.slice(0, expectedToolSliceCount)) {
+    assert.ok(allTools.includes(rId), `Expected ${rId} to be a same-category tool work`);
+  }
 });
 
 test("User-submitted work dynamically gets 3~5 sentence description, tech tags, and SEO tags", async (t) => {
@@ -331,7 +350,7 @@ test("User-submitted work dynamically gets 3~5 sentence description, tech tags, 
     category: "game",
   });
   assert.ok(details.sentences.length >= 3 && details.sentences.length <= 5, "Dynamic sentences count must be between 3 and 5");
-  assert.match(html, /<div class=["']work-description-full["']>/);
+  assert.match(html, /<div class=["']work-description-full["']/);
 });
 
 test("/preview serves independent SSR TDK, canonical, WebApplication JSON-LD, and noscript guidance", async (t) => {
@@ -410,7 +429,38 @@ test("/games, /experiments, and /tools serve SSR category landing pages with Col
   }
 });
 
-test("GET /llms.txt returns structured Markdown index with core entrances, /feed.xml, and all published works", async (t) => {
+test("/topics/:slug and /leaderboard serve independent SSR landing pages with CollectionPage + ItemList JSON-LD, visible work cards, and 404 on unknown slugs", async (t) => {
+  const f = await fixture(t);
+
+  for (const topic of TOPIC_LIST) {
+    const res = await f.request(topic.path);
+    assert.equal(res.status, 200, `${topic.path} must return 200`);
+    const html = await res.text();
+    assert.match(
+      html,
+      new RegExp(`<link\\s+rel=["']canonical["']\\s+href=["']${origin}${topic.path}["']\\s*\\/?>`),
+    );
+    assert.match(html, /"@type":"CollectionPage"/);
+    assert.match(html, /"@type":"ItemList"/);
+    assert.match(html, /class="related-work-card topic-work-card"/);
+  }
+
+  const unknownTopic = await f.request("/topics/unknown-nonexistent-topic");
+  assert.equal(unknownTopic.status, 404);
+
+  const lbRes = await f.request("/leaderboard");
+  assert.equal(lbRes.status, 200);
+  const lbHtml = await lbRes.text();
+  assert.match(
+    lbHtml,
+    new RegExp(`<link\\s+rel=["']canonical["']\\s+href=["']${origin}/leaderboard["']\\s*\\/?>`),
+  );
+  assert.match(lbHtml, /"@type":"CollectionPage"/);
+  assert.match(lbHtml, /"@type":"ItemList"/);
+  assert.match(lbHtml, /class="related-work-card leaderboard-work-card"/);
+});
+
+test("GET /llms.txt returns structured Markdown index with core entrances, /leaderboard, /topics/*, /feed.xml, and all published works", async (t) => {
   const f = await fixture(t);
   const res = await f.request("/llms.txt");
   assert.equal(res.status, 200);
@@ -418,11 +468,16 @@ test("GET /llms.txt returns structured Markdown index with core entrances, /feed
 
   const text = await res.text();
   assert.match(text, /^# OneHTML/m);
+  assert.match(text, new RegExp(`\\(${origin}/leaderboard\\)`));
   assert.match(text, new RegExp(`\\(${origin}/preview\\)`));
   assert.match(text, new RegExp(`\\(${origin}/games\\)`));
   assert.match(text, new RegExp(`\\(${origin}/experiments\\)`));
   assert.match(text, new RegExp(`\\(${origin}/tools\\)`));
   assert.match(text, new RegExp(`\\(${origin}/feed\\.xml\\)`));
+
+  for (const topic of TOPIC_LIST) {
+    assert.match(text, new RegExp(`\\(${origin}${topic.path}\\)`));
+  }
 
   for (const id of ["q1k3", "saltline", "webgl-fluid", "london-railway", "markflow-mindmap", "json-regex-lab", "css-gradient-studio", "cellular-automata-sandbox", "web-audio-synth-studio", "svg-path-bezier-editor", "7ff64f93-a1a6-4f4c-9618-23763484e1f2"]) {
     assert.match(text, new RegExp(`${origin}/work/${id}`));
@@ -456,7 +511,7 @@ test("GET /feed.xml returns valid RSS 2.0 XML feed with atom:link, items, catego
 
   const itemCount = (xml.match(/<item>/g) || []).length;
   const catalogCount = await readCatalogCount();
-  assert.equal(itemCount, Math.min(50, catalogCount));
+  assert.equal(itemCount, Math.min(100, catalogCount));
 });
 
 test("GET /embed/:id serves external embed shell with frame-ancestors * CSP and 404s on unknown works", async (t) => {
@@ -484,23 +539,29 @@ test("GET /embed/:id serves external embed shell with frame-ancestors * CSP and 
   assert.equal(missingRes.status, 404);
 });
 
-test("/sitemap.xml includes /preview, /games, /experiments, /tools, and all curated works", async (t) => {
+test("/sitemap.xml includes /leaderboard, /preview, /games, /experiments, /tools, all 5 /topics/*, and all curated works", async (t) => {
   const f = await fixture(t);
   const res = await f.request("/sitemap.xml");
   assert.equal(res.status, 200);
   const xml = await res.text();
 
+  assert.match(xml, new RegExp(`<loc>${origin}/leaderboard</loc>`));
   assert.match(xml, new RegExp(`<loc>${origin}/preview</loc>`));
   assert.match(xml, new RegExp(`<loc>${origin}/games</loc>\\s*<changefreq>daily</changefreq>\\s*<priority>0\\.9</priority>`));
   assert.match(xml, new RegExp(`<loc>${origin}/experiments</loc>\\s*<changefreq>daily</changefreq>\\s*<priority>0\\.9</priority>`));
   assert.match(xml, new RegExp(`<loc>${origin}/tools</loc>\\s*<changefreq>daily</changefreq>\\s*<priority>0\\.9</priority>`));
+
+  for (const topic of TOPIC_LIST) {
+    assert.match(xml, new RegExp(`<loc>${origin}${topic.path}</loc>`));
+  }
 
   for (const id of ["markflow-mindmap", "json-regex-lab", "css-gradient-studio", "cellular-automata-sandbox", "web-audio-synth-studio", "svg-path-bezier-editor", "7ff64f93-a1a6-4f4c-9618-23763484e1f2"]) {
     assert.match(xml, new RegExp(`<loc>${origin}/work/${id}</loc>`));
   }
   const locCount = (xml.match(/<loc>/g) || []).length;
   const catalogCount = await readCatalogCount();
-  assert.equal(locCount, 5 + catalogCount, `Sitemap must contain 5 static pages + ${catalogCount} works`);
+  const staticCount = 6 + TOPIC_LIST.length; // /, /leaderboard, /preview, /games, /experiments, /tools + 5 topics
+  assert.equal(locCount, staticCount + catalogCount, `Sitemap must contain ${staticCount} static/topic pages + ${catalogCount} works`);
 });
 
 test("Work without custom cover falls back to default-og.png and work detail includes Open in Preview link", async (t) => {

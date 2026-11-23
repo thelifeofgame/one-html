@@ -1,4 +1,4 @@
-import { createPlaygroundUI, loadWorkIntoPlayground } from "./playground.js?v=20261122a";
+import { createPlaygroundUI, loadWorkIntoPlayground } from "./playground.js?v=20261123a";
 import { art } from "./art.js";
 import { createPlayer } from "./player.js";
 
@@ -66,8 +66,12 @@ function getCategoryPath(category) {
 export const TOPIC_PILLS = [
   {
     id: "ai-artifacts",
+    slug: "ai-artifacts",
+    path: "/topics/ai-artifacts",
     label: "✨ Claude & AI Artifacts",
     label_zh: "✨ Claude & AI 作品",
+    title: "Claude Artifacts & AI-Generated Single-File HTML5 Web Apps — OneHTML",
+    title_zh: "Claude Artifacts 与 AI 生成单文件 HTML5 网页应用及小游戏 — OneHTML",
     workIds: [
       "saltline",
       "mosswing",
@@ -79,12 +83,16 @@ export const TOPIC_PILLS = [
       "cellular-automata-sandbox",
       "suika-merge-drop",
     ],
-    pattern: /claude|gpt|openai|ai|gemini|artifact/i,
+    pattern: /claude|gpt|openai|\bai\b|gemini|artifact/i,
   },
   {
     id: "13kb-demoscene",
+    slug: "13kb-demoscene",
+    path: "/topics/13kb-demoscene",
     label: "⚡ 13KB & Demoscene Gems",
     label_zh: "⚡ 13KB & 极客体积奇迹",
+    title: "13KB HTML5 Games, js13k Classics & Demoscene Micro-Creations — OneHTML",
+    title_zh: "13KB 极客 HTML5 游戏、js13k 经典与超轻量代码奇迹 — OneHTML",
     workIds: [
       "q1k3",
       "underrun",
@@ -96,8 +104,12 @@ export const TOPIC_PILLS = [
   },
   {
     id: "physics-simulation",
+    slug: "physics-simulation",
+    path: "/topics/physics-simulation",
     label: "🎛️ Physics & Simulation",
     label_zh: "🎛️ 物理引擎与模拟",
+    title: "Interactive HTML5 Physics Engines, WebGL Fluid & Sand Simulations — OneHTML",
+    title_zh: "HTML5 交互物理引擎、WebGL 流体力学与落沙模拟实验室 — OneHTML",
     workIds: [
       "webgl-fluid",
       "sand-spiel-lite",
@@ -112,8 +124,12 @@ export const TOPIC_PILLS = [
   },
   {
     id: "webaudio-synth",
+    slug: "webaudio-synth",
+    path: "/topics/webaudio-synth",
     label: "🎹 Web Audio & Synth",
     label_zh: "🎹 Web Audio & 合成器音效",
+    title: "Web Audio API Synthesizers, Chiptune Studios & Procedural Sound — OneHTML",
+    title_zh: "Web Audio API 网页合成器、8-Bit 芯片音乐工作站与程序化音效 — OneHTML",
     workIds: [
       "web-audio-synth-studio",
       "openai-lights",
@@ -122,11 +138,49 @@ export const TOPIC_PILLS = [
       "neon-pinball-physics",
       "dungeon-rogue-13k",
       "suika-merge-drop",
-      "little-piano",
     ],
     pattern: /audio|synth|sound|music|piano|chiptune/i,
   },
+  {
+    id: "dev-productivity",
+    slug: "dev-productivity",
+    path: "/topics/dev-productivity",
+    label: "🛠️ Dev & Productivity Tools",
+    label_zh: "🛠️ 开发者与生产力工具",
+    title: "Zero-Dependency Single-File Developer Tools & Local Web Utilities — OneHTML",
+    title_zh: "零依赖单文件开发者工具与本地隐私生产力套件 — OneHTML",
+    workIds: [
+      "mermaid-flow-studio",
+      "csv-sql-pivot-bench",
+      "jwt-diff-cron-swissknife",
+      "markflow-mindmap",
+      "json-regex-lab",
+      "css-gradient-studio",
+      "web-audio-synth-studio",
+      "svg-path-bezier-editor",
+    ],
+    pattern: /\b(mermaid|csv|sql|jwt|cron|mindmap|regex|bezier|devtools)\b/i,
+  },
 ];
+
+function parseTopicFromLocation(pathname = location.pathname, search = location.search) {
+  const pathMatch = pathname.match(/^\/topics\/([a-z0-9-]+)$/);
+  if (pathMatch) {
+    const matched = TOPIC_PILLS.find((item) => item.id === pathMatch[1]);
+    return matched ? matched.id : "";
+  }
+  const paramTopic = new URLSearchParams(search).get("topic");
+  if (paramTopic && TOPIC_PILLS.some((item) => item.id === paramTopic)) {
+    return paramTopic;
+  }
+  return "";
+}
+
+function parseViewFromLocation(pathname = location.pathname, hash = location.hash) {
+  if (pathname === "/preview" || hash === "#preview") return "preview";
+  if (pathname === "/leaderboard" || hash === "#leaderboard") return "leaderboard";
+  return "discover";
+}
 
 function matchesTopic(work, topicId) {
   if (!topicId) return true;
@@ -144,9 +198,9 @@ const state = {
   works: [],
   user: null,
   category: parseCategoryFromPathname(),
-  topic: "",
+  topic: parseTopicFromLocation(),
   search: "",
-  view: location.pathname === "/preview" || location.hash === "#preview" ? "preview" : "discover",
+  view: parseViewFromLocation(),
   spaceTab: "favorites",
   submissions: [],
   sponsorRequests: [],
@@ -323,7 +377,19 @@ function computeDocumentTitle() {
       "在线 HTML 预览与 AI 作品沙盒运行台 — OneHTML",
     );
   }
+  if (state.view === "leaderboard") {
+    return t(
+      "Top Single-File HTML5 Games, AI Artifacts & Web Tools Leaderboard — OneHTML",
+      "单文件 HTML5 作品排行榜 · 社区最受欢迎小游戏与 AI 工具 — OneHTML",
+    );
+  }
   if (state.view === "discover") {
+    if (state.topic) {
+      const topicObj = TOPIC_PILLS.find((item) => item.id === state.topic);
+      if (topicObj) {
+        return t(topicObj.title || `${topicObj.label} — OneHTML`, topicObj.title_zh || `${topicObj.label_zh} — OneHTML`);
+      }
+    }
     if (state.category === "game") {
       return t(
         "Single-File HTML5 Games & AI Browser Arcade — OneHTML",
@@ -436,7 +502,9 @@ async function load() {
     state.spaceLoadedUser = null;
   }
   if (!location.pathname.startsWith("/work/")) {
+    state.view = parseViewFromLocation(location.pathname, location.hash);
     state.category = parseCategoryFromPathname(location.pathname);
+    state.topic = parseTopicFromLocation(location.pathname, location.search);
   }
   render();
 }
@@ -462,8 +530,12 @@ function render() {
   const isPreview = state.view === "preview";
   const pathWorkMatch = location.pathname.match(/^\/work\/([a-z0-9-]+)$/);
   const onWorkDetailPage = Boolean(pathWorkMatch);
-  const hasCategoryIntro = Boolean($("#category-seo-intro") && state.category !== "all" && state.view === "discover");
-  if ($("#hero")) $("#hero").hidden = state.view !== "discover" || onWorkDetailPage || hasCategoryIntro;
+  const introEl = $("#category-seo-intro");
+  const isTopicLanding = Boolean(introEl?.dataset.topicSlug && state.topic === introEl.dataset.topicSlug && state.view === "discover");
+  const isLeaderboardLanding = Boolean(introEl?.dataset.leaderboard && state.view === "leaderboard");
+  const isCategoryLanding = Boolean(introEl && !introEl.dataset.topicSlug && !introEl.dataset.leaderboard && state.category !== "all" && state.view === "discover");
+  const hasSeoIntro = isTopicLanding || isLeaderboardLanding || isCategoryLanding;
+  if ($("#hero")) $("#hero").hidden = state.view !== "discover" || onWorkDetailPage || hasSeoIntro;
   if ($("#work-showcase")) {
     $("#work-showcase").hidden = isPreview || !onWorkDetailPage;
     if (onWorkDetailPage && pathWorkMatch) {
@@ -471,9 +543,8 @@ function render() {
       if (showcaseWork) syncShowcaseActionButtons(showcaseWork);
     }
   }
-  if ($("#category-seo-intro")) {
-    $("#category-seo-intro").hidden =
-      isPreview || state.view !== "discover" || state.category === "all";
+  if (introEl) {
+    introEl.hidden = isPreview || !hasSeoIntro;
   }
   if ($("#collection")) $("#collection").hidden = isPreview;
   if ($("#closing-note")) $("#closing-note").hidden = isPreview;
@@ -530,6 +601,8 @@ function compareWorks(a, b) {
   if (sponsorDiff !== 0) return sponsorDiff;
   const likesDiff = (b.likes || 0) - (a.likes || 0);
   if (likesDiff !== 0) return likesDiff;
+  const playsDiff = (b.plays || 0) - (a.plays || 0);
+  if (playsDiff !== 0) return playsDiff;
   return (a.created_at || 0) - (b.created_at || 0);
 }
 function filteredWorks() {
@@ -571,14 +644,117 @@ function renderRelatedWorksHtml(currentWork) {
   const cards = related
     .map(
       (item) =>
-        `<a class="related-work-card" href="/work/${esc(item.id)}" data-work="${esc(item.id)}"><div class="related-work-art">${artwork(item)}</div><div class="related-work-body"><span class="related-work-category">${icon(item.category)}${esc(categoryName(item.category))}</span><h4 class="related-work-title">${esc(title(item))}</h4><p class="related-work-desc">${esc(description(item))}</p><span class="related-work-credit">${esc(item.credit)}</span></div></a>`,
+        `<a class="related-work-card" href="/work/${esc(item.id)}" data-work="${esc(item.id)}"><div class="related-work-art">${artwork(item)}</div><div class="related-work-body"><span class="related-work-category">${icon(item.category)}${esc(categoryName(item.category))}</span><h4 class="related-work-title">${esc(title(item))}</h4><p class="related-work-desc">${esc(description(item))}</p><span class="related-work-credit">${esc(item.credit)} · ▶ ${Number(item.plays) || 0}</span></div></a>`,
     )
     .join("");
   return `<section class="related-works-section modal-related-works" aria-label="${t("Related Creations", "相关作品推荐")}"><div class="related-works-header"><h3>${t("Related Creations", "相关作品推荐")}</h3><span class="related-works-sub">${t("Same category prioritized · click to switch", "同分类优先推荐 · 点击无缝切换")}</span></div><div class="related-works-grid">${cards}</div></section>`;
 }
 
+function getClientWorkBilingualDetails(work) {
+  const text = `${work.title || ""} ${work.description || ""} ${work.description_zh || ""}`.toLowerCase();
+  const controlsEn = work.controls || (
+    /wasd|fps|shooter|quake/.test(text)
+      ? "WASD / Arrows + Mouse"
+      : /touch|tap|drag|swipe|paint|draw/.test(text)
+        ? "Mouse / Touch / Drag"
+        : work.category === "game"
+          ? "Keyboard & Mouse / Touch"
+          : work.category === "tool"
+            ? "Keyboard & Mouse / Clipboard"
+            : "Interactive Mouse & Touch"
+  );
+  const controlsZh = work.controls_zh || (
+    /wasd|fps|shooter|quake/.test(text)
+      ? "WASD / 方向键 + 鼠标操作"
+      : /touch|tap|drag|swipe|paint|draw/.test(text)
+        ? "鼠标拖拽 / 触屏点击滑动"
+        : work.category === "game"
+          ? "键盘、鼠标 / 移动端触屏"
+          : work.category === "tool"
+            ? "键盘输入、鼠标交互 / 剪贴板复制"
+            : "鼠标与触屏实时交互"
+  );
+  const highlightsEn = Array.isArray(work.highlights) && work.highlights.length
+    ? work.highlights
+    : [
+        work.category === "game"
+          ? "Self-contained 60fps HTML5 game loop with responsive controls"
+          : work.category === "visual"
+            ? "Real-time procedural visual rendering & interactive canvas simulation"
+            : "Zero-dependency local web utility with instant client-side processing",
+        "100% single-file HTML5 architecture with zero external dependencies",
+        "Runs offline inside OneHTML's isolated zero-trust dual-domain sandbox",
+      ];
+  const highlightsZh = Array.isArray(work.highlights_zh) && work.highlights_zh.length
+    ? work.highlights_zh
+    : [
+        work.category === "game"
+          ? "自包含 60FPS HTML5 游戏主循环与低延迟操作反馈"
+          : work.category === "visual"
+            ? "实时程序化视觉渲染与高帧率画布物理交互模拟"
+            : "零外部依赖的纯前端生产力工具，数据 100% 本地处理",
+        "100% 单文件 HTML5 架构，无需构建工具与第三方脚本库",
+        "运行于 OneHTML 双域零信任隔离沙箱，兼顾安全与离线可用",
+      ];
+  return {
+    controls: state.lang === "zh" ? controlsZh : controlsEn,
+    highlights: state.lang === "zh" ? highlightsZh : highlightsEn,
+  };
+}
+
+function buildAiRemixPrompt(work) {
+  if (!work) return "";
+  const wTitle = title(work);
+  const wDesc = description(work);
+  const tags = getWorkTechTags(work).join(", ");
+  const { controls } = getClientWorkBilingualDetails(work);
+  if (state.lang === "zh") {
+    return `请帮我编写一个完整的、零外部依赖的单文件 HTML5 网页应用/游戏（灵感来自 OneHTML 上的《${wTitle}》：${location.origin}/work/${work.id}）。\n\n核心需求：\n1. 功能定位：${wDesc}\n2. 技术栈标签：${tags}\n3. 交互控制：支持 ${controls}，自适应桌面端与移动端视口。\n4. 架构约束：所有 HTML、CSS (<style>) 和 JavaScript (<script>) 必须内联在单个 .html 文件中（小于 2MB），严禁引用任何外部 CDN、图片或网络请求，确保可在 OneHTML 零信任隔离沙箱中直接运行。`;
+  }
+  return `Build a complete, zero-dependency single-file HTML5 web creation inspired by "${wTitle}" on OneHTML (${location.origin}/work/${work.id}).\n\nRequirements:\n1. Concept & Overview: ${wDesc}\n2. Technical Stack: ${tags}\n3. Controls & UX: Support ${controls} with responsive desktop and mobile layout.\n4. Single-File Architecture: Inline all HTML, CSS (<style>), and JavaScript (<script>) inside one self-contained .html document (under 2MB) with zero external CDN imports or network requests so it runs cleanly inside OneHTML's isolated sandbox.`;
+}
+
+function syncShowcaseBilingualDetails(work) {
+  const detailsArticle = $("#work-showcase .work-static-details");
+  if (!detailsArticle) return;
+  const isZh = state.lang === "zh";
+  const aboutHeading = $("#showcase-about-heading");
+  if (aboutHeading && work) {
+    aboutHeading.textContent = isZh ? `关于《${title(work)}》` : `About ${title(work)}`;
+  }
+  const highlightsHeading = $("#showcase-highlights-heading");
+  if (highlightsHeading) {
+    highlightsHeading.textContent = isZh ? "核心亮点" : "Key Highlights";
+  }
+  const enDesc = $("#showcase-description-full");
+  const zhDesc = $("#showcase-description-zh");
+  if (enDesc && zhDesc) {
+    enDesc.hidden = isZh;
+    zhDesc.hidden = !isZh;
+  }
+  const enHi = $("#showcase-highlights-list");
+  const zhHi = $("#showcase-highlights-zh");
+  if (enHi && zhHi) {
+    enHi.hidden = isZh;
+    zhHi.hidden = !isZh;
+  }
+  const controlsValue = $("#showcase-controls-value");
+  if (controlsValue) {
+    const cEn = detailsArticle.dataset.controlsEn || "";
+    const cZh = detailsArticle.dataset.controlsZh || "";
+    if (cEn || cZh) {
+      controlsValue.textContent = isZh ? (cZh || cEn) : (cEn || cZh);
+    }
+  }
+}
+
 function syncShowcaseActionButtons(work) {
   if (!work) return;
+  document
+    .querySelectorAll(`[data-showcase-plays="${work.id}"], [data-work-plays="${work.id}"]`)
+    .forEach((el) => {
+      el.textContent = String(work.plays || 0);
+    });
   document
     .querySelectorAll(`[data-showcase-likes="${work.id}"]`)
     .forEach((el) => {
@@ -589,6 +765,7 @@ function syncShowcaseActionButtons(work) {
     .forEach((el) => {
       el.textContent = String(work.comment_count || 0);
     });
+  syncShowcaseBilingualDetails(work);
   const showcaseActions = $("#showcase-player-actions");
   if (!showcaseActions) return;
   const likeBtn = showcaseActions.querySelector(`[data-like="${work.id}"]`);
@@ -602,6 +779,14 @@ function syncShowcaseActionButtons(work) {
     saveBtn.classList.toggle("active", Boolean(work.saved));
     saveBtn.setAttribute("aria-pressed", String(Boolean(work.saved)));
     saveBtn.innerHTML = `${icon("bookmark")}<span>${work.saved ? t("Saved", "已收藏") : t("Save", "收藏")}</span>`;
+  }
+  const downloadBtn = showcaseActions.querySelector(`[data-download-work="${work.id}"]`);
+  if (downloadBtn) {
+    downloadBtn.textContent = t("⬇ Download .html", "⬇ 下载单文件 .html");
+  }
+  const promptBtn = showcaseActions.querySelector(`[data-copy-prompt="${work.id}"]`);
+  if (promptBtn) {
+    promptBtn.textContent = t("✨ Copy AI Prompt", "✨ 复制 AI 提示词");
   }
 }
 
@@ -697,13 +882,13 @@ function renderWorks() {
     return;
   }
   if (state.view === "leaderboard") {
-    element.innerHTML = `<div class="leader-list">${works.map((work, index) => `<article class="leader-row${work.sponsored ? " is-sponsored" : ""}"><span class="rank">${String(index + 1).padStart(2, "0")}</span><button class="leader-cover" data-work="${work.id}" aria-label="${esc(title(work))}">${artwork(work)}</button><div class="leader-copy"><div class="leader-title-line"><button class="card-title" data-work="${work.id}">${esc(title(work))}</button>${work.sponsored ? `<span class="leader-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}</div><p>${esc(description(work))}</p></div><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button></article>`).join("")}</div>`;
+    element.innerHTML = `<div class="leader-list">${works.map((work, index) => `<article class="leader-row${work.sponsored ? " is-sponsored" : ""}"><span class="rank">${String(index + 1).padStart(2, "0")}</span><button class="leader-cover" data-work="${work.id}" aria-label="${esc(title(work))}">${artwork(work)}</button><div class="leader-copy"><div class="leader-title-line"><button class="card-title" data-work="${work.id}">${esc(title(work))}</button>${work.sponsored ? `<span class="leader-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}<span class="plays-badge" title="${t("Total plays", "累计试玩")}">▶ <span data-work-plays="${work.id}">${Number(work.plays) || 0}</span></span></div><p>${esc(description(work))}</p></div><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button></article>`).join("")}</div>`;
     return;
   }
   element.innerHTML = works
     .map(
       (work) =>
-        `<article class="work-card${work.sponsored ? " is-sponsored" : ""}"><button class="cover-button" data-work="${work.id}" aria-label="${t("Open", "打开")} ${esc(title(work))}">${artwork(work)}<span class="cover-tag">${icon(work.category)}${categoryName(work.category)}</span>${work.sponsored ? `<span class="cover-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}<span class="cover-play"><span>${icon("play")}</span></span></button><div class="card-content"><div class="card-title-row"><button class="card-title" data-work="${work.id}">${esc(title(work))}</button><button class="bookmark ${work.saved ? "active" : ""}" data-save="${work.id}" aria-label="${work.saved ? t("Unsave", "取消收藏") : t("Save", "收藏")} ${esc(title(work))}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}</button></div><p class="card-description">${esc(description(work))}</p><div class="card-footer"><div class="author"><span class="avatar">${work.original ? "✳" : esc(work.credit[0].toUpperCase())}</span><span>${esc(work.credit)}</span></div><div class="card-interactions"><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><button class="mini-button" data-work="${work.id}" aria-label="${t("Comments", "评论")} ${esc(title(work))}">${icon("chat")}<span>${work.comment_count}</span></button></div></div></div></article>`,
+        `<article class="work-card${work.sponsored ? " is-sponsored" : ""}"><button class="cover-button" data-work="${work.id}" aria-label="${t("Open", "打开")} ${esc(title(work))}">${artwork(work)}<span class="cover-tag">${icon(work.category)}${categoryName(work.category)}</span>${work.sponsored ? `<span class="cover-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}<span class="cover-play"><span>${icon("play")}</span></span></button><div class="card-content"><div class="card-title-row"><button class="card-title" data-work="${work.id}">${esc(title(work))}</button><button class="bookmark ${work.saved ? "active" : ""}" data-save="${work.id}" aria-label="${work.saved ? t("Unsave", "取消收藏") : t("Save", "收藏")} ${esc(title(work))}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}</button></div><p class="card-description">${esc(description(work))}</p><div class="card-footer"><div class="author"><span class="avatar">${work.original ? "✳" : esc(work.credit[0].toUpperCase())}</span><span>${esc(work.credit)}</span></div><div class="card-interactions"><span class="mini-button plays-pill" title="${t("Plays", "试玩次数")}">▶ <span data-work-plays="${work.id}">${Number(work.plays) || 0}</span></span><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><button class="mini-button" data-work="${work.id}" aria-label="${t("Comments", "评论")} ${esc(title(work))}">${icon("chat")}<span>${work.comment_count}</span></button></div></div></div></article>`,
     )
     .join("");
 }
@@ -746,7 +931,13 @@ $("#app-modal").addEventListener("close", () => {
       render();
       return;
     }
-    const fallbackPath = closedWork ? getCategoryPath(closedWork.category) : "/";
+    const fallbackPath = state.topic
+      ? `/topics/${state.topic}`
+      : state.view === "leaderboard"
+        ? "/leaderboard"
+        : closedWork
+          ? getCategoryPath(closedWork.category)
+          : "/";
     const restorePath =
       state.previousPath && !state.previousPath.startsWith("/work/")
         ? state.previousPath
@@ -756,13 +947,11 @@ $("#app-modal").addEventListener("close", () => {
       history.replaceState(null, "", restorePath);
     } catch {}
     const parsedUrl = new URL(restorePath, location.origin);
+    state.view = parseViewFromLocation(parsedUrl.pathname, parsedUrl.hash);
     state.category = parseCategoryFromPathname(parsedUrl.pathname);
+    state.topic = parseTopicFromLocation(parsedUrl.pathname, parsedUrl.search);
     if ($("#work-showcase")) {
       $("#work-showcase").hidden = true;
-    }
-    const hasCategoryIntro = Boolean($("#category-seo-intro") && state.category !== "all" && state.view === "discover");
-    if ($("#hero")) {
-      $("#hero").hidden = state.view !== "discover" || hasCategoryIntro;
     }
     render();
   }
@@ -882,6 +1071,9 @@ const WORK_TAGS_MAP = {
   "neon-pinball-physics": ["#Canvas", "#PhysicsEngine", "#HTML5Game", "#WebAudio", "#Arcade", "#SingleFileHTML"],
   "dungeon-rogue-13k": ["#Canvas", "#HTML5Game", "#13KBGems", "#WebAudio", "#Roguelike", "#SingleFileHTML"],
   "suika-merge-drop": ["#Canvas", "#PhysicsEngine", "#HTML5Game", "#AIWebApps", "#WebAudio", "#SingleFileHTML"],
+  "mermaid-flow-studio": ["#WebTool", "#Productivity", "#SVG", "#Mermaid", "#Diagram", "#SingleFileHTML"],
+  "csv-sql-pivot-bench": ["#WebTool", "#Productivity", "#CSV", "#SQL", "#DataAnalysis", "#SingleFileHTML"],
+  "jwt-diff-cron-swissknife": ["#WebTool", "#DevTools", "#JWT", "#Diff", "#Cron", "#SingleFileHTML"],
 };
 
 function getWorkTechTags(work) {
@@ -987,6 +1179,10 @@ async function openWork(workId, { fromPopState = false } = {}) {
   if (!state.previousPath) {
     if (!location.pathname.startsWith("/work/")) {
       state.previousPath = location.pathname + location.search;
+    } else if (state.topic) {
+      state.previousPath = `/topics/${state.topic}`;
+    } else if (state.view === "leaderboard") {
+      state.previousPath = "/leaderboard";
     } else {
       state.previousPath = getCategoryPath(work.category);
     }
@@ -1007,9 +1203,11 @@ async function openWork(workId, { fromPopState = false } = {}) {
   updateWorkShowcaseDom(work);
   const tags = getWorkTechTags(work);
   const relatedHtml = renderRelatedWorksHtml(work);
+  const { controls, highlights } = getClientWorkBilingualDetails(work);
   const sizeKb = work.content_bytes ? `${(work.content_bytes / 1024).toFixed(1)} KB` : t("Single-File HTML", "单文件 HTML");
+  const playsCount = Number(work.plays) || 0;
   openModal(
-    `<div class="player-header"><div class="player-heading"><span class="player-badge">${artwork(work)}</span><div><h2>${esc(title(work))}</h2><p>${esc(work.credit)} · ${categoryName(work.category)} · ${esc(sizeKb)}${work.original ? " · " + t("Original demo", "本站原创示例") : ""}</p></div></div>${closeButton()}</div><div class="player-stage" id="player-stage">${artwork(work)}<div class="launch-overlay">${button(t("Let’s play", "开始体验"), "launch", "button-primary", "play")}<small>${t("Click to start · Sound may be enabled", "点击后运行 · 部分作品带有声音")}</small></div></div><div class="player-actions"><button class="button button-outline ${work.liked ? "active" : ""}" data-like="${work.id}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><button class="button button-outline ${work.saved ? "active" : ""}" data-save="${work.id}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}<span>${work.saved ? t("Saved", "已收藏") : t("Save", "收藏")}</span></button><button class="button button-outline" data-open-preview="${work.id}">${icon("code")}${t("Open in Preview", "在预览台打开调试")}</button>${button(t("Share", "分享"), "share", "button-outline", "share")}${button(t("Fullscreen", "全屏"), "fullscreen", "button-outline", "fullscreen")}<button class="button button-soft" data-sponsor-work="${work.id}">✳ ${t("Promote ($5+)", "申请置顶")}</button><button class="report-button" data-action="report">${t("Report an issue", "举报问题")}</button></div>${renderSharePanelHtml(work)}<div class="detail-columns"><div><p class="detail-description">${esc(description(work))}</p><div class="work-tech-tags" style="margin-bottom:16px;">${tags.map((t) => `<span class="tech-tag">${esc(t)}</span>`).join(" ")}</div><div class="detail-label">${t("A little conversation", "聊聊这个作品")}</div>${state.user ? `<form id="comment-form" class="comment-form"><textarea name="body" maxlength="2000" placeholder="${t("What do you think?", "你觉得怎么样？")}" aria-label="${t("Your comment", "你的评论")}" required></textarea><button class="button button-dark" type="submit">${t("Post", "发送")}</button></form>` : `<p class="modal-copy"><button class="text-button" data-action="login">${t("Sign in to join the conversation →", "登录，加入讨论 →")}</button></p>`}<div id="comments"><p class="no-comments">${t("Loading comments…", "正在加载评论…")}</p></div></div><aside class="detail-meta"><dl><div><dt>${t("Created by", "创作者")}</dt><dd>${esc(work.credit)}</dd></div><div><dt>${t("File Size", "文件体积")}</dt><dd>${esc(sizeKb)}</dd></div><div><dt>${t("License", "作品许可")}</dt><dd>${esc(work.license || t("Not specified", "未填写"))}</dd></div><div><dt>${t("Source", "作品来源")}</dt><dd>${work.source_url ? `<a href="${esc(work.source_url)}" target="_blank" rel="noopener noreferrer">${t("Visit original source ↗", "查看原始来源 ↗")}</a>` : work.original ? t("OneHTML original example", "OneHTML 本站原创示例") : t("Submitted by creator", "创作者投稿")}</dd></div><div><dt>${t("Format", "作品格式")}</dt><dd>${t("One HTML · Runs in your browser", "单个 HTML · 浏览器运行")}</dd></div></dl><div class="detail-promote-box"><button class="button button-outline form-full" data-sponsor-work="${esc(work.id)}">✳ ${t("Promote this work · $5 / 7d", "申请首页 7 天置顶（$5 起）")}</button></div></aside></div>${relatedHtml}`,
+    `<div class="player-header"><div class="player-heading"><span class="player-badge">${artwork(work)}</span><div><h2>${esc(title(work))}</h2><p>${esc(work.credit)} · ${categoryName(work.category)} · ${esc(sizeKb)} · ▶ <span data-work-plays="${esc(work.id)}">${playsCount}</span> ${t("plays", "次试玩")}${work.original ? " · " + t("Original demo", "本站原创示例") : ""}</p></div></div>${closeButton()}</div><div class="player-stage" id="player-stage">${artwork(work)}<div class="launch-overlay">${button(t("Let’s play", "开始体验"), "launch", "button-primary", "play")}<small>${t("Click to start · Sound may be enabled", "点击后运行 · 部分作品带有声音")}</small></div></div><div class="player-actions"><button class="button button-outline ${work.liked ? "active" : ""}" data-like="${work.id}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><button class="button button-outline ${work.saved ? "active" : ""}" data-save="${work.id}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}<span>${work.saved ? t("Saved", "已收藏") : t("Save", "收藏")}</span></button><button class="button button-outline" data-open-preview="${work.id}">${icon("code")}${t("Open in Preview", "在预览台打开调试")}</button><a class="button button-outline" href="/api/works/${esc(work.id)}/download" download="${esc(work.id)}.html" data-download-work="${esc(work.id)}">${t("⬇ Download .html", "⬇ 下载 .html")}</a><button class="button button-outline" type="button" data-copy-prompt="${esc(work.id)}">${t("✨ Copy AI Prompt", "✨ 复制 AI 提示词")}</button>${button(t("Share", "分享"), "share", "button-outline", "share")}${button(t("Fullscreen", "全屏"), "fullscreen", "button-outline", "fullscreen")}<button class="button button-soft" data-sponsor-work="${work.id}">✳ ${t("Promote ($5+)", "申请置顶")}</button><button class="report-button" data-action="report">${t("Report an issue", "举报问题")}</button></div>${renderSharePanelHtml(work)}<div class="detail-columns"><div><p class="detail-description">${esc(description(work))}</p><div class="work-highlights-section modal-highlights"><h4>${t("Key Highlights", "核心亮点")}</h4><ul class="work-highlights-list">${highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul></div><div class="work-tech-tags" style="margin-bottom:16px;">${tags.map((t) => `<span class="tech-tag">${esc(t)}</span>`).join(" ")}</div><div class="detail-label">${t("A little conversation", "聊聊这个作品")}</div>${state.user ? `<form id="comment-form" class="comment-form"><textarea name="body" maxlength="2000" placeholder="${t("What do you think?", "你觉得怎么样？")}" aria-label="${t("Your comment", "你的评论")}" required></textarea><button class="button button-dark" type="submit">${t("Post", "发送")}</button></form>` : `<p class="modal-copy"><button class="text-button" data-action="login">${t("Sign in to join the conversation →", "登录，加入讨论 →")}</button></p>`}<div id="comments"><p class="no-comments">${t("Loading comments…", "正在加载评论…")}</p></div></div><aside class="detail-meta"><dl><div><dt>${t("Created by", "创作者")}</dt><dd>${esc(work.credit)}</dd></div><div><dt>${t("File Size", "文件体积")}</dt><dd>${esc(sizeKb)}</dd></div><div><dt>${t("Controls", "交互控制")}</dt><dd>${esc(controls)}</dd></div><div><dt>${t("Community Proof", "社区热度")}</dt><dd>▶ <strong data-work-plays="${esc(work.id)}">${playsCount}</strong> ${t("plays", "次试玩")} · ♥ <strong>${work.likes || 0}</strong></dd></div><div><dt>${t("License", "作品许可")}</dt><dd>${esc(work.license || t("Not specified", "未填写"))}</dd></div><div><dt>${t("Source", "作品来源")}</dt><dd>${work.source_url ? `<a href="${esc(work.source_url)}" target="_blank" rel="noopener noreferrer">${t("Visit original source ↗", "查看原始来源 ↗")}</a>` : work.original ? t("OneHTML original example", "OneHTML 本站原创示例") : t("Submitted by creator", "创作者投稿")}</dd></div><div><dt>${t("Format", "作品格式")}</dt><dd>${t("One HTML · Runs in your browser", "单个 HTML · 浏览器运行")}</dd></div></dl><div class="detail-promote-box"><button class="button button-outline form-full" data-sponsor-work="${esc(work.id)}">✳ ${t("Promote this work · $5 / 7d", "申请首页 7 天置顶（$5 起）")}</button></div></aside></div>${relatedHtml}`,
     "wide",
     "work",
   );
@@ -1060,12 +1258,28 @@ async function launch(targetStage = null, targetWork = null) {
   if (activePlayer?.phase === "loading" && activePlayerStage === stage) return false;
   releasePlayer();
   activePlayerStage = stage;
+
+  // Optimistically increment plays counter
+  const stateWork = state.works.find((item) => item.id === work.id);
+  const prevPlays = Number(stateWork?.plays ?? work.plays ?? 0);
+  const nextPlays = prevPlays + 1;
+  if (stateWork) stateWork.plays = nextPlays;
+  work.plays = nextPlays;
+  syncShowcaseActionButtons(stateWork || work);
+
   const player = createPlayer({
     container: stage,
     title: title(work),
     playOrigin: state.sandboxOrigin,
-    requestTicket: (signal) =>
-      api(`/works/${work.id}/play`, { method: "POST", signal }),
+    requestTicket: async (signal) => {
+      const res = await api(`/works/${work.id}/play`, { method: "POST", signal });
+      if (typeof res.plays === "number") {
+        if (stateWork) stateWork.plays = res.plays;
+        work.plays = res.plays;
+        syncShowcaseActionButtons(stateWork || work);
+      }
+      return res;
+    },
     onState: (phase) => {
       if (activePlayer !== player) return;
       if (["idle", "error"].includes(phase)) {
@@ -1398,10 +1612,31 @@ document.addEventListener("click", async (event) => {
     return await openWork(launchBtn.dataset.launch);
   }
   const element = event.target.closest(
-    "button,[data-view],[data-work],[data-open-preview],[data-sponsor-work],[data-topic],[data-copy-share]",
+    "button,[data-view],[data-work],[data-open-preview],[data-sponsor-work],[data-topic],[data-copy-share],[data-copy-prompt]",
   );
   if (!element) return;
   try {
+    if (element.dataset.copyPrompt) {
+      event.preventDefault();
+      const targetId = element.dataset.copyPrompt;
+      const targetWork =
+        state.works.find((w) => w.id === targetId) ||
+        state.work || {
+          id: targetId,
+          title: $("#work-showcase .work-title")?.textContent || targetId,
+          description: $("#showcase-description-full p")?.textContent || "",
+          category: "game",
+        };
+      const promptText = buildAiRemixPrompt(targetWork);
+      await navigator.clipboard.writeText(promptText);
+      toast(
+        t(
+          "AI Remix Prompt copied! Paste it into Claude or ChatGPT.",
+          "AI 创作提示词已复制！可直接粘贴到 Claude 或 ChatGPT 生成同类单文件作品。",
+        ),
+      );
+      return;
+    }
     if (element.dataset.copyShare) {
       const kind = element.dataset.copyShare;
       const activeWork =
@@ -1436,7 +1671,22 @@ document.addEventListener("click", async (event) => {
     }
     if (element.dataset.topic) {
       const clickedTopic = element.dataset.topic;
-      state.topic = state.topic === clickedTopic ? "" : clickedTopic;
+      const nextTopic = state.topic === clickedTopic ? "" : clickedTopic;
+      state.topic = nextTopic;
+      if (state.view !== "discover" && state.view !== "leaderboard") {
+        state.view = "discover";
+      }
+      if ($("#work-showcase")) $("#work-showcase").hidden = true;
+      const nextPath = nextTopic
+        ? `/topics/${nextTopic}`
+        : state.view === "leaderboard"
+          ? "/leaderboard"
+          : getCategoryPath(state.category);
+      try {
+        if (location.pathname !== nextPath || location.search) {
+          history.pushState(null, "", nextPath);
+        }
+      } catch (_) {}
       render();
       return;
     }
@@ -1499,10 +1749,13 @@ document.addEventListener("click", async (event) => {
     if (element.dataset.category) {
       releasePlayer();
       state.category = element.dataset.category;
-      const nextPath = getCategoryPath(state.category);
+      state.topic = "";
+      const nextPath = state.view === "leaderboard" && state.category === "all"
+        ? "/leaderboard"
+        : getCategoryPath(state.category);
       if ($("#work-showcase")) $("#work-showcase").hidden = true;
       try {
-        if (location.pathname !== nextPath) {
+        if (location.pathname !== nextPath || location.search) {
           history.pushState(null, "", nextPath);
         }
       } catch (_) {}
@@ -1516,6 +1769,7 @@ document.addEventListener("click", async (event) => {
       }
       state.view = element.dataset.view;
       state.category = "all";
+      state.topic = "";
       state.search = "";
       if ($("#work-showcase")) $("#work-showcase").hidden = true;
       if (state.view === "preview") {
@@ -1524,8 +1778,14 @@ document.addEventListener("click", async (event) => {
         }
         render();
         $("#preview-playground")?.scrollIntoView({ behavior: "smooth" });
+      } else if (state.view === "leaderboard") {
+        if (location.pathname !== "/leaderboard" || location.search) {
+          try { history.pushState(null, "", "/leaderboard"); } catch(_) {}
+        }
+        render();
+        $("#collection")?.scrollIntoView({ behavior: "smooth" });
       } else {
-        if (location.pathname !== "/") {
+        if (location.pathname !== "/" || location.search) {
           try { history.pushState(null, "", "/"); } catch(_) {}
         }
         render();
@@ -1634,6 +1894,9 @@ document.addEventListener("click", async (event) => {
         state.lang = state.lang === "en" ? "zh" : "en";
         localStorage.setItem("onehtml.lang", state.lang);
         render();
+        if (state.modal === "work" && state.work) {
+          openWork(state.work.id, { fromPopState: true });
+        }
         break;
       case "login":
         openAuth();
@@ -1935,11 +2198,17 @@ window.addEventListener("popstate", () => {
   if ($("#app-modal")?.open && state.modal === "work") {
     closeModal();
   }
-  const nextView = location.pathname === "/preview" || location.hash === "#preview" ? "preview" : "discover";
+  const nextView = parseViewFromLocation(location.pathname, location.hash);
   const nextCategory = parseCategoryFromPathname(location.pathname);
-  if (state.view !== nextView || state.category !== nextCategory) {
+  const nextTopic = parseTopicFromLocation(location.pathname, location.search);
+  if (
+    state.view !== nextView ||
+    state.category !== nextCategory ||
+    state.topic !== nextTopic
+  ) {
     state.view = nextView;
     state.category = nextCategory;
+    state.topic = nextTopic;
     render();
   }
   if (nextView === "preview") {

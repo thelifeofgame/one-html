@@ -16,23 +16,32 @@
         "file": "saltline-en.original.html",
         "sha256": "f34e6debbfa7526b72be2daa24595c2f195e102a7aede4f22e59138c99cd6852",
         "source_url": "https://github.com/realcodebear/saltline-fable-5.2",
-        "source_note": "English standalone community mirror. Original author artifact: https://claude.ai/artifact/BGY1SztrAYcJQHSsnHHGmp"
+        "source_note": "English standalone community mirror. Original author artifact: https://claude.ai/artifact/BGY1SztrAYcJQHSsnHHGmp",
+        "license": "MIT",
+        "original_filename": "saltline-en.original.html"
       },
       {
         "file": "saltline-zh.original.html",
         "sha256": "9e55b5200b088adaf8e1152da04efc0d3b25e236e6baf2dee96f81e23e084966",
         "variant": "adapted",
         "adaptation_note": "Community Chinese edition, retained byte for byte from Megasu/jimao-3a-game. Not claimed to be identical to either the first or latest author artifact.",
-        "source_note": "Original author: Felix Rieseberg. Chinese archive: Megasu/jimao-3a-game. Retrieved 2026-11-17."
+        "source_note": "Original author: Felix Rieseberg. Chinese archive: Megasu/jimao-3a-game. Retrieved 2026-11-17.",
+        "license": "MIT",
+        "original_filename": "saltline-zh.original.html"
       },
       {
         "file": "saltline.play.html",
         "sha256": "c02c62375ba555240a7a02fd393a340c385db0e01f640d8f6df6a9cb9f1f9df1",
         "variant": "adapted",
         "source_note": "Based on the preserved Chinese community HTML. Original author: Felix Rieseberg.",
-        "adaptation_note": "Start at the medium graphics preset with 512px procedural textures to reduce first-load work. Reflections remain enabled. High and ultra presets remain available in Settings. Both received source files are preserved separately."
+        "adaptation_note": "Start at the medium graphics preset with 512px procedural textures to reduce first-load work. Reflections remain enabled. High and ultra presets remain available in Settings. Both received source files are preserved separately.",
+        "license": "MIT",
+        "original_filename": "saltline.play.html"
       }
-    ]
+    ],
+    "cover": "/covers/saltline.png",
+    "source_file": "collections/sources/saltline.play.html",
+    "original_filename": "saltline.play.html"
   },
   {
     "id": "mosswing",
@@ -51,9 +60,14 @@
         "file": "mosswing.original.html",
         "sha256": "3efe39af37efbdbe92c2310a321d410b34787cc329f2837e716a9e0d2975d2e3",
         "source_revision": "Git blob e718af5d46cb15033a8692a96378e4c8d30d16e4",
-        "source_note": "Creator-published standalone HTML, retrieved 2026-11-17."
+        "source_note": "Creator-published standalone HTML, retrieved 2026-11-17.",
+        "license": "MIT",
+        "original_filename": "mosswing.original.html"
       }
-    ]
+    ],
+    "cover": "/covers/mosswing.png",
+    "source_file": "collections/sources/mosswing.original.html",
+    "original_filename": "mosswing.original.html"
   },
   {
     "id": "london-railway",
@@ -73,16 +87,23 @@
         "sha256": "a47b05d25c05a5f3e8f2517a025b793659c4d1417e24bdf7d63e94873d111054",
         "source_url": "https://github.com/petergpt/london-train",
         "source_revision": "e84237e25b2e277ccf7c1110689eb019db106c22",
-        "source_note": "Original index.html requires main.js, styles.css and Three.js. Companion source files are retained in the collection archive."
+        "source_note": "Original index.html requires main.js, styles.css and Three.js. Companion source files are retained in the collection archive.",
+        "license": "MIT",
+        "original_filename": "london.original.html"
       },
       {
         "file": "london.play.html",
         "sha256": "7a4446c7780b5179b997345eee815201213302b4b7e2b9527e29511a378e654a",
         "source_revision": "e84237e25b2e277ccf7c1110689eb019db106c22",
         "variant": "adapted",
-        "adaptation_note": "Bundled the original JavaScript, CSS, Three.js 0.164.1 and OrbitControls into one offline HTML. Removed the external import map; scene and interaction logic are retained."
+        "adaptation_note": "Bundled the original JavaScript, CSS, Three.js 0.164.1 and OrbitControls into one offline HTML. Removed the external import map; scene and interaction logic are retained.",
+        "license": "MIT",
+        "original_filename": "london.play.html"
       }
-    ]
+    ],
+    "cover": "/covers/london-railway.png",
+    "source_file": "collections/sources/london.play.html",
+    "original_filename": "london.play.html"
   },
   {
     "id": "openai-ocean",
@@ -101,9 +122,14 @@
         "file": "ocean.original.html",
         "sha256": "668c5fb85658ec1f31a507c072521455f5b583ad73479af2c2cdae638920fed7",
         "source_revision": "77f6322723703941f0b884d1a1cb77c60aad5187",
-        "source_note": "Unmodified HTML from OpenAI's official gpt-5-coding-examples repository."
+        "source_note": "Unmodified HTML from OpenAI's official gpt-5-coding-examples repository.",
+        "license": "Apache-2.0",
+        "original_filename": "ocean.original.html"
       }
-    ]
+    ],
+    "cover": "/covers/openai-ocean.png",
+    "source_file": "collections/sources/ocean.original.html",
+    "original_filename": "ocean.original.html"
   },
   {
     "id": "openai-solar",
@@ -122,9 +148,14 @@
         "file": "solar.original.html",
         "sha256": "66d5220a039cde06743a8ab43848f6c0bd9593f3caf79e431e40f43b4b807410",
         "source_revision": "77f6322723703941f0b884d1a1cb77c60aad5187",
-        "source_note": "Unmodified HTML from OpenAI's official gpt-5-coding-examples repository."
+        "source_note": "Unmodified HTML from OpenAI's official gpt-5-coding-examples repository.",
+        "license": "Apache-2.0",
+        "original_filename": "solar.original.html"
       }
-    ]
+    ],
+    "cover": "/covers/openai-solar.png",
+    "source_file": "collections/sources/solar.original.html",
+    "original_filename": "solar.original.html"
   },
   {
     "id": "openai-asteroids",
@@ -143,9 +174,14 @@
         "file": "asteroid.original.html",
         "sha256": "6d65ef047a4778b018ac8675582ec35336d6b6bf4fc60dae7dec5c20e44a0c08",
         "source_revision": "77f6322723703941f0b884d1a1cb77c60aad5187",
-        "source_note": "Unmodified HTML from OpenAI's official gpt-5-coding-examples repository."
+        "source_note": "Unmodified HTML from OpenAI's official gpt-5-coding-examples repository.",
+        "license": "Apache-2.0",
+        "original_filename": "asteroid.original.html"
       }
-    ]
+    ],
+    "cover": "/covers/openai-asteroids.png",
+    "source_file": "collections/sources/asteroid.original.html",
+    "original_filename": "asteroid.original.html"
   },
   {
     "id": "openai-lights",
@@ -164,9 +200,14 @@
         "file": "festival.original.html",
         "sha256": "42ef789ee723c78087763aacf0e110a0f3cced457b1f7c40d754ff1b53d0cb95",
         "source_revision": "77f6322723703941f0b884d1a1cb77c60aad5187",
-        "source_note": "Unmodified HTML from OpenAI's official gpt-5-coding-examples repository."
+        "source_note": "Unmodified HTML from OpenAI's official gpt-5-coding-examples repository.",
+        "license": "Apache-2.0",
+        "original_filename": "festival.original.html"
       }
-    ]
+    ],
+    "cover": "/covers/openai-lights.png",
+    "source_file": "collections/sources/festival.original.html",
+    "original_filename": "festival.original.html"
   },
   {
     "id": "q1k3",
@@ -184,15 +225,22 @@
       {
         "file": "q1k3.original.html",
         "sha256": "8599767f7be52140766b69cdc2173a29561bf7fad4b7e028111668e71b767a73",
-        "source_note": "Original standalone build by Dominic Szablewski, licensed under MIT. js13kGames 2021 Entry."
+        "source_note": "Original standalone build by Dominic Szablewski, licensed under MIT. js13kGames 2021 Entry.",
+        "license": "MIT",
+        "original_filename": "q1k3.original.html"
       },
       {
         "file": "q1k3.play.html",
         "sha256": "51f5bf78af999810f7351bd3e9519bf580cba69552aa9e000d6d51e81627e76f",
         "variant": "adapted",
-        "source_note": "Self-contained offline playable version matching the js13kGames release."
+        "source_note": "Self-contained offline playable version matching the js13kGames release.",
+        "license": "MIT",
+        "original_filename": "q1k3.play.html"
       }
-    ]
+    ],
+    "cover": "/covers/q1k3.png",
+    "source_file": "collections/sources/q1k3.play.html",
+    "original_filename": "q1k3.play.html"
   },
   {
     "id": "webgl-fluid",
@@ -210,15 +258,22 @@
       {
         "file": "webgl-fluid.original.html",
         "sha256": "fb0c28d60300756d6794ca0e46ebd0b2f1776aef859973d6b05b21f5488eef9a",
-        "source_note": "Single-file bundled edition based on PavelDoGreat's MIT open-source repository."
+        "source_note": "Single-file bundled edition based on PavelDoGreat's MIT open-source repository.",
+        "license": "MIT",
+        "original_filename": "webgl-fluid.original.html"
       },
       {
         "file": "webgl-fluid.play.html",
         "sha256": "b11943e5521545ac8b7875305f4584371ae7956c43ce406f31be775f8a6d3ce0",
         "variant": "adapted",
-        "source_note": "Offline standalone HTML build bundling dat.gui.js and WebGL fluid shaders."
+        "source_note": "Offline standalone HTML build bundling dat.gui.js and WebGL fluid shaders.",
+        "license": "MIT",
+        "original_filename": "webgl-fluid.play.html"
       }
-    ]
+    ],
+    "cover": "/covers/webgl-fluid.png",
+    "source_file": "collections/sources/webgl-fluid.play.html",
+    "original_filename": "webgl-fluid.play.html"
   },
   {
     "id": "underrun",
@@ -236,15 +291,22 @@
       {
         "file": "underrun.original.html",
         "sha256": "a258cce8ef7e3b6a779a40a901471f219134d455c8bbdf42cb83325c65983557",
-        "source_note": "js13kGames 2018 standalone winner build under MIT License."
+        "source_note": "js13kGames 2018 standalone winner build under MIT License.",
+        "license": "MIT",
+        "original_filename": "underrun.original.html"
       },
       {
         "file": "underrun.play.html",
         "sha256": "a258cce8ef7e3b6a779a40a901471f219134d455c8bbdf42cb83325c65983557",
         "variant": "adapted",
-        "source_note": "Zero-dependency offline playable edition matching author release."
+        "source_note": "Zero-dependency offline playable edition matching author release.",
+        "license": "MIT",
+        "original_filename": "underrun.play.html"
       }
-    ]
+    ],
+    "cover": "/covers/underrun.png",
+    "source_file": "collections/sources/underrun.play.html",
+    "original_filename": "underrun.play.html"
   },
   {
     "id": "canvas-tetris",
@@ -262,15 +324,22 @@
       {
         "file": "canvas-tetris.original.html",
         "sha256": "20b9f6060a19679e8119315bcd4bb5bb0cbb5164583b7ed246abff9e633f7dee",
-        "source_note": "Offline standalone HTML build, licensed under MIT."
+        "source_note": "Offline standalone HTML build, licensed under MIT.",
+        "license": "MIT",
+        "original_filename": "canvas-tetris.original.html"
       },
       {
         "file": "canvas-tetris.play.html",
         "sha256": "12bfb722666f0ea1dd1529e82f989d3e75ed0b1e74ded7c5f20fc9d434d6e581",
         "variant": "adapted",
-        "source_note": "Modernized single-file edition with glowing neon UI, Web Audio synth and mobile touch controls."
+        "source_note": "Modernized single-file edition with glowing neon UI, Web Audio synth and mobile touch controls.",
+        "license": "MIT",
+        "original_filename": "canvas-tetris.play.html"
       }
-    ]
+    ],
+    "cover": "/covers/canvas-tetris.png",
+    "source_file": "collections/sources/canvas-tetris.play.html",
+    "original_filename": "canvas-tetris.play.html"
   },
   {
     "id": "sand-spiel-lite",
@@ -288,15 +357,22 @@
       {
         "file": "sand-spiel.original.html",
         "sha256": "6db7b14dbde0e311780d7913d765e85e07aaca5685f7d906e31a4a57badcd4cf",
-        "source_note": "Single-file lightweight physics canvas simulation under MIT License."
+        "source_note": "Single-file lightweight physics canvas simulation under MIT License.",
+        "license": "MIT",
+        "original_filename": "sand-spiel.original.html"
       },
       {
         "file": "sand-spiel.play.html",
         "sha256": "b257c87864b9de2fb319636ea089e30db04dfe55f15e780d1795028329596d39",
         "variant": "adapted",
-        "source_note": "Optimized single-file falling sand engine with multiple element brushes."
+        "source_note": "Optimized single-file falling sand engine with multiple element brushes.",
+        "license": "MIT",
+        "original_filename": "sand-spiel.play.html"
       }
-    ]
+    ],
+    "cover": "/covers/sand-spiel-lite.png",
+    "source_file": "collections/sources/sand-spiel.play.html",
+    "original_filename": "sand-spiel.play.html"
   },
   {
     "id": "markflow-mindmap",
@@ -314,9 +390,14 @@
       {
         "file": "markflow-mindmap.original.html",
         "sha256": "c1fb1b55a0c6519c7cf427607527ab79d21ad07dd4cf070950acfdc987353ce1",
-        "source_note": "Zero-dependency single-file HTML5 utility built for OneHTML Tools collection."
+        "source_note": "Zero-dependency single-file HTML5 utility built for OneHTML Tools collection.",
+        "license": "MIT",
+        "original_filename": "markflow-mindmap.original.html"
       }
-    ]
+    ],
+    "cover": "/covers/markflow-mindmap.png",
+    "source_file": "collections/sources/markflow-mindmap.original.html",
+    "original_filename": "markflow-mindmap.original.html"
   },
   {
     "id": "json-regex-lab",
@@ -334,9 +415,14 @@
       {
         "file": "json-regex-lab.original.html",
         "sha256": "693f74d4ed55c096ff6b2c5099fbb76676ae3fe4abb73886dd0c70b62176f498",
-        "source_note": "Zero-dependency single-file HTML5 utility built for OneHTML Tools collection."
+        "source_note": "Zero-dependency single-file HTML5 utility built for OneHTML Tools collection.",
+        "license": "MIT",
+        "original_filename": "json-regex-lab.original.html"
       }
-    ]
+    ],
+    "cover": "/covers/json-regex-lab.png",
+    "source_file": "collections/sources/json-regex-lab.original.html",
+    "original_filename": "json-regex-lab.original.html"
   },
   {
     "id": "css-gradient-studio",
@@ -354,9 +440,14 @@
       {
         "file": "css-gradient-studio.original.html",
         "sha256": "1ee363847c092013c7ed27c036052f7e3d190df696d342d1f25e5ad163a874b4",
-        "source_note": "Zero-dependency single-file HTML5 utility built for OneHTML Tools collection."
+        "source_note": "Zero-dependency single-file HTML5 utility built for OneHTML Tools collection.",
+        "license": "MIT",
+        "original_filename": "css-gradient-studio.original.html"
       }
-    ]
+    ],
+    "cover": "/covers/css-gradient-studio.png",
+    "source_file": "collections/sources/css-gradient-studio.original.html",
+    "original_filename": "css-gradient-studio.original.html"
   },
   {
     "id": "cellular-automata-sandbox",
@@ -376,9 +467,12 @@
         "file": "cellular-automata-sandbox.original.html",
         "sha256": "62008bb8d027031ac9e432674bbe7a074f34244cd06300109ec2774a9e51c741",
         "license": "MIT",
-        "source_note": "Zero-dependency single-file HTML5 cellular automata simulation sandbox."
+        "source_note": "Zero-dependency single-file HTML5 cellular automata simulation sandbox.",
+        "original_filename": "cellular-automata-sandbox.original.html"
       }
-    ]
+    ],
+    "source_file": "collections/sources/cellular-automata-sandbox.original.html",
+    "original_filename": "cellular-automata-sandbox.original.html"
   },
   {
     "id": "web-audio-synth-studio",
@@ -398,9 +492,12 @@
         "file": "web-audio-synth-studio.original.html",
         "sha256": "14fdace6ba3fa9018dd91f3a6a4a11d1a42abb98fe83d08d11cc321613de44f7",
         "license": "MIT",
-        "source_note": "Zero-dependency single-file Web Audio API synthesizer and game SFX generator built for OneHTML Tools collection."
+        "source_note": "Zero-dependency single-file Web Audio API synthesizer and game SFX generator built for OneHTML Tools collection.",
+        "original_filename": "web-audio-synth-studio.original.html"
       }
-    ]
+    ],
+    "source_file": "collections/sources/web-audio-synth-studio.original.html",
+    "original_filename": "web-audio-synth-studio.original.html"
   },
   {
     "id": "svg-path-bezier-editor",
@@ -420,9 +517,12 @@
         "file": "svg-path-bezier-editor.original.html",
         "sha256": "915c1aa3e23792ca5ad3e82504e910fe5d5365775b20b5fde8bce29356bc58a7",
         "license": "MIT",
-        "source_note": "Zero-dependency single-file SVG path and CSS cubic-bezier visual workbench built for OneHTML Tools collection."
+        "source_note": "Zero-dependency single-file SVG path and CSS cubic-bezier visual workbench built for OneHTML Tools collection.",
+        "original_filename": "svg-path-bezier-editor.original.html"
       }
-    ]
+    ],
+    "source_file": "collections/sources/svg-path-bezier-editor.original.html",
+    "original_filename": "svg-path-bezier-editor.original.html"
   },
   {
     "id": "7ff64f93-a1a6-4f4c-9618-23763484e1f2",
@@ -443,9 +543,12 @@
         "file": "gravity.original.html",
         "sha256": "b787f1a3ef0887a869e472e0d8dd79f4d9eedc6ed542772723c5f8b4cdc773e5",
         "license": "Creator Archived",
-        "source_note": "Creator-submitted standalone HTML5 Canvas particle constellation experiment by 孙猛, preserved byte for byte."
+        "source_note": "Creator-submitted standalone HTML5 Canvas particle constellation experiment by 孙猛, preserved byte for byte.",
+        "original_filename": "gravity.original.html"
       }
-    ]
+    ],
+    "source_file": "collections/sources/gravity.original.html",
+    "original_filename": "gravity.original.html"
   },
   {
     "id": "neon-pinball-physics",
@@ -465,9 +568,12 @@
         "file": "neon-pinball-physics.original.html",
         "sha256": "53f39ee316d7accccd924acb0304fc8fff92518d72605be56a35176df28c7b7e",
         "license": "MIT",
-        "source_note": "Zero-dependency single-file HTML5 2D rigid-body pinball game built for OneHTML Games collection."
+        "source_note": "Zero-dependency single-file HTML5 2D rigid-body pinball game built for OneHTML Games collection.",
+        "original_filename": "neon-pinball-physics.original.html"
       }
-    ]
+    ],
+    "source_file": "collections/sources/neon-pinball-physics.original.html",
+    "original_filename": "neon-pinball-physics.original.html"
   },
   {
     "id": "dungeon-rogue-13k",
@@ -487,9 +593,12 @@
         "file": "dungeon-rogue-13k.original.html",
         "sha256": "ce2625a2e353c75c34d7fb9e51efb08fcb6e35b0b0e0e92311750d5f250748c4",
         "license": "MIT",
-        "source_note": "Zero-dependency single-file HTML5 procedural roguelike dungeon crawler built for OneHTML Games collection."
+        "source_note": "Zero-dependency single-file HTML5 procedural roguelike dungeon crawler built for OneHTML Games collection.",
+        "original_filename": "dungeon-rogue-13k.original.html"
       }
-    ]
+    ],
+    "source_file": "collections/sources/dungeon-rogue-13k.original.html",
+    "original_filename": "dungeon-rogue-13k.original.html"
   },
   {
     "id": "suika-merge-drop",
@@ -509,7 +618,85 @@
         "file": "suika-merge-drop.original.html",
         "sha256": "14c8586b5e9911eb22a262f1ee58bebe2e23dd1100ee96017fad17dff124c354",
         "license": "MIT",
-        "source_note": "Zero-dependency single-file HTML5 2D physics Suika-style merge puzzle built for OneHTML Games collection."
+        "source_note": "Zero-dependency single-file HTML5 2D physics Suika-style merge puzzle built for OneHTML Games collection.",
+        "original_filename": "suika-merge-drop.original.html"
+      }
+    ],
+    "source_file": "collections/sources/suika-merge-drop.original.html",
+    "original_filename": "suika-merge-drop.original.html"
+  },
+  {
+    "id": "mermaid-flow-studio",
+    "title": "FlowCanvas — Diagram & Flowchart Studio",
+    "title_zh": "FlowCanvas · 文本转架构图与流程图工作台",
+    "description": "A zero-dependency Mermaid-style text-to-diagram workbench in one HTML file. Write declarative flowchart or sequence DSL on the left to render interactive layered DAG architecture graphs and sequence lifelines in SVG, with draggable node pinning, themes, and 2x PNG/SVG export.",
+    "description_zh": "纯单文件零外部依赖的类 Mermaid 文本转架构图与时序图工作台。左侧编写声明式流程图（graph TD/LR）或时序图（sequenceDiagram）DSL，右侧实时计算有向无环图（DAG）分层布局并渲染交互式 SVG 矢量画布，支持鼠标拖拽节点微调、多套主题切换及一键导出矢量 SVG 与 2x 高清 PNG。",
+    "category": "tool",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Type Mermaid-Style DSL · Drag Nodes to Pin · Wheel Zoom · Export SVG/PNG",
+    "controls_zh": "左侧输入架构图/时序图 DSL · 拖拽画布节点微调位置 · 滚轮缩放 · 一键导出 SVG/PNG",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/mermaid-flow-studio.png",
+    "source_file": "collections/sources/mermaid-flow-studio.original.html",
+    "original_filename": "mermaid-flow-studio.original.html",
+    "versions": [
+      {
+        "file": "mermaid-flow-studio.original.html",
+        "original_filename": "mermaid-flow-studio.original.html",
+        "sha256": "5c57f0b87a7d6bd425e3c95693bde48df07b0cfc1efee39626b09362014699e0",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file Mermaid-style diagram and flowchart studio built for OneHTML Tools collection."
+      }
+    ]
+  },
+  {
+    "id": "csv-sql-pivot-bench",
+    "title": "DataSlice — Local CSV/JSON Pivot & Query Bench",
+    "title_zh": "DataSlice · CSV/JSON 本地数据透视与查询分析台",
+    "description": "An in-browser zero-upload data analytics and pivot workbench in a single HTML file. Paste or import CSV, TSV, or JSON datasets to run SQL-style WHERE filtering, GROUP BY aggregations (SUM, AVG, COUNT, P95), column sorting, live Canvas bar/trend charts, and Markdown/CSV/JSON export.",
+    "description_zh": "100% 本地浏览器运行的 CSV/TSV/JSON 数据透视与类 SQL 查询分析台。粘贴或导入本地数据表即可实时执行 WHERE 条件过滤、GROUP BY 多维分组聚合（SUM / AVG / COUNT / MAX / MIN / P95 统计）、点击表头排序、Canvas 柱状图与趋势图可视化，支持一键复制 Markdown 表格或导出 CSV/JSON，敏感业务数据零上传。",
+    "category": "tool",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Paste or Import CSV/JSON · Filter WHERE & Group By · Click Headers to Sort · Export Markdown/CSV",
+    "controls_zh": "粘贴或导入 CSV/JSON 数据 · 设置 WHERE 过滤与分组聚合 · 点击表头排序 · 导出 Markdown/CSV",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/csv-sql-pivot-bench.png",
+    "source_file": "collections/sources/csv-sql-pivot-bench.original.html",
+    "original_filename": "csv-sql-pivot-bench.original.html",
+    "versions": [
+      {
+        "file": "csv-sql-pivot-bench.original.html",
+        "original_filename": "csv-sql-pivot-bench.original.html",
+        "sha256": "1f15faa90d7215c42868bdc2997ff5bdd6e560318fb6232262bca57c1203dc05",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file CSV/JSON pivot and SQL-style query bench built for OneHTML Tools collection."
+      }
+    ]
+  },
+  {
+    "id": "jwt-diff-cron-swissknife",
+    "title": "DevKnife — JWT / Myers Diff / Cron / Crypto Workbench",
+    "title_zh": "DevKnife · JWT / 代码 Diff / Cron 全栈瑞士军刀",
+    "description": "A 4-in-1 offline developer utility suite in one HTML file: inspect and re-sign JWT tokens with Web Crypto HMAC-SHA256 verification, compare code or configs with a unified Myers LCS line diff, parse 5-field Cron schedules with next-8 execution previews, and generate SHA-256/512 digests, UUIDv4, and Epoch timestamps.",
+    "description_zh": "集结四大后端与全栈高频刚需的离线单文件瑞士军刀：支持基于原生 Web Crypto API 的 JWT 令牌解码、过期检测与 HS256 签名校验重签；支持 Myers LCS 算法代码与配置逐行对比（Unified Diff）；支持 5 段式 Cron 表达式解析与未来 8 次触发时间推演；内置 SHA-256/512 哈希摘要、Base64URL、UUID v4 与 Unix 时间戳双向转换。",
+    "category": "tool",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Switch JWT / Diff / Cron / Crypto Tabs · Verify HS256 & Diff Lines · Copy Results",
+    "controls_zh": "切换 JWT / 代码 Diff / Cron / 哈希编解码标签页 · 实时校验签名与对比差异 · 一键复制结果",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/jwt-diff-cron-swissknife.png",
+    "source_file": "collections/sources/jwt-diff-cron-swissknife.original.html",
+    "original_filename": "jwt-diff-cron-swissknife.original.html",
+    "versions": [
+      {
+        "file": "jwt-diff-cron-swissknife.original.html",
+        "original_filename": "jwt-diff-cron-swissknife.original.html",
+        "sha256": "821e86f208fb9af8fe366daed6644544ce339d7f9a8f12d53cac202698efac4c",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file JWT verifier, Myers diff, Cron parser and Web Crypto workbench built for OneHTML Tools collection."
       }
     ]
   }

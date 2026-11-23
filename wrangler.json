@@ -16,6 +16,8 @@
       "/play/*",
       "/work/*",
       "/embed/*",
+      "/topics/*",
+      "/leaderboard",
       "/sitemap.xml",
       "/feed.xml",
       "/games",

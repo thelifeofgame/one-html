@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FlowCanvas — Mermaid-Style Diagram &amp; Flowchart Studio</title>
+<!-- MIT License | Copyright (c) 2026 OneHTML Lab | Zero-Dependency Single-File HTML5 Utility -->
+<style>
+  :root {
+    --bg: #0b1017;
+    --panel: #131b26;
+    --panel-alt: #1a2433;
+    --border: #263447;
+    --ink: #ecf2f8;
+    --muted: #8b9eb7;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --err: #fb7185;
+    --canvas-bg: #0d131c;
+    --grid-dot: rgba(148, 163, 184, 0.14);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  [data-theme="paper"] {
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --panel-alt: #f8fafc;
+    --border: #cbd5e1;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --accent: #0284c7;
+    --accent-2: #4f46e5;
+    --canvas-bg: #f8fafc;
+    --grid-dot: rgba(71, 85, 105, 0.16);
+  }
+  [data-theme="emerald"] {
+    --bg: #071512;
+    --panel: #0d211d;
+    --panel-alt: #132d27;
+    --border: #1f473e;
+    --ink: #ecfdf5;
+    --muted: #6ee7b7;
+    --accent: #10b981;
+    --accent-2: #34d399;
+    --canvas-bg: #06120f;
+    --grid-dot: rgba(52, 211, 153, 0.14);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+  }
+  .topbar {
+    height: 52px;
+    padding: 0 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .logo {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .btn, .select {
+    background: var(--panel-alt);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn:hover, .select:hover {
+    border-color: var(--accent);
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    border: none;
+  }
+  .btn.primary:hover {
+    opacity: 0.92;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+  @media (max-width: 820px) {
+    .workspace {
+      grid-template-columns: 1fr;
+      grid-template-rows: 42% 58%;
+    }
+  }
+  .editor-pane {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .pane-header {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    gap: 8px;
+  }
+  .presets {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-alt);
+  }
+  .chip {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .chip.active, .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .code-editor {
+    flex: 1;
+    width: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    padding: 12px;
+    tab-size: 2;
+  }
+  .syntax-tip {
+    padding: 8px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--panel-alt);
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    line-height: 1.45;
+  }
+  .canvas-pane {
+    position: relative;
+    background-color: var(--canvas-bg);
+    background-image: radial-gradient(var(--grid-dot) 1.2px, transparent 1.2px);
+    background-size: 20px 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+  .svg-stage {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  .svg-stage:active {
+    cursor: grabbing;
+  }
+  .hud-bar {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    gap: 10px;
+  }
+  .hud-card {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    display: inline-block;
+  }
+  .status-dot.err {
+    background: var(--err);
+  }
+  .node-group {
+    cursor: pointer;
+    transition: filter 0.15s ease;
+  }
+  .node-group:hover {
+    filter: brightness(1.12);
+  }
+  .toast {
+    position: fixed;
+    top: 64px;
+    right: 18px;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    color: var(--ink);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: all 0.2s ease;
+    pointer-events: none;
+    z-index: 50;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">FLOW::DSL</span>
+      <span id="appTitle">FlowCanvas · Architecture &amp; Sequence Studio</span>
+    </div>
+    <div class="toolbar">
+      <select class="select" id="themeSelect" aria-label="Theme">
+        <option value="cyber">Theme: Cyber Dark</option>
+        <option value="paper">Theme: Paper Blueprint</option>
+        <option value="emerald">Theme: Emerald Matrix</option>
+      </select>
+      <button class="btn" id="btnDir" title="Toggle TD/LR Orientation">⇄ TD / LR</button>
+      <button class="btn" id="btnFit" title="Center &amp; Fit View">⌖ <span data-i18n="fit">Fit</span></button>
+      <button class="btn" id="btnCopySvg">📋 <span data-i18n="copySvg">Copy SVG</span></button>
+      <button class="btn" id="btnExportSvg">⬇ SVG</button>
+      <button class="btn primary" id="btnExportPng">⬇ PNG (2x)</button>
+      <button class="btn" id="btnLang">中 / EN</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="editor-pane">
+      <div class="pane-header">
+        <span data-i18n="dslHeader">MERMAID-STYLE DSL EDITOR</span>
+        <span id="statsLabel">0 nodes · 0 edges</span>
+      </div>
+      <div class="presets">
+        <button class="chip active" data-preset="arch" data-i18n="pArch">⚡ Cloud Edge Arch</button>
+        <button class="chip" data-preset="seq" data-i18n="pSeq">⇄ OAuth2 Sequence</button>
+        <button class="chip" data-preset="state" data-i18n="pState">◈ CI/CD Pipeline</button>
+        <button class="chip" data-preset="ai" data-i18n="pAi">✦ RAG Agent Flow</button>
+      </div>
+      <textarea class="code-editor" id="dslInput" spellcheck="false" aria-label="Diagram DSL Input"></textarea>
+      <div class="syntax-tip" id="syntaxTip">
+        graph TD | LR &nbsp;·&nbsp; A[Rect] --&gt;|label| B{Diamond} &nbsp;·&nbsp; C(Round) -.-> D[(Database)]<br/>
+        sequenceDiagram &nbsp;·&nbsp; Client-&gt;&gt;Gateway: HTTPS Request &nbsp;·&nbsp; Drag nodes on canvas to pin!
+      </div>
+    </aside>
+
+    <main class="canvas-pane" id="canvasPane">
+      <svg class="svg-stage" id="svgStage" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow-solid" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrow-dashed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#a78bfa" />
+          </marker>
+          <filter id="node-shadow" x="-15%" y="-15%" width="130%" height="135%">
+            <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000000" flood-opacity="0.32" />
+          </filter>
+        </defs>
+        <g id="viewportGroup"></g>
+      </svg>
+
+      <div class="hud-bar">
+        <div class="hud-card">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Live DAG Layout Ready · Drag nodes to customize position</span>
+        </div>
+        <div class="hud-card">
+          <button class="btn" id="btnZoomOut" style="padding:2px 8px;">−</button>
+          <span id="zoomLabel" style="font-family:var(--mono);min-width:44px;text-align:center;">100%</span>
+          <button class="btn" id="btnZoomIn" style="padding:2px 8px;">+</button>
+          <button class="btn" id="btnResetLayout" style="padding:2px 8px;" data-i18n="resetPin">Reset Pins</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+(() => {
+  const I18N = {
+    en: {
+      title: "FlowCanvas · Architecture & Sequence Studio",
+      dslHeader: "MERMAID-STYLE DSL EDITOR",
+      fit: "Fit",
+      copySvg: "Copy SVG",
+      resetPin: "Reset Pins",
+      pArch: "⚡ Cloud Edge Arch",
+      pSeq: "⇄ OAuth2 Sequence",
+      pState: "◈ CI/CD Pipeline",
+      pAi: "✦ RAG Agent Flow",
+      ready: "Live DAG Layout · Drag any node to fine-tune",
+      seqReady: "Sequence Lifeline Mode · Auto-aligned message arrows",
+      copied: "SVG markup copied to clipboard!",
+      savedSvg: "Downloaded vector .svg file!",
+      savedPng: "Exported high-DPI PNG image!"
+    },
+    zh: {
+      title: "FlowCanvas · 文本转架构图与流程图工作台",
+      dslHeader: "类 MERMAID 声明式文本编辑器",
+      fit: "居中适配",
+      copySvg: "复制 SVG",
+      resetPin: "重置拖拽",
+      pArch: "⚡ 云原生边缘架构",
+      pSeq: "⇄ OAuth2 时序图",
+      pState: "◈ CI/CD 部署流水线",
+      pAi: "✦ AI 智能体检索流",
+      ready: "实时有向图布局已就绪 · 支持鼠标直接拖拽节点微调",
+      seqReady: "时序生命线模式 · 自动对齐参与者与消息箭头",
+      copied: "SVG 矢量代码已复制到剪贴板！",
+      savedSvg: "已导出 .svg 矢量图文件！",
+      savedPng: "已导出高清 2x PNG 架构图！"
+    }
+  };
+
+  const PRESETS = {
+    arch: `graph TD
+  Client(User Browser / Mobile) -->|HTTPS TLS 1.3| Edge[Cloudflare Edge Worker]
+  Edge -->|Route /api| Auth{JWT Auth Guard}
+  Edge -.->|Static Assets| CDN[(R2 Asset Bucket)]
+  Auth -->|Valid Token| Router[API Gateway]
+  Auth -.->|401 Reject| Deny(Rate Limit & Block)
+  Router -->|Read/Write| D1[(Cloudflare D1 SQLite)]
+  Router -->|Cache Hit| KV[(Edge KV Store)]
+  Router -->|Async Job| Queue[Event Queue Worker]`,
+
+    seq: `sequenceDiagram
+  User->>ClientApp: Click Sign In with GitHub
+  ClientApp->>AuthServer: GET /oauth/authorize (PKCE)
+  AuthServer-->>User: Prompt OAuth Consent Screen
+  User->>AuthServer: Approve Scope Access
+  AuthServer-->>ClientApp: Redirect with Authorization Code
+  ClientApp->>AuthServer: POST /oauth/token + Code Verifier
+  AuthServer->>Database: Issue Refresh & JWT Session
+  Database-->>AuthServer: Session Stored (200 OK)
+  AuthServer-->>ClientApp: Return Signed JWT & HttpOnly Cookie`,
+
+    state: `graph LR
+  Commit(Git Push Main) -->|Webhook| Lint[ESLint & Typecheck]
+  Lint -->|Pass| Test{Unit & CSP Sandbox Tests}
+  Test -->|100% Green| Build[Bundle Zero-Dep HTML]
+  Test -.->|Failed| Alert(Notify Slack & Rollback)
+  Build -->|SHA-256 Verify| Stage[(Staging Sandbox)]
+  Stage -->|Smoke Check| Prod[Production Edge Deploy]`,
+
+    ai: `graph TD
+  Prompt(User Query) -->|Embed| Vector[Vector Embedding Engine]
+  Vector -->|Top-K Cosine| KB[(Local Knowledge Index)]
+  Vector -->|Keyword BM25| Lexical[(FTS5 Full-Text Index)]
+  KB -->|Context Chunks| Rerank{Cross-Encoder Reranker}
+  Lexical -->|Exact Hits| Rerank
+  Rerank -->|Filtered Context| LLM[Local / Cloud LLM Synthesizer]
+  LLM -->|Stream Tokens| Guard{Citation & Safety Check}
+  Guard -->|Verified| Output(Structured Markdown Answer)`
+  };
+
+  let lang = (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+  let currentTheme = "cyber";
+  let scale = 1;
+  let panX = 40;
+  let panY = 40;
+  let pinnedOffsets = new Map();
+  let lastGraph = null;
+
+  const dslInput = document.getElementById("dslInput");
+  const svgStage = document.getElementById("svgStage");
+  const viewportGroup = document.getElementById("viewportGroup");
+  const statsLabel = document.getElementById("statsLabel");
+  const statusText = document.getElementById("statusText");
+  const statusDot = document.getElementById("statusDot");
+  const zoomLabel = document.getElementById("zoomLabel");
+  const toastEl = document.getElementById("toast");
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+  }
+
+  function applyLang() {
+    const dict = I18N[lang];
+    document.getElementById("appTitle").textContent = dict.title;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      if (dict[k]) el.textContent = dict[k];
+    });
+    if (lastGraph) {
+      statusText.textContent = lastGraph.mode === "sequence" ? dict.seqReady : dict.ready;
+    }
+  }
+
+  function parseNodeToken(raw) {
+    const token = raw.trim();
+    if (!token) return null;
+    // Match ID[(Label)], ID{Label}, ID(Label), ID[Label]
+    let m = token.match(/^([A-Za-z0-9_-]+)\s*\[\((.+)\)\]$/);
+    if (m) return { id: m[1], label: m[2].trim(), shape: "cylinder" };
+    m = token.match(/^([A-Za-z0-9_-]+)\s*\{(.+)\}$/);
+    if (m) return { id: m[1], label: m[2].trim(), shape: "diamond" };
+    m = token.match(/^([A-Za-z0-9_-]+)\s*\((.+)\)$/);
+    if (m) return { id: m[1], label: m[2].trim(), shape: "round" };
+    m = token.match(/^([A-Za-z0-9_-]+)\s*\[(.+)\]$/);
+    if (m) return { id: m[1], label: m[2].trim(), shape: "rect" };
+    m = token.match(/^([A-Za-z0-9_-]+)$/);
+    if (m) return { id: m[1], label: m[1], shape: "rect" };
+    return { id: token.replace(/[^A-Za-z0-9_-]/g, "_"), label: token, shape: "rect" };
+  }
+
+  function parseDSL(text) {
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("%%") && !l.startsWith("#"));
+    if (!lines.length) return { mode: "graph", dir: "TD", nodes: [], edges: [] };
+
+    const first = lines[0];
+    if (/^sequenceDiagram/i.test(first)) {
+      const actors = [];
+      const actorSet = new Set();
+      const messages = [];
+      const ensureActor = (name) => {
+        const clean = name.trim();
+        if (!actorSet.has(clean)) {
+          actorSet.add(clean);
+          actors.push(clean);
+        }
+      };
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i];
+        const pMatch = line.match(/^participant\s+(.+)$/i);
+        if (pMatch) {
+          ensureActor(pMatch[1]);
+          continue;
+        }
+        const m = line.match(/^([A-Za-z0-9_\u4e00-\u9fa5 -]+?)\s*(-->>|->>|-->|->)\s*([A-Za-z0-9_\u4e00-\u9fa5 -]+?)\s*:\s*(.+)$/);
+        if (m) {
+          const from = m[1].trim();
+          const arrow = m[2];
+          const to = m[3].trim();
+          const textLabel = m[4].trim();
+          ensureActor(from);
+          ensureActor(to);
+          messages.push({ from, to, dashed: arrow.startsWith("--"), label: textLabel });
+        }
+      }
+      return { mode: "sequence", actors, messages };
+    }
+
+    let dir = "TD";
+    let startIdx = 0;
+    const headerMatch = first.match(/^(?:graph|flowchart)\s+(TD|TB|LR)\b/i);
+    if (headerMatch) {
+      dir = headerMatch[1].toUpperCase() === "LR" ? "LR" : "TD";
+      startIdx = 1;
+    }
+
+    const nodeMap = new Map();
+    const edges = [];
+    const upsertNode = (parsed) => {
+      if (!parsed) return null;
+      const existing = nodeMap.get(parsed.id);
+      if (!existing) {
+        nodeMap.set(parsed.id, { ...parsed });
+      } else {
+        if (parsed.label !== parsed.id) existing.label = parsed.label;
+        if (parsed.shape !== "rect") existing.shape = parsed.shape;
+      }
+      return parsed.id;
+    };
+
+    for (let i = startIdx; i < lines.length; i++) {
+      const line = lines[i];
+      // Match A -->|label| B or A -.->|label| B or A --> B
+      const edgeMatch = line.match(/^(.+?)\s*(-\.->|-->|==>|---)\s*(?:\|([^|]*)\|\s*)?(.+)$/);
+      if (edgeMatch) {
+        const left = parseNodeToken(edgeMatch[1]);
+        const arrow = edgeMatch[2];
+        const edgeLabel = (edgeMatch[3] || "").trim();
+        const right = parseNodeToken(edgeMatch[4]);
+        const fromId = upsertNode(left);
+        const toId = upsertNode(right);
+        if (fromId && toId) {
+          edges.push({
+            from: fromId,
+            to: toId,
+            label: edgeLabel,
+            dashed: arrow === "-.->"
+          });
+        }
+      } else {
+        upsertNode(parseNodeToken(line));
+      }
+    }
+
+    return {
+      mode: "graph",
+      dir,
+      nodes: Array.from(nodeMap.values()),
+      edges
+    };
+  }
+
+  function layoutDAG(graph) {
+    const nodes = graph.nodes;
+    const edges = graph.edges;
+    const inDegree = new Map();
+    const adj = new Map();
+    nodes.forEach(n => {
+      inDegree.set(n.id, 0);
+      adj.set(n.id, []);
+    });
+    edges.forEach(e => {
+      if (adj.has(e.from) && inDegree.has(e.to) && e.from !== e.to) {
+        adj.get(e.from).push(e.to);
+        inDegree.set(e.to, inDegree.get(e.to) + 1);
+      }
+    });
+
+    const rank = new Map();
+    const queue = [];
+    nodes.forEach(n => {
+      if (inDegree.get(n.id) === 0) {
+        rank.set(n.id, 0);
+        queue.push(n.id);
+      }
+    });
+    if (queue.length === 0 && nodes.length > 0) {
+      rank.set(nodes[0].id, 0);
+      queue.push(nodes[0].id);
+    }
+
+    const visitedCount = new Map();
+    while (queue.length > 0) {
+      const u = queue.shift();
+      const r = rank.get(u) || 0;
+      for (const v of (adj.get(u) || [])) {
+        const visits = (visitedCount.get(v) || 0) + 1;
+        visitedCount.set(v, visits);
+        if (!rank.has(v) || rank.get(v) < r + 1) {
+          rank.set(v, Math.min(r + 1, nodes.length));
+        }
+        if (visits <= nodes.length) {
+          queue.push(v);
+        }
+      }
+    }
+    nodes.forEach(n => {
+      if (!rank.has(n.id)) rank.set(n.id, 0);
+    });
+
+    const layers = new Map();
+    nodes.forEach(n => {
+      const r = rank.get(n.id);
+      if (!layers.has(r)) layers.set(r, []);
+      layers.get(r).push(n);
+    });
+
+    const isLR = graph.dir === "LR";
+    const layerGap = isLR ? 235 : 125;
+    const siblingGap = isLR ? 115 : 215;
+
+    const sortedRanks = Array.from(layers.keys()).sort((a, b) => a - b);
+    sortedRanks.forEach((r, layerIdx) => {
+      const group = layers.get(r);
+      const totalSpan = (group.length - 1) * siblingGap;
+      group.forEach((node, idx) => {
+        const textLen = Array.from(node.label).reduce((acc, ch) => acc + (ch.charCodeAt(0) > 255 ? 1.7 : 1), 0);
+        node.w = Math.max(136, Math.min(240, Math.round(textLen * 8.2 + 38)));
+        node.h = node.shape === "diamond" ? 64 : 50;
+        const offset = idx * siblingGap - totalSpan / 2;
+        const baseX = isLR ? 130 + layerIdx * layerGap : 380 + offset;
+        const baseY = isLR ? 250 + offset : 70 + layerIdx * layerGap;
+        const pin = pinnedOffsets.get(node.id) || { dx: 0, dy: 0 };
+        node.x = baseX + pin.dx;
+        node.y = baseY + pin.dy;
+      });
+    });
+  }
+
+  function escapeXml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getPalette() {
+    if (currentTheme === "paper") {
+      return {
+        nodeFill: "#ffffff",
+        nodeStroke: "#0284c7",
+        diamondFill: "#eef2ff",
+        diamondStroke: "#4f46e5",
+        cylFill: "#ecfdf5",
+        cylStroke: "#059669",
+        text: "#0f172a",
+        subText: "#334155",
+        edgeSolid: "#0284c7",
+        edgeDashed: "#6366f1",
+        labelBg: "#f1f5f9",
+        labelBorder: "#94a3b8"
+      };
+    }
+    if (currentTheme === "emerald") {
+      return {
+        nodeFill: "#0f2922",
+        nodeStroke: "#10b981",
+        diamondFill: "#13332a",
+        diamondStroke: "#34d399",
+        cylFill: "#0d262c",
+        cylStroke: "#2dd4bf",
+        text: "#ecfdf5",
+        subText: "#a7f3d0",
+        edgeSolid: "#10b981",
+        edgeDashed: "#38bdf8",
+        labelBg: "#071714",
+        labelBorder: "#1f473e"
+      };
+    }
+    return {
+      nodeFill: "#162231",
+      nodeStroke: "#38bdf8",
+      diamondFill: "#1e1b38",
+      diamondStroke: "#818cf8",
+      cylFill: "#112a2a",
+      cylStroke: "#34d399",
+      text: "#f1f5f9",
+      subText: "#cbd5e1",
+      edgeSolid: "#38bdf8",
+      edgeDashed: "#a78bfa",
+      labelBg: "#0f1724",
+      labelBorder: "#2b3b4e"
+    };
+  }
+
+  function renderSequence(graph) {
+    const pal = getPalette();
+    const actors = graph.actors;
+    const messages = graph.messages;
+    const colGap = 195;
+    const startX = 120;
+    const topY = 60;
+    const rowGap = 56;
+    const bottomY = topY + 60 + messages.length * rowGap;
+
+    const actorX = new Map();
+    actors.forEach((a, idx) => actorX.set(a, startX + idx * colGap));
+
+    let svg = "";
+    // Lifelines
+    actors.forEach(actor => {
+      const cx = actorX.get(actor);
+      svg += `<line x1="${cx}" y1="${topY + 24}" x2="${cx}" y2="${bottomY}" stroke="${pal.labelBorder}" stroke-width="1.5" stroke-dasharray="5,5" />`;
+      for (const yPos of [topY, bottomY]) {
+        svg += `<g filter="url(#node-shadow)">
+          <rect x="${cx - 72}" y="${yPos - 22}" width="144" height="42" rx="8" fill="${pal.nodeFill}" stroke="${pal.nodeStroke}" stroke-width="1.8" />
+          <text x="${cx}" y="${yPos + 4}" text-anchor="middle" fill="${pal.text}" font-size="12.5" font-weight="700" font-family="-apple-system,Segoe UI,sans-serif">${escapeXml(actor)}</text>
+        </g>`;
+      }
+    });
+
+    // Messages
+    messages.forEach((m, i) => {
+      const y = topY + 62 + i * rowGap;
+      const x1 = actorX.get(m.from);
+      const x2 = actorX.get(m.to);
+      const dir = x2 >= x1 ? 1 : -1;
+      const start = x1 + dir * 8;
+      const end = x2 - dir * 10;
+      const stroke = m.dashed ? pal.edgeDashed : pal.edgeSolid;
+      const dash = m.dashed ? `stroke-dasharray="6,4"` : "";
+      const marker = m.dashed ? "url(#arrow-dashed)" : "url(#arrow-solid)";
+      svg += `<line x1="${start}" y1="${y}" x2="${end}" y2="${y}" stroke="${stroke}" stroke-width="2" ${dash} marker-end="${marker}" />`;
+      const midX = (x1 + x2) / 2;
+      const labelW = Math.max(84, m.label.length * 6.8 + 18);
+      svg += `<rect x="${midX - labelW / 2}" y="${y - 24}" width="${labelW}" height="18" rx="4" fill="${pal.labelBg}" stroke="${pal.labelBorder}" stroke-width="1" />`;
+      svg += `<text x="${midX}" y="${y - 11}" text-anchor="middle" fill="${pal.subText}" font-size="11" font-family="ui-monospace,monospace">${escapeXml(m.label)}</text>`;
+    });
+
+    viewportGroup.innerHTML = svg;
+    statsLabel.textContent = `${actors.length} actors · ${messages.length} msgs`;
+  }
+
+  function renderGraph() {
+    const graph = parseDSL(dslInput.value);
+    lastGraph = graph;
+
+    const pal = getPalette();
+    document.querySelector("#arrow-solid path").setAttribute("fill", pal.edgeSolid);
+    document.querySelector("#arrow-dashed path").setAttribute("fill", pal.edgeDashed);
+
+    if (graph.mode === "sequence") {
+      renderSequence(graph);
+      statusDot.classList.remove("err");
+      statusText.textContent = I18N[lang].seqReady;
+      updateTransform();
+      return;
+    }
+
+    layoutDAG(graph);
+    const nodeById = new Map(graph.nodes.map(n => [n.id, n]));
+    const isLR = graph.dir === "LR";
+
+    let edgesSvg = "";
+    graph.edges.forEach(e => {
+      const u = nodeById.get(e.from);
+      const v = nodeById.get(e.to);
+      if (!u || !v) return;
+
+      let x1 = u.x, y1 = u.y, x2 = v.x, y2 = v.y;
+      let pathD = "";
+      if (isLR) {
+        const dir = x2 >= x1 ? 1 : -1;
+        x1 = u.x + dir * (u.w / 2);
+        x2 = v.x - dir * (v.w / 2 + 4);
+        const cx = (x1 + x2) / 2;
+        pathD = `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
+      } else {
+        const dir = y2 >= y1 ? 1 : -1;
+        y1 = u.y + dir * (u.h / 2);
+        y2 = v.y - dir * (v.h / 2 + 4);
+        const cy = (y1 + y2) / 2;
+        pathD = `M ${x1} ${y1} C ${x1} ${cy}, ${x2} ${cy}, ${x2} ${y2}`;
+      }
+
+      const stroke = e.dashed ? pal.edgeDashed : pal.edgeSolid;
+      const dash = e.dashed ? `stroke-dasharray="6,4"` : "";
+      const marker = e.dashed ? "url(#arrow-dashed)" : "url(#arrow-solid)";
+      edgesSvg += `<path d="${pathD}" fill="none" stroke="${stroke}" stroke-width="2" ${dash} marker-end="${marker}" />`;
+
+      if (e.label) {
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        const textLen = Array.from(e.label).reduce((acc, ch) => acc + (ch.charCodeAt(0) > 255 ? 1.6 : 1), 0);
+        const lw = Math.max(54, Math.round(textLen * 6.8 + 16));
+        edgesSvg += `<g>
+          <rect x="${mx - lw / 2}" y="${my - 11}" width="${lw}" height="21" rx="5" fill="${pal.labelBg}" stroke="${pal.labelBorder}" stroke-width="1" />
+          <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="${pal.subText}" font-size="11" font-family="ui-monospace,monospace">${escapeXml(e.label)}</text>
+        </g>`;
+      }
+    });
+
+    let nodesSvg = "";
+    graph.nodes.forEach(n => {
+      const hw = n.w / 2;
+      const hh = n.h / 2;
+      let shapeMarkup = "";
+      if (n.shape === "diamond") {
+        const pts = `${n.x},${n.y - hh - 6} ${n.x + hw + 10},${n.y} ${n.x},${n.y + hh + 6} ${n.x - hw - 10},${n.y}`;
+        shapeMarkup = `<polygon points="${pts}" fill="${pal.diamondFill}" stroke="${pal.diamondStroke}" stroke-width="2" />`;
+      } else if (n.shape === "cylinder") {
+        shapeMarkup = `<rect x="${n.x - hw}" y="${n.y - hh}" width="${n.w}" height="${n.h}" rx="12" fill="${pal.cylFill}" stroke="${pal.cylStroke}" stroke-width="2" />
+          <ellipse cx="${n.x}" cy="${n.y - hh + 6}" rx="${hw - 4}" ry="6" fill="${pal.cylFill}" stroke="${pal.cylStroke}" stroke-width="1.4" />`;
+      } else if (n.shape === "round") {
+        shapeMarkup = `<rect x="${n.x - hw}" y="${n.y - hh}" width="${n.w}" height="${n.h}" rx="24" fill="${pal.nodeFill}" stroke="${pal.nodeStroke}" stroke-width="2" />`;
+      } else {
+        shapeMarkup = `<rect x="${n.x - hw}" y="${n.y - hh}" width="${n.w}" height="${n.h}" rx="8" fill="${pal.nodeFill}" stroke="${pal.nodeStroke}" stroke-width="2" />`;
+      }
+
+      nodesSvg += `<g class="node-group" data-node-id="${escapeXml(n.id)}" filter="url(#node-shadow)">
+        ${shapeMarkup}
+        <text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="${pal.text}" font-size="12.5" font-weight="600" font-family="-apple-system,Segoe UI,PingFang SC,sans-serif">${escapeXml(n.label)}</text>
+      </g>`;
+    });
+
+    viewportGroup.innerHTML = edgesSvg + nodesSvg;
+    statsLabel.textContent = `${graph.nodes.length} nodes · ${graph.edges.length} edges`;
+    statusDot.classList.remove("err");
+    statusText.textContent = I18N[lang].ready;
+    updateTransform();
+  }
+
+  function updateTransform() {
+    viewportGroup.setAttribute("transform", `translate(${panX}, ${panY}) scale(${scale})`);
+    zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+  }
+
+  function fitToScreen() {
+    const bbox = viewportGroup.getBBox();
+    const rect = svgStage.getBoundingClientRect();
+    if (!bbox.width || !bbox.height || !rect.width) return;
+    const pad = 64;
+    const sx = (rect.width - pad * 2) / bbox.width;
+    const sy = (rect.height - pad * 2) / bbox.height;
+    scale = Math.max(0.35, Math.min(1.4, Math.min(sx, sy)));
+    panX = (rect.width - bbox.width * scale) / 2 - bbox.x * scale;
+    panY = (rect.height - bbox.height * scale) / 2 - bbox.y * scale;
+    updateTransform();
+  }
+
+  // Interactive pan & node drag
+  let dragMode = null; // "pan" | "node"
+  let dragNodeId = null;
+  let startMouse = { x: 0, y: 0 };
+  let startOffset = { x: 0, y: 0 };
+
+  svgStage.addEventListener("pointerdown", (e) => {
+    const nodeEl = e.target.closest(".node-group");
+    startMouse = { x: e.clientX, y: e.clientY };
+    if (nodeEl) {
+      dragMode = "node";
+      dragNodeId = nodeEl.getAttribute("data-node-id");
+      const cur = pinnedOffsets.get(dragNodeId) || { dx: 0, dy: 0 };
+      startOffset = { x: cur.dx, y: cur.dy };
+    } else {
+      dragMode = "pan";
+      startOffset = { x: panX, y: panY };
+    }
+    svgStage.setPointerCapture(e.pointerId);
+  });
+
+  svgStage.addEventListener("pointermove", (e) => {
+    if (!dragMode) return;
+    const dx = e.clientX - startMouse.x;
+    const dy = e.clientY - startMouse.y;
+    if (dragMode === "pan") {
+      panX = startOffset.x + dx;
+      panY = startOffset.y + dy;
+      updateTransform();
+    } else if (dragMode === "node" && dragNodeId) {
+      pinnedOffsets.set(dragNodeId, {
+        dx: startOffset.x + dx / scale,
+        dy: startOffset.y + dy / scale
+      });
+      renderGraph();
+    }
+  });
+
+  svgStage.addEventListener("pointerup", () => {
+    dragMode = null;
+    dragNodeId = null;
+  });
+
+  svgStage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.1 : 0.9;
+    scale = Math.max(0.25, Math.min(2.5, scale * factor));
+    updateTransform();
+  }, { passive: false });
+
+  function buildStandaloneSvg() {
+    const bbox = viewportGroup.getBBox();
+    const pad = 36;
+    const w = Math.max(400, Math.ceil(bbox.width + pad * 2));
+    const h = Math.max(300, Math.ceil(bbox.height + pad * 2));
+    const vx = Math.floor(bbox.x - pad);
+    const vy = Math.floor(bbox.y - pad);
+    const bg = currentTheme === "paper" ? "#f8fafc" : (currentTheme === "emerald" ? "#06120f" : "#0d131c");
+    const defs = svgStage.querySelector("defs").outerHTML;
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${w} ${h}" width="${w}" height="${h}">
+  ${defs}
+  <rect x="${vx}" y="${vy}" width="${w}" height="${h}" fill="${bg}" rx="12" />
+  <g>${viewportGroup.innerHTML}</g>
+</svg>`;
+  }
+
+  // Controls
+  dslInput.addEventListener("input", () => renderGraph());
+
+  document.querySelectorAll(".chip[data-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".chip[data-preset]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const key = btn.getAttribute("data-preset");
+      pinnedOffsets.clear();
+      dslInput.value = PRESETS[key] || PRESETS.arch;
+      renderGraph();
+      setTimeout(fitToScreen, 20);
+    });
+  });
+
+  document.getElementById("themeSelect").addEventListener("change", (e) => {
+    currentTheme = e.target.value;
+    if (currentTheme === "cyber") {
+      document.documentElement.removeAttribute("data-theme");
+    } else {
+      document.documentElement.setAttribute("data-theme", currentTheme);
+    }
+    renderGraph();
+  });
+
+  document.getElementById("btnDir").addEventListener("click", () => {
+    const val = dslInput.value;
+    if (/^(graph|flowchart)\s+TD\b/im.test(val)) {
+      dslInput.value = val.replace(/^(graph|flowchart)\s+TD\b/im, "$1 LR");
+    } else if (/^(graph|flowchart)\s+LR\b/im.test(val)) {
+      dslInput.value = val.replace(/^(graph|flowchart)\s+LR\b/im, "$1 TD");
+    } else {
+      dslInput.value = "graph LR\n" + val;
+    }
+    pinnedOffsets.clear();
+    renderGraph();
+    setTimeout(fitToScreen, 20);
+  });
+
+  document.getElementById("btnFit").addEventListener("click", fitToScreen);
+  document.getElementById("btnZoomIn").addEventListener("click", () => {
+    scale = Math.min(2.5, scale * 1.15);
+    updateTransform();
+  });
+  document.getElementById("btnZoomOut").addEventListener("click", () => {
+    scale = Math.max(0.25, scale / 1.15);
+    updateTransform();
+  });
+  document.getElementById("btnResetLayout").addEventListener("click", () => {
+    pinnedOffsets.clear();
+    renderGraph();
+    fitToScreen();
+  });
+
+  document.getElementById("btnCopySvg").addEventListener("click", async () => {
+    const svgText = buildStandaloneSvg();
+    try {
+      await navigator.clipboard.writeText(svgText);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = svgText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showToast(I18N[lang].copied);
+  });
+
+  document.getElementById("btnExportSvg").addEventListener("click", () => {
+    const svgText = buildStandaloneSvg();
+    const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "flowcanvas-diagram.svg";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(I18N[lang].savedSvg);
+  });
+
+  document.getElementById("btnExportPng").addEventListener("click", () => {
+    const svgText = buildStandaloneSvg();
+    const img = new Image();
+    const svgBlob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width * 2;
+      canvas.height = img.height * 2;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(2, 2);
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((pngBlob) => {
+        if (!pngBlob) return;
+        const pngUrl = URL.createObjectURL(pngBlob);
+        const a = document.createElement("a");
+        a.href = pngUrl;
+        a.download = "flowcanvas-diagram-2x.png";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+        showToast(I18N[lang].savedPng);
+      }, "image/png");
+    };
+    img.src = url;
+  });
+
+  document.getElementById("btnLang").addEventListener("click", () => {
+    lang = lang === "zh" ? "en" : "zh";
+    applyLang();
+  });
+
+  // Init
+  dslInput.value = PRESETS.arch;
+  applyLang();
+  renderGraph();
+  setTimeout(fitToScreen, 40);
+})();
+</script>
+</body>
+</html>

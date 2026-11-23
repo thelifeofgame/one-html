@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DevKnife — JWT / Myers Diff / Cron / Crypto Swiss-Knife</title>
+<!-- MIT License | Copyright (c) 2026 OneHTML Lab | Zero-Dependency Single-File HTML5 Utility -->
+<style>
+  :root {
+    --bg: #0c1017;
+    --panel: #141b25;
+    --panel-alt: #1b2432;
+    --border: #283649;
+    --ink: #eef2f7;
+    --muted: #8c9fb8;
+    --accent: #f59e0b;
+    --accent-2: #38bdf8;
+    --ok: #34d399;
+    --err: #fb7185;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+  }
+  .topbar {
+    height: 54px;
+    padding: 0 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .badge {
+    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .tabs {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+    gap: 4px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: all 0.15s ease;
+  }
+  .tab-btn.active {
+    background: var(--panel-alt);
+    color: var(--accent);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+  .btn, .input {
+    background: var(--panel-alt);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font);
+    outline: none;
+  }
+  .btn {
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+  .btn:hover, .input:focus {
+    border-color: var(--accent);
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #fff;
+    border: none;
+  }
+  .main-stage {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px;
+  }
+  .view-panel {
+    display: none;
+    height: 100%;
+    gap: 12px;
+  }
+  .view-panel.active {
+    display: grid;
+  }
+  .grid-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+  @media (max-width: 820px) {
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .card-head {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-alt);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-body {
+    padding: 12px;
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  textarea.code-area {
+    width: 100%;
+    flex: 1;
+    min-height: 110px;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+  }
+  textarea.code-area:focus {
+    border-color: var(--accent);
+  }
+  .pill {
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-family: var(--mono);
+    font-weight: 700;
+  }
+  .pill.ok {
+    background: rgba(52, 211, 153, 0.16);
+    color: var(--ok);
+  }
+  .pill.err {
+    background: rgba(251, 113, 133, 0.16);
+    color: var(--err);
+  }
+  .pill.warn {
+    background: rgba(245, 158, 11, 0.16);
+    color: var(--accent);
+  }
+  .diff-output {
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.55;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 0;
+    overflow: auto;
+    flex: 1;
+  }
+  .diff-line {
+    padding: 2px 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    display: flex;
+    gap: 10px;
+  }
+  .diff-line.add {
+    background: rgba(52, 211, 153, 0.14);
+    color: #6ee7b7;
+  }
+  .diff-line.del {
+    background: rgba(251, 113, 133, 0.15);
+    color: #fda4af;
+  }
+  .diff-num {
+    color: var(--muted);
+    min-width: 44px;
+    user-select: none;
+  }
+  .cron-slots {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .cron-slot {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    text-align: center;
+  }
+  .cron-slot .val {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .cron-slot .lbl {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .kv-row {
+    display: grid;
+    grid-template-columns: 110px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .mono-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--accent-2);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .toast {
+    position: fixed;
+    top: 62px;
+    right: 16px;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    color: var(--ink);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: all 0.2s ease;
+    pointer-events: none;
+    z-index: 50;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">DEV::KNIFE</span>
+      <span id="appTitle">DevKnife · JWT / Myers Diff / Cron / Crypto Workbench</span>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="jwt">🔐 JWT &amp; HMAC</button>
+      <button class="tab-btn" data-tab="diff">⇄ Code Diff</button>
+      <button class="tab-btn" data-tab="cron">⏱ Cron &amp; Runs</button>
+      <button class="tab-btn" data-tab="crypto">⚡ Hash &amp; Codec</button>
+    </div>
+    <div>
+      <button class="btn" id="btnLang">中 / EN</button>
+    </div>
+  </header>
+
+  <main class="main-stage">
+    <!-- TAB 1: JWT -->
+    <section class="view-panel grid-2 active" id="panel-jwt">
+      <div class="card">
+        <div class="card-head">
+          <span data-i18n="jwtInputHead">ENCODED JWT TOKEN &amp; HS256 SECRET</span>
+          <span class="pill ok" id="jwtSigBadge">Signature Verified</span>
+        </div>
+        <div class="card-body">
+          <textarea class="code-area" id="jwtTokenInput" spellcheck="false" aria-label="JWT Token Input"></textarea>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span style="font-size:11.5px;color:var(--muted);white-space:nowrap;" data-i18n="secretLbl">HS256 Secret:</span>
+            <input class="input" id="jwtSecretInput" style="flex:1;font-family:var(--mono);" value="onehtml-zero-trust-secret-2026" />
+            <button class="btn primary" id="btnSignJwt" data-i18n="reSign">Re-Sign JWT</button>
+          </div>
+          <div id="jwtExpStatus" style="font-size:11.5px;font-family:var(--mono);color:var(--muted);"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span data-i18n="jwtDecodedHead">DECODED HEADER &amp; PAYLOAD (EDITABLE)</span>
+          <button class="btn" id="btnCopyJwt" style="padding:3px 8px;font-size:11px;">📋 Copy JWT</button>
+        </div>
+        <div class="card-body">
+          <div style="font-size:11px;color:var(--muted);font-weight:700;">HEADER (ALGORITHM &amp; TOKEN TYPE)</div>
+          <textarea class="code-area" id="jwtHeaderArea" style="min-height:70px;max-height:95px;" spellcheck="false"></textarea>
+          <div style="font-size:11px;color:var(--muted);font-weight:700;">PAYLOAD (CLAIMS &amp; TIMESTAMPS)</div>
+          <textarea class="code-area" id="jwtPayloadArea" spellcheck="false"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DIFF -->
+    <section class="view-panel" id="panel-diff" style="grid-template-rows: auto 1fr;">
+      <div class="view-panel active grid-2" style="height:auto;">
+        <div class="card">
+          <div class="card-head">
+            <span data-i18n="diffLeftHead">ORIGINAL TEXT / CONFIG A</span>
+            <button class="btn" id="btnDiffSample" style="padding:2px 8px;font-size:11px;" data-i18n="loadSample">Reset Sample</button>
+          </div>
+          <div class="card-body">
+            <textarea class="code-area" id="diffLeft" spellcheck="false" style="min-height:130px;"></textarea>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span data-i18n="diffRightHead">MODIFIED TEXT / CONFIG B</span>
+            <span id="diffStats" class="pill warn">+0 / -0</span>
+          </div>
+          <div class="card-body">
+            <textarea class="code-area" id="diffRight" spellcheck="false" style="min-height:130px;"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="min-height:220px;">
+        <div class="card-head">
+          <span data-i18n="diffOutHead">UNIFIED MYERS LCS LINE DIFF</span>
+          <button class="btn" id="btnCopyPatch" style="padding:2px 8px;font-size:11px;">📋 Copy Patch</button>
+        </div>
+        <div class="card-body" style="padding:8px;">
+          <div class="diff-output" id="diffOutput"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CRON -->
+    <section class="view-panel grid-2" id="panel-cron">
+      <div class="card">
+        <div class="card-head">
+          <span data-i18n="cronHead">5-FIELD CRON EXPRESSION PARSER</span>
+          <span class="pill ok">UTC / Local</span>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;gap:8px;">
+            <input class="input" id="cronInput" value="*/15 9-18 * * 1-5" style="flex:1;font-family:var(--mono);font-size:16px;font-weight:800;color:var(--accent);" />
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn cron-preset" data-cron="*/15 9-18 * * 1-5">Every 15m Workhours</button>
+            <button class="btn cron-preset" data-cron="0 0 * * *">Daily Midnight</button>
+            <button class="btn cron-preset" data-cron="30 8 * * 1">Monday 08:30</button>
+            <button class="btn cron-preset" data-cron="0 */6 * * *">Every 6 Hours</button>
+          </div>
+          <div class="cron-slots" id="cronSlots"></div>
+          <div class="mono-box" id="cronHuman" style="white-space:normal;line-height:1.5;color:var(--ink);"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span data-i18n="cronNextHead">NEXT 8 SCHEDULED EXECUTION TIMES</span>
+        </div>
+        <div class="card-body" id="cronRunsList" style="font-family:var(--mono);font-size:12px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CRYPTO & CODEC -->
+    <section class="view-panel grid-2" id="panel-crypto">
+      <div class="card">
+        <div class="card-head">
+          <span data-i18n="cryptoInHead">INPUT PAYLOAD &amp; INSTANT ENCODERS</span>
+          <button class="btn" id="btnGenUuid" style="padding:2px 8px;font-size:11px;">🎲 New UUID v4</button>
+        </div>
+        <div class="card-body">
+          <textarea class="code-area" id="cryptoInput" spellcheck="false"></textarea>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn" id="btnB64Enc">Base64 Encode</button>
+            <button class="btn" id="btnB64Dec">Base64 Decode</button>
+            <button class="btn" id="btnUrlEnc">URL Encode</button>
+            <button class="btn" id="btnUrlDec">URL Decode</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span data-i18n="cryptoOutHead">WEB CRYPTO DIGESTS &amp; UNIX EPOCH</span>
+        </div>
+        <div class="card-body">
+          <div class="kv-row">
+            <span style="color:var(--muted);">SHA-256</span>
+            <div class="mono-box" id="outSha256">-</div>
+            <button class="btn copy-val" data-target="outSha256">📋</button>
+          </div>
+          <div class="kv-row">
+            <span style="color:var(--muted);">SHA-512</span>
+            <div class="mono-box" id="outSha512">-</div>
+            <button class="btn copy-val" data-target="outSha512">📋</button>
+          </div>
+          <div class="kv-row">
+            <span style="color:var(--muted);">Base64URL</span>
+            <div class="mono-box" id="outB64Url">-</div>
+            <button class="btn copy-val" data-target="outB64Url">📋</button>
+          </div>
+          <div class="kv-row">
+            <span style="color:var(--muted);">UUID v4</span>
+            <div class="mono-box" id="outUuid">-</div>
+            <button class="btn copy-val" data-target="outUuid">📋</button>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);width:100%;" />
+          <div style="font-size:11.5px;font-weight:700;color:var(--muted);" data-i18n="epochHead">UNIX TIMESTAMP CONVERTER</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input class="input" id="epochInput" style="flex:1;font-family:var(--mono);" />
+            <button class="btn" id="btnNowEpoch">Now</button>
+          </div>
+          <div class="mono-box" id="epochIsoOut">-</div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+(() => {
+  const I18N = {
+    en: {
+      title: "DevKnife · JWT / Myers Diff / Cron / Crypto Workbench",
+      jwtInputHead: "ENCODED JWT TOKEN & HS256 SECRET",
+      secretLbl: "HS256 Secret:",
+      reSign: "Re-Sign JWT",
+      jwtDecodedHead: "DECODED HEADER & PAYLOAD (EDITABLE)",
+      diffLeftHead: "ORIGINAL TEXT / CONFIG A",
+      diffRightHead: "MODIFIED TEXT / CONFIG B",
+      diffOutHead: "UNIFIED MYERS LCS LINE DIFF",
+      loadSample: "Reset Sample",
+      cronHead: "5-FIELD CRON EXPRESSION PARSER",
+      cronNextHead: "NEXT 8 SCHEDULED EXECUTION TIMES",
+      cryptoInHead: "INPUT PAYLOAD & INSTANT ENCODERS",
+      cryptoOutHead: "WEB CRYPTO DIGESTS & UNIX EPOCH",
+      epochHead: "UNIX TIMESTAMP CONVERTER",
+      copied: "Copied to clipboard!"
+    },
+    zh: {
+      title: "DevKnife · JWT / 代码 Diff / Cron 全栈瑞士军刀",
+      jwtInputHead: "JWT 令牌与 HS256 签名密钥校验",
+      secretLbl: "HS256 密钥:",
+      reSign: "重新签发 JWT",
+      jwtDecodedHead: "解码 HEADER 与 PAYLOAD（可直接编辑重签）",
+      diffLeftHead: "原始文本 / 配置文件 A",
+      diffRightHead: "修改后文本 / 配置文件 B",
+      diffOutHead: "LCS 逐行对比补丁视图（Unified Diff）",
+      loadSample: "重置示例",
+      cronHead: "5 段式 CRON 表达式解析器",
+      cronNextHead: "未来 8 次计划触发执行时间预览",
+      cryptoInHead: "输入文本与 Base64 / URL 编解码",
+      cryptoOutHead: "Web Crypto 哈希摘要与时间戳转换",
+      epochHead: "UNIX 时间戳与 ISO 日期双向转换",
+      copied: "已复制到剪贴板！"
+    }
+  };
+
+  let lang = (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+  const toastEl = document.getElementById("toast");
+
+  function showToast(msg) {
+    toastEl.textContent = msg || I18N[lang].copied;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+  }
+
+  function applyLang() {
+    const dict = I18N[lang];
+    document.getElementById("appTitle").textContent = dict.title;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      if (dict[k]) el.textContent = dict[k];
+    });
+  }
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".main-stage > .view-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      const tab = btn.getAttribute("data-tab");
+      document.getElementById(`panel-${tab}`).classList.add("active");
+    });
+  });
+
+  // Base64URL helpers
+  function b64UrlEncodeBytes(bytes) {
+    let bin = "";
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64UrlEncodeStr(str) {
+    return b64UrlEncodeBytes(new TextEncoder().encode(str));
+  }
+  function b64UrlDecodeStr(b64u) {
+    const pad = b64u.length % 4 === 0 ? "" : "=".repeat(4 - (b64u.length % 4));
+    const b64 = b64u.replace(/-/g, "+").replace(/_/g, "/") + pad;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  async function hmacSha256(secret, data) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const sig = await crypto.subtle.sign("HMAC", key, enc.encode(data));
+    return b64UrlEncodeBytes(new Uint8Array(sig));
+  }
+
+  // JWT Module
+  const jwtTokenInput = document.getElementById("jwtTokenInput");
+  const jwtSecretInput = document.getElementById("jwtSecretInput");
+  const jwtHeaderArea = document.getElementById("jwtHeaderArea");
+  const jwtPayloadArea = document.getElementById("jwtPayloadArea");
+  const jwtSigBadge = document.getElementById("jwtSigBadge");
+  const jwtExpStatus = document.getElementById("jwtExpStatus");
+
+  async function inspectJwtToken() {
+    const token = jwtTokenInput.value.trim();
+    const parts = token.split(".");
+    if (parts.length !== 3) {
+      jwtSigBadge.textContent = "Malformed JWT (Needs 3 parts)";
+      jwtSigBadge.className = "pill err";
+      return;
+    }
+    try {
+      const hObj = JSON.parse(b64UrlDecodeStr(parts[0]));
+      const pObj = JSON.parse(b64UrlDecodeStr(parts[1]));
+      jwtHeaderArea.value = JSON.stringify(hObj, null, 2);
+      jwtPayloadArea.value = JSON.stringify(pObj, null, 2);
+
+      // Expiration check
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (pObj.exp) {
+        const diff = pObj.exp - nowSec;
+        const expDate = new Date(pObj.exp * 1000).toISOString();
+        jwtExpStatus.textContent = diff > 0
+          ? `✓ Active Token · Expires ${expDate} (in ${Math.round(diff / 60)} min)`
+          : `⚠ Expired Token · Expired at ${expDate}`;
+      } else {
+        jwtExpStatus.textContent = "No exp claim present in payload.";
+      }
+
+      const expectedSig = await hmacSha256(jwtSecretInput.value, `${parts[0]}.${parts[1]}`);
+      if (expectedSig === parts[2]) {
+        jwtSigBadge.textContent = "✓ HS256 Signature Verified";
+        jwtSigBadge.className = "pill ok";
+      } else {
+        jwtSigBadge.textContent = "✕ HS256 Signature Mismatch";
+        jwtSigBadge.className = "pill err";
+      }
+    } catch (err) {
+      jwtSigBadge.textContent = "Decode Error";
+      jwtSigBadge.className = "pill err";
+    }
+  }
+
+  async function signCurrentJwt() {
+    try {
+      const h = JSON.stringify(JSON.parse(jwtHeaderArea.value));
+      const p = JSON.stringify(JSON.parse(jwtPayloadArea.value));
+      const p0 = b64UrlEncodeStr(h);
+      const p1 = b64UrlEncodeStr(p);
+      const sig = await hmacSha256(jwtSecretInput.value, `${p0}.${p1}`);
+      jwtTokenInput.value = `${p0}.${p1}.${sig}`;
+      await inspectJwtToken();
+      showToast("Signed fresh HS256 JWT!");
+    } catch {
+      showToast("Invalid JSON in Header or Payload");
+    }
+  }
+
+  jwtTokenInput.addEventListener("input", inspectJwtToken);
+  jwtSecretInput.addEventListener("input", inspectJwtToken);
+  document.getElementById("btnSignJwt").addEventListener("click", signCurrentJwt);
+  document.getElementById("btnCopyJwt").addEventListener("click", () => {
+    navigator.clipboard?.writeText(jwtTokenInput.value);
+    showToast();
+  });
+
+  // Diff Module
+  const diffLeft = document.getElementById("diffLeft");
+  const diffRight = document.getElementById("diffRight");
+  const diffOutput = document.getElementById("diffOutput");
+  const diffStats = document.getElementById("diffStats");
+
+  const SAMPLE_DIFF_A = `{
+  "service": "onehtml-sandbox-worker",
+  "runtime": "cloudflare-workers",
+  "csp": "default-src 'none'; script-src 'unsafe-inline'",
+  "maxUploadBytes": 1048576,
+  "rateLimit": {
+    "windowSec": 60,
+    "maxRequests": 30
+  }
+}`;
+  const SAMPLE_DIFF_B = `{
+  "service": "onehtml-sandbox-worker",
+  "runtime": "cloudflare-workers-d1",
+  "csp": "default-src 'none'; script-src 'unsafe-inline' blob:",
+  "maxUploadBytes": 2097152,
+  "bilingual": true,
+  "rateLimit": {
+    "windowSec": 60,
+    "maxRequests": 120
+  }
+}`;
+
+  function computeLineDiff(aLines, bLines) {
+    const N = aLines.length, M = bLines.length;
+    const dp = Array.from({ length: N + 1 }, () => new Int32Array(M + 1));
+    for (let i = N - 1; i >= 0; i--) {
+      for (let j = M - 1; j >= 0; j--) {
+        if (aLines[i] === bLines[j]) dp[i][j] = 1 + dp[i + 1][j + 1];
+        else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    const result = [];
+    let i = 0, j = 0;
+    while (i < N && j < M) {
+      if (aLines[i] === bLines[j]) {
+        result.push({ type: "same", text: aLines[i], aIdx: i + 1, bIdx: j + 1 });
+        i++; j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        result.push({ type: "del", text: aLines[i], aIdx: i + 1, bIdx: "" });
+        i++;
+      } else {
+        result.push({ type: "add", text: bLines[j], aIdx: "", bIdx: j + 1 });
+        j++;
+      }
+    }
+    while (i < N) {
+      result.push({ type: "del", text: aLines[i], aIdx: i + 1, bIdx: "" });
+      i++;
+    }
+    while (j < M) {
+      result.push({ type: "add", text: bLines[j], aIdx: "", bIdx: j + 1 });
+      j++;
+    }
+    return result;
+  }
+
+  let lastPatchText = "";
+  function renderDiff() {
+    const aLines = diffLeft.value.split(/\r?\n/);
+    const bLines = diffRight.value.split(/\r?\n/);
+    const ops = computeLineDiff(aLines, bLines);
+    let adds = 0, dels = 0;
+    const patchLines = [];
+    diffOutput.innerHTML = ops.map(op => {
+      const prefix = op.type === "add" ? "+" : (op.type === "del" ? "-" : " ");
+      if (op.type === "add") adds++;
+      if (op.type === "del") dels++;
+      patchLines.push(`${prefix} ${op.text}`);
+      const safe = op.text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      return `<div class="diff-line ${op.type}">
+        <span class="diff-num">${String(op.aIdx).padStart(2, " ")} ${String(op.bIdx).padStart(2, " ")}</span>
+        <span>${prefix} ${safe}</span>
+      </div>`;
+    }).join("");
+    diffStats.textContent = `+${adds} / -${dels}`;
+    lastPatchText = patchLines.join("\n");
+  }
+
+  diffLeft.addEventListener("input", renderDiff);
+  diffRight.addEventListener("input", renderDiff);
+  document.getElementById("btnDiffSample").addEventListener("click", () => {
+    diffLeft.value = SAMPLE_DIFF_A;
+    diffRight.value = SAMPLE_DIFF_B;
+    renderDiff();
+  });
+  document.getElementById("btnCopyPatch").addEventListener("click", () => {
+    navigator.clipboard?.writeText(lastPatchText);
+    showToast();
+  });
+
+  // Cron Module
+  const cronInput = document.getElementById("cronInput");
+  const cronSlots = document.getElementById("cronSlots");
+  const cronHuman = document.getElementById("cronHuman");
+  const cronRunsList = document.getElementById("cronRunsList");
+
+  function matchCronField(fieldExpr, value) {
+    if (fieldExpr === "*") return true;
+    const parts = fieldExpr.split(",");
+    for (const part of parts) {
+      let step = 1;
+      let rangePart = part;
+      if (part.includes("/")) {
+        const sp = part.split("/");
+        rangePart = sp[0];
+        step = parseInt(sp[1], 10) || 1;
+      }
+      if (rangePart === "*") {
+        if (value % step === 0) return true;
+      } else if (rangePart.includes("-")) {
+        const [low, high] = rangePart.split("-").map(n => parseInt(n, 10));
+        if (value >= low && value <= high && (value - low) % step === 0) return true;
+      } else {
+        if (parseInt(rangePart, 10) === value) return true;
+      }
+    }
+    return false;
+  }
+
+  function evaluateCron() {
+    const raw = cronInput.value.trim();
+    const fields = raw.split(/\s+/);
+    const labels = ["Minute (0-59)", "Hour (0-23)", "Day (1-31)", "Month (1-12)", "Weekday (0-6)"];
+    if (fields.length !== 5) {
+      cronHuman.textContent = "⚠ Please enter a standard 5-field cron expression (min hour dom mon dow).";
+      return;
+    }
+    cronSlots.innerHTML = fields.map((f, i) => `
+      <div class="cron-slot">
+        <div class="val">${f}</div>
+        <div class="lbl">${labels[i]}</div>
+      </div>
+    `).join("");
+
+    cronHuman.textContent = `Schedule Rule: minute [${fields[0]}], hour [${fields[1]}], day-of-month [${fields[2]}], month [${fields[3]}], day-of-week [${fields[4]}].`;
+
+    const runs = [];
+    const cursor = new Date();
+    cursor.setSeconds(0, 0);
+    cursor.setMinutes(cursor.getMinutes() + 1);
+
+    let guard = 0;
+    while (runs.length < 8 && guard < 30000) {
+      guard++;
+      const min = cursor.getMinutes();
+      const hr = cursor.getHours();
+      const dom = cursor.getDate();
+      const mon = cursor.getMonth() + 1;
+      const dow = cursor.getDay();
+      if (
+        matchCronField(fields[0], min) &&
+        matchCronField(fields[1], hr) &&
+        matchCronField(fields[2], dom) &&
+        matchCronField(fields[3], mon) &&
+        matchCronField(fields[4], dow)
+      ) {
+        runs.push(new Date(cursor));
+      }
+      cursor.setMinutes(cursor.getMinutes() + 1);
+    }
+
+    cronRunsList.innerHTML = runs.map((d, idx) => `
+      <div class="mono-box" style="display:flex;justify-content:space-between;">
+        <span>#${idx + 1} &nbsp; ${d.toISOString().replace("T", " ").slice(0, 19)} UTC</span>
+        <span style="color:var(--ok);">${d.toLocaleString()}</span>
+      </div>
+    `).join("");
+  }
+
+  cronInput.addEventListener("input", evaluateCron);
+  document.querySelectorAll(".cron-preset").forEach(btn => {
+    btn.addEventListener("click", () => {
+      cronInput.value = btn.getAttribute("data-cron");
+      evaluateCron();
+    });
+  });
+
+  // Crypto & Codec Module
+  const cryptoInput = document.getElementById("cryptoInput");
+  const epochInput = document.getElementById("epochInput");
+
+  async function digestHex(algo, text) {
+    const buf = await crypto.subtle.digest(algo, new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function updateCryptoOutputs() {
+    const val = cryptoInput.value;
+    document.getElementById("outSha256").textContent = await digestHex("SHA-256", val);
+    document.getElementById("outSha512").textContent = await digestHex("SHA-512", val);
+    document.getElementById("outB64Url").textContent = b64UrlEncodeStr(val);
+  }
+
+  function genUuid() {
+    const u = crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0;
+      return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+    document.getElementById("outUuid").textContent = u;
+  }
+
+  function updateEpoch() {
+    const raw = epochInput.value.trim();
+    const n = Number(raw);
+    if (!isNaN(n) && raw !== "") {
+      const ms = n > 1e11 ? n : n * 1000;
+      const d = new Date(ms);
+      document.getElementById("epochIsoOut").textContent = `ISO: ${d.toISOString()}  |  Local: ${d.toLocaleString()}`;
+    } else {
+      const parsed = Date.parse(raw);
+      if (!isNaN(parsed)) {
+        document.getElementById("epochIsoOut").textContent = `Epoch Seconds: ${Math.floor(parsed / 1000)}  |  Epoch ms: ${parsed}`;
+      }
+    }
+  }
+
+  cryptoInput.addEventListener("input", updateCryptoOutputs);
+  document.getElementById("btnGenUuid").addEventListener("click", genUuid);
+  document.getElementById("btnB64Enc").addEventListener("click", () => {
+    cryptoInput.value = b64UrlEncodeStr(cryptoInput.value);
+    updateCryptoOutputs();
+  });
+  document.getElementById("btnB64Dec").addEventListener("click", () => {
+    try {
+      cryptoInput.value = b64UrlDecodeStr(cryptoInput.value.trim());
+      updateCryptoOutputs();
+    } catch {
+      showToast("Invalid Base64 string");
+    }
+  });
+  document.getElementById("btnUrlEnc").addEventListener("click", () => {
+    cryptoInput.value = encodeURIComponent(cryptoInput.value);
+    updateCryptoOutputs();
+  });
+  document.getElementById("btnUrlDec").addEventListener("click", () => {
+    try {
+      cryptoInput.value = decodeURIComponent(cryptoInput.value);
+      updateCryptoOutputs();
+    } catch {
+      showToast("Invalid URL-encoded string");
+    }
+  });
+
+  epochInput.addEventListener("input", updateEpoch);
+  document.getElementById("btnNowEpoch").addEventListener("click", () => {
+    epochInput.value = String(Math.floor(Date.now() / 1000));
+    updateEpoch();
+  });
+
+  document.querySelectorAll(".copy-val").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-target");
+      const text = document.getElementById(id).textContent;
+      navigator.clipboard?.writeText(text);
+      showToast();
+    });
+  });
+
+  document.getElementById("btnLang").addEventListener("click", () => {
+    lang = lang === "zh" ? "en" : "zh";
+    applyLang();
+  });
+
+  // Init defaults
+  (async () => {
+    applyLang();
+    jwtHeaderArea.value = JSON.stringify({ alg: "HS256", typ: "JWT" }, null, 2);
+    jwtPayloadArea.value = JSON.stringify({
+      sub: "dev_9302e94b",
+      name: "OneHTML Developer",
+      role: "curator",
+      sandbox: "zero-trust",
+      iat: 1795382400,
+      exp: 1895382400
+    }, null, 2);
+    await signCurrentJwt();
+
+    diffLeft.value = SAMPLE_DIFF_A;
+    diffRight.value = SAMPLE_DIFF_B;
+    renderDiff();
+
+    evaluateCron();
+
+    cryptoInput.value = "https://onehtmlapp.com/?category=tool&sandbox=isolated";
+    await updateCryptoOutputs();
+    genUuid();
+    epochInput.value = String(Math.floor(Date.now() / 1000));
+    updateEpoch();
+  })();
+})();
+</script>
+</body>
+</html>

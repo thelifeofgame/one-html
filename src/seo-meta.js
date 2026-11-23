@@ -8,6 +8,23 @@ export const CURATED_WORK_METADATA = {
       "The entire application executes client-side directly in the browser with zero external dependencies, installations, or tracking.",
       "Players can explore authentic retro 3D gameplay inside OneHTML's secure, isolated sandbox environment.",
     ],
+    sentences_zh: [
+      "Q1K3 是一款致敬 1996 年初代《雷神之锤（Quake）》的复古 3D 第一人称射击游戏，完整封装在不足 13KB 的超轻量单文件 HTML 中。",
+      "作品由极客开发者 Dominic Szablewski 打造，内置自研轻量级 WebGL 渲染引擎、实时动态光照计算、两个完整地牢关卡以及五种具备独立 AI 行为的怪物。",
+      "所有武器射击、爆炸与环境音效均通过浏览器原生 Web Audio API 实时程序化合成，无需加载任何外部音频资源。",
+      "整个游戏完全在浏览器客户端本地运行，零外部依赖、免安装且无任何第三方追踪。",
+      "玩家可在 OneHTML 零信任隔离沙盒中即刻体验原汁原味的 90 年代复古 3D 射击快感。",
+    ],
+    highlights: [
+      "Custom 13KB WebGL 3D Engine & Dynamic Lightmaps",
+      "Two Playable Quake-Style Levels & 5 Enemy Types",
+      "Procedural Web Audio Synthesizer Sound Effects",
+    ],
+    highlights_zh: [
+      "13KB 自研轻量 WebGL 3D 引擎与动态光照贴图",
+      "内置双关卡地牢地图、4 种武器与 5 类敌人怪物",
+      "基于 Web Audio API 的实时程序化合成音效",
+    ],
   },
   underrun: {
     tags: ["#WebGL", "#Canvas", "#HTML5Game", "#GameDev", "#WebAudio", "#SingleFileHTML"],
@@ -17,6 +34,23 @@ export const CURATED_WORK_METADATA = {
       "The game features real-time particle effects, reactive alien encounters, fluid keyboard and mouse controls, and synthesized procedural audio.",
       "It runs instantly in modern browsers without external asset downloads or native client installations.",
       "Experience responsive arcade combat within OneHTML's isolated zero-trust sandbox player.",
+    ],
+    sentences_zh: [
+      "Underrun 是一款浓缩在 13KB 单文件 HTML 中的科幻风俯视角双摇杆地牢射击游戏，曾斩获 js13kGames 2018 全球总冠军。",
+      "由 Dominic Szablewski 研发，玩家将在自研 WebGL 引擎与 2D 动态光线投射阴影渲染的幽暗太空站中突围并重启终端。",
+      "游戏融合了高密度等离子粒子爆炸、异形虫群围攻、丝滑的键鼠瞄准操控以及复古合成器音效。",
+      "无需下载任何外部贴图或安装包，打开现代浏览器即可毫秒级启动畅玩。",
+      "在 OneHTML 的零信任安全隔离沙盒中体验紧张刺激的街机射击战斗。",
+    ],
+    highlights: [
+      "js13kGames Winner with Raycasted 2D WebGL Shadows",
+      "Twin-Stick Plasma Combat & Terminal Reboot Missions",
+      "Zero-Dependency Procedural Textures & Synth Audio",
+    ],
+    highlights_zh: [
+      "js13kGames 冠军力作，支持实时 2D 光影投射渲染",
+      "俯视角双摇杆等离子射击与太空站终端黑客任务",
+      "零外部依赖程序化像素纹理与实时合成器音效",
     ],
   },
   "canvas-tetris": {
@@ -28,6 +62,23 @@ export const CURATED_WORK_METADATA = {
       "Instant keyboard controls allow players to drop, shift, and clear lines with zero input latency.",
       "All game state and high-score tracking are computed locally inside OneHTML's secure single-file sandbox.",
     ],
+    sentences_zh: [
+      "Neon Canvas Tetris 是基于原生 HTML5 Canvas 2D 与纯 JavaScript 打造的街机霓虹版俄罗斯方块游戏。",
+      "原作由 Dionysis Zindros 构建，提供清晰的几何方块渲染、顺滑的旋转碰撞判定、高对比度霓虹视觉以及递进式关卡速度挑战。",
+      "无需引入任何外部前端框架、字体或第三方库，在桌面与移动端浏览器中均可原生运行。",
+      "零延迟的键盘方向键与触屏控制面板让玩家能够精准完成平移、旋转与空格硬降消行。",
+      "所有游戏状态、消行计分与合成音效均在 OneHTML 安全隔离沙盒内本地计算完成。",
+    ],
+    highlights: [
+      "Crisp HTML5 Canvas 2D Neon Arcade Rendering",
+      "Zero-Latency Keyboard Hard Drop & Mobile Touch Controls",
+      "100% Vanilla JavaScript with Web Audio Arcade SFX",
+    ],
+    highlights_zh: [
+      "高对比度街机霓虹 HTML5 Canvas 2D 几何渲染",
+      "零延迟键盘硬降操控与移动端触屏按键全面适配",
+      "纯原生 JavaScript 编写，内置 Web Audio 街机音效",
+    ],
   },
   saltline: {
     tags: ["#ThreeJS", "#WebGL", "#HTML5Game", "#AIWebApps", "#FPS", "#SingleFileHTML"],
@@ -37,6 +88,23 @@ export const CURATED_WORK_METADATA = {
       "The experience features dynamic precipitation shaders, volumetric fog effects, 3D spatial sound design, and custom weapon ballistics.",
       "Originally prototyped by Felix Rieseberg in collaboration with Claude, this community edition is adapted for seamless in-browser play without setup.",
       "It executes in a sandboxed runtime with pointer lock control and zero network permissions.",
+    ],
+    sentences_zh: [
+      "Saltline（几猫 3A）是一款浓缩在约 1.4 MB 单个 HTML 文件中的雨夜海港战术第一人称射击（FPS）大作。",
+      "基于 Three.js 与 WebGL 构筑，玩家将潜入湿冷的工业集装箱港区，迎击机械巡逻兵、关闭三座安防中继塔并完成最终撤离。",
+      "作品内置实时降雨粒子、积水地面反射着色器、体积雾光影、3D 空间音效以及拟真枪械后坐力与换弹机制。",
+      "原作为 Felix Rieseberg 携手 Claude 创作的实验名作，本社区中文版针对浏览器离线沙盒与中等画质首屏启动做了专门优化。",
+      "在具备鼠标指针锁定（Pointer Lock）且完全断网的 OneHTML 零信任沙盒中安全运行。",
+    ],
+    highlights: [
+      "1.4MB 3D Rain-Soaked Harbor FPS with Reflections",
+      "Tactical Relay Sabotage, Drone Patrols & Extraction",
+      "Procedural 512px/1024px Textures & Multi-Preset Graphics",
+    ],
+    highlights_zh: [
+      "1.4MB 单文件实现雨夜海港积水反射与 3D 战术射击",
+      "三座中继塔破坏任务、机械巡逻 AI 与撤离玩法",
+      "全程序化生成高清纹理，支持多档画质实时切换",
     ],
   },
   mosswing: {
@@ -48,6 +116,23 @@ export const CURATED_WORK_METADATA = {
       "The entire experience—including geometry generation and procedural soundscapes—is bundled into a single standalone HTML document.",
       "Visitors can dive into this soothing AI-generated world instantly with no installation or third-party tracking.",
     ],
+    sentences_zh: [
+      "Mosswing（林间飞行）是一款充满诗意的单键 3D 飞行探索游戏，带领玩家穿行于无尽的程序化苔藓植物园与迷雾山谷。",
+      "由社区创作者 Ayi1337 使用 GPT-6 Astra 生成，借助 Three.js 与自定义 GLSL 着色器塑造出起伏的有机地貌、漂浮孢子与柔和的自然光影。",
+      "极简的单键振翅物理手感，让玩家仅凭空格键、鼠标点击或触屏轻拍即可在林冠缝隙与洞穴间自在滑翔。",
+      "包含三维几何地形生成与环境音景在内的全部代码均封装在单一 HTML 文件中。",
+      "无需安装或加载外部资源，即可在 OneHTML 隔离沙盒中沉浸式体验生成式 AI 创作的治愈世界。",
+    ],
+    highlights: [
+      "Procedural 3D Botanical Canyon & Fog Shaders",
+      "Intuitive One-Tap Flight Physics for Desktop & Mobile",
+      "Self-Contained AI-Generated 3D World in One HTML",
+    ],
+    highlights_zh: [
+      "程序化无尽 3D 苔藓峡谷与柔和迷雾着色器光影",
+      "极简空格/点击/触屏单键振翅滑翔物理交互",
+      "单文件完整封装生成式 AI 三维世界与环境音效",
+    ],
   },
   "openai-asteroids": {
     tags: ["#Canvas", "#HTML5Game", "#AIWebApps", "#SpaceShooter", "#HTML5", "#SingleFileHTML"],
@@ -57,6 +142,23 @@ export const CURATED_WORK_METADATA = {
       "Dynamic particle thruster trails, screen-shake impacts, and fluid inertia physics deliver satisfying retro arcade action.",
       "The complete codebase—graphics loop, input handlers, audio generation, and score systems—resides in a single portable HTML file.",
       "Enjoy instant, friction-free browser gameplay powered by OneHTML's isolated application player.",
+    ],
+    sentences_zh: [
+      "Nebula Drifter（星云突围）是 OpenAI 官方 GPT-5.2 编码展示集收录的单文件太空矢量空战射击游戏。",
+      "基于高性能 HTML5 Canvas 2D 渲染，玩家将驾驶星际战机穿梭于小行星带，闪避敌方截击机并在不断升级的火力波次中突围。",
+      "动态推进器霓虹尾迹、屏幕震动反馈、护盾充能与惯性飞行物理带来酣畅淋漓的街机空战手感。",
+      "渲染主循环、键鼠操控、音效合成与波次计分系统全部内聚在一个便携 HTML 文件之内。",
+      "通过 OneHTML 零信任隔离播放器即开即玩，无需任何外部脚本或网络请求。",
+    ],
+    highlights: [
+      "Official OpenAI GPT-5.2 Arcade Space Dogfight Demo",
+      "Inertia Thrust Physics, Neon Trails & Screen-Shake FX",
+      "Escalating Interceptor Waves & Boss Encounters",
+    ],
+    highlights_zh: [
+      "OpenAI 官方 GPT-5.2 代码库收录的太空空战演示",
+      "惯性推进物理、霓虹粒子拖尾与爆炸屏幕震动反馈",
+      "多波次敌机截击与高分连击街机挑战",
     ],
   },
   "webgl-fluid": {
@@ -68,6 +170,23 @@ export const CURATED_WORK_METADATA = {
       "The entire simulation runs at a silky 60fps on modern desktop and mobile browsers without plugins or downloads.",
       "It is hosted as a self-contained single-file HTML experience within OneHTML's secure runtime.",
     ],
+    sentences_zh: [
+      "WebGL Fluid Simulation 是由 Pavel Dobryakov 创作的殿堂级 GPU 加速实时流体动力学交互艺术实验。",
+      "作品直接在 GLSL 片元着色器中实时求解纳维-斯托克斯（Navier-Stokes）流体方程，呈现出绚丽交织的霓虹烟雾与液体涡流。",
+      "用户只需用鼠标拖拽或多指触控划过画布即可激起斑斓的流体飞溅，并可通过控制面板自由调节粘度、涡度、辉光（Bloom）与射线阴影。",
+      "在现代桌面与移动端浏览器上均能以丝滑的 60fps 满帧运行，无需安装任何插件。",
+      "已完整打包为离线单文件 HTML 版本，在 OneHTML 零信任安全沙盒中纯净呈现。",
+    ],
+    highlights: [
+      "Real-Time GPU Navier-Stokes GLSL Shader Solver",
+      "Multi-Touch Neon Dye Swirls with HDR Bloom & Sunrays",
+      "Interactive Physics Panel for Viscosity & Vorticity",
+    ],
+    highlights_zh: [
+      "基于 GPU GLSL 着色器的实时纳维-斯托克斯流体求解",
+      "支持多点触控霓虹流体搅动、HDR 辉光与丁达尔光束",
+      "内置物理参数面板，可实时调节粘度、耗散与涡度",
+    ],
   },
   "sand-spiel-lite": {
     tags: ["#Canvas", "#PhysicsEngine", "#CellularAutomata", "#Simulation", "#SingleFileHTML"],
@@ -77,6 +196,23 @@ export const CURATED_WORK_METADATA = {
       "Each pixel adheres to real-time physical gravity and chemical reaction rules—water quenches fire, acid dissolves wood, and plant matter catches flame.",
       "Built in pure HTML5 Canvas and JavaScript, it provides an endlessly creative tactile physics playground.",
       "The entire simulation is packaged in a single lightweight HTML file running securely in your browser.",
+    ],
+    sentences_zh: [
+      "Falling Sand Physics Sandbox（细胞物理落沙模拟）是一款致敬经典落沙玩具的交互式像素细胞自动机物理沙盒。",
+      "用户可在顶部面板切换沙粒、水流、火焰、木板、植物与强酸等元素画笔，在像素网格上自由涂抹造景。",
+      "每一颗像素粒子均遵循实时重力沉降与化学反应规则——水流灭火、火燃木板、酸液腐蚀固体、植物吸水生长。",
+      "采用纯原生 HTML5 Canvas 2D 与 JavaScript 构建，提供充满直觉乐趣的微观物理与化学实验场。",
+      "全部模拟逻辑封装于单个轻量级 HTML 文件中，在浏览器隔离沙盒内离线流畅运行。",
+    ],
+    highlights: [
+      "Pixel-Level Gravity & Multi-Element Chemical Reactions",
+      "Interactive Brushes for Sand, Water, Fire, Wood & Acid",
+      "Lightweight 60fps HTML5 Canvas Cellular Engine",
+    ],
+    highlights_zh: [
+      "像素级重力沉降与水、火、木、酸多元素连锁反应",
+      "多材质交互画笔，支持鼠标与触屏随手涂抹造景",
+      "轻量级 60fps 原生 Canvas 细胞自动机物理引擎",
     ],
   },
   "london-railway": {
@@ -88,6 +224,23 @@ export const CURATED_WORK_METADATA = {
       "The entire rich 3D environment is assembled inside a single standalone HTML document without remote dependencies.",
       "Explore this miniature living world instantly in your web browser through OneHTML's isolated player.",
     ],
+    sentences_zh: [
+      "London Dream Railway（伦敦梦幻铁路）是一座精致的 3D 微缩玩具伦敦沙盘，汇聚了穿梭的小火车、泰晤士河游船与标志性城市建筑。",
+      "由 Peter Gostev 创作并入选 OpenAI 官方开发者展厅，利用 Three.js 渲染动态列车编组、轨道交通以及六种季节与昼夜灯光氛围。",
+      "观赏者既可自由旋转缩放鸟瞰全城，也能一键切入沉浸式的第一人称列车长驾驶舱视角。",
+      "OneHTML 归档版已将原始 Three.js 引擎与全部场景脚本打包为单个零外链离线 HTML 文件。",
+      "在浏览器隔离沙盒中即刻开启这场奇妙的微缩伦敦铁道之旅。",
+    ],
+    highlights: [
+      "OpenAI Showcase 3D Miniature London Diorama",
+      "First-Person Train Driver Camera & 6 Seasonal Moods",
+      "Fully Bundled Offline Three.js r164 Single-File Build",
+    ],
+    highlights_zh: [
+      "OpenAI 官方展厅收录的 3D 微缩伦敦城市铁道沙盘",
+      "支持列车长第一人称驾驶视角与 6 种四季昼夜灯光",
+      "完整内联 Three.js r164 引擎的零外链离线单文件版本",
+    ],
   },
   "openai-ocean": {
     tags: ["#ThreeJS", "#WebGL", "#Shader", "#Simulation", "#AIWebApps", "#SingleFileHTML"],
@@ -97,6 +250,23 @@ export const CURATED_WORK_METADATA = {
       "Interactive slider controls allow users to dynamically adjust wind velocity, wave steepness, daylight angle, and camera focal depth.",
       "The entire graphical showcase is self-contained within one portable HTML file that launches instantaneously.",
       "Experience this stunning computational ocean simulation in a secure sandbox with zero external tracking.",
+    ],
+    sentences_zh: [
+      "Ocean Wave Simulation（海浪模拟）是 OpenAI 官方 GPT-5.2 示例库发布的实时程序化海洋着色器渲染作品。",
+      "基于自定义 WebGL/GLSL 顶点与片元着色器，逼真模拟了海面涌浪位移、浪尖白沫、菲涅尔日照反射与大气散射。",
+      "交互式参数面板允许用户实时拖动滑块，动态调节风速、浪高陡度、太阳仰角与视角焦距。",
+      "全部图形渲染管线与控制界面均浓缩在单一 HTML 文件中，无需外部贴图即可瞬时启动。",
+      "在 OneHTML 安全隔离沙盒中零追踪体验计算图形学打造的壮丽海景。",
+    ],
+    highlights: [
+      "Official OpenAI GPT-5.2 Procedural Ocean Shader",
+      "Real-Time Fresnel Sun Reflections & Wave Foam",
+      "Live Sliders for Wind Speed, Wave Height & Sun Angle",
+    ],
+    highlights_zh: [
+      "OpenAI 官方 GPT-5.2 实时程序化海浪着色器演示",
+      "逼真的菲涅尔水面日照反射、浪尖泡沫与天空散射",
+      "支持实时调节风速、浪高与太阳角度的交互控制面板",
     ],
   },
   "openai-solar": {
@@ -108,6 +278,23 @@ export const CURATED_WORK_METADATA = {
       "The entire application—including 3D models, procedural textures, orbital math, and UI overlays—is bundled into a single HTML file.",
       "Learn and explore planetary astronomy directly in your browser with zero installation needed.",
     ],
+    sentences_zh: [
+      "Solar System Explorer（太阳系漫游）是 OpenAI 官方 GPT-5.2 单文件系列中的交互式 3D 天体轨道模拟器。",
+      "利用 WebGL 三维渲染管线，直观呈现太阳系八大行星的公转轨道、自转周期、土星光环以及中心恒星光照。",
+      "观测者可以自由拖拽旋转黄道面视角、点击任意行星锁定跟随，并实时查阅天文科普参数与调节时间流速。",
+      "包括天体几何建模、程序化行星表面纹理、轨道力学计算与 HUD 界面在内的全部代码均集成于单个 HTML 文件。",
+      "无需安装任何天文软件，在浏览器中即可开启沉浸式太阳系漫游。",
+    ],
+    highlights: [
+      "Interactive 3D Planetary Orbits & Saturn Rings",
+      "Click-to-Follow Planet Camera & Astronomical Cards",
+      "Variable Time-Warp Speed & Orbital Trail Toggles",
+    ],
+    highlights_zh: [
+      "交互式 3D 太阳系八大行星公转轨道与土星光环渲染",
+      "点击行星视角锁定跟随，内置详尽天文科普数据卡片",
+      "支持时间流速倍率调节与轨道辅助线开关",
+    ],
   },
   "openai-lights": {
     tags: ["#Canvas", "#WebAudio", "#AudioAPI", "#GenerativeArt", "#AIWebApps", "#SingleFileHTML"],
@@ -118,9 +305,26 @@ export const CURATED_WORK_METADATA = {
       "The entire light show application is fully contained in a single standalone HTML file requiring zero plugins or asset downloads.",
       "Experience hypnotic synchronized visual music within OneHTML's safe, isolated sandbox.",
     ],
+    sentences_zh: [
+      "Festival Lights Show（音乐灯光秀）是 OpenAI 官方 GPT-5 示例库推出的音频响应生成式 LED 矩阵舞台视觉作品。",
+      "通过 HTML5 Canvas 与原生 Web Audio API 协同驱动，将合成器节拍与频谱实时转化为律动的几何光墙、万花筒螺旋与霓虹色浪。",
+      "用户可以一键播放内置电子节拍，自由切换灯光图案模式、霓虹调色盘、矩阵密度与频谱灵敏度。",
+      "整套视听应用完全封装在单一独立 HTML 文件内，无需加载外部 MP3 音频或第三方插件。",
+      "在 OneHTML 安全隔离沙盒中感受声光同步的数字舞台艺术。",
+    ],
+    highlights: [
+      "Web Audio API Synthesizer Beat & FFT Spectrum Sync",
+      "Customizable LED Matrix Patterns & Neon Palettes",
+      "Real-Time Strobe, Brightness & Grid Density Controls",
+    ],
+    highlights_zh: [
+      "内置 Web Audio 合成器节拍与 FFT 频谱实时声光同步",
+      "多套 LED 舞台矩阵图案与高饱和霓虹调色板自由切换",
+      "支持网格密度、律动灵敏度与辉光强度的实时调校",
+    ],
   },
   "markflow-mindmap": {
-    tags: ["#WebTool","#Productivity","#SVG","#Markdown","#Mindmap","#SingleFileHTML"],
+    tags: ["#WebTool", "#Productivity", "#SVG", "#Markdown", "#Mindmap", "#SingleFileHTML"],
     sentences: [
       "MarkFlow Mindmap is a zero-dependency single-file HTML5 utility that transforms indented Markdown outlines into interactive vector mindmaps in real time.",
       "Engineered for writers, developers, and AI workflow designers, it computes balanced hierarchical tree layouts and smooth cubic Bezier curves directly in inline SVG.",
@@ -128,9 +332,26 @@ export const CURATED_WORK_METADATA = {
       "Exporting presentation-ready diagrams takes a single click with built-in client-side SVG and high-DPI PNG download pipelines.",
       "Running securely inside OneHTML's isolated zero-trust sandbox, it guarantees complete offline privacy with zero network requests or third-party scripts.",
     ],
+    sentences_zh: [
+      "MarkFlow Mindmap（思维导图生成器）是一款零外部依赖的单文件 HTML5 效率工具，可将左侧缩进 Markdown 大纲实时转换为交互式 SVG 矢量思维导图。",
+      "专为写作者、开发者与 AI 工作流设计师打造，在本地直接计算平衡树形层级布局与顺滑的三次贝塞尔连接线。",
+      "支持子树折叠与展开、关键词实时检索高亮、画布自由缩放平移，以及四套深浅色主题一键切换。",
+      "内置纯客户端矢量 SVG 与高分屏 PNG 渲染管线，一键即可导出可直接用于演示汇报的高清导图。",
+      "在 OneHTML 零信任隔离沙盒中 100% 离线运行，不发起任何网络请求，确保个人笔记与架构大纲绝对私密。",
+    ],
+    highlights: [
+      "Live Markdown Outline to Interactive SVG Mindmap",
+      "Subtree Collapse, Node Search & 4 Color Themes",
+      "One-Click Vector SVG & High-DPI PNG Client Export",
+    ],
+    highlights_zh: [
+      "Markdown 缩进大纲实时渲染为交互式 SVG 矢量思维导图",
+      "支持节点折叠展开、关键词过滤高亮与 4 套主题切换",
+      "纯本地一键导出无损 SVG 矢量图与高清 PNG 图片",
+    ],
   },
   "json-regex-lab": {
-    tags: ["#WebTool","#Productivity","#JSON","#Regex","#DevTools","#SingleFileHTML"],
+    tags: ["#WebTool", "#Productivity", "#JSON", "#Regex", "#DevTools", "#SingleFileHTML"],
     sentences: [
       "JSON & Regex Lab is a lightweight single-file developer workbench combining an interactive JSON inspector and a real-time regular expression tester.",
       "In JSON mode, developers can format, minify, sort keys, unescape stringified payloads, pinpoint line-and-column syntax errors, and copy exact JSONPath expressions from a collapsible tree view.",
@@ -138,15 +359,49 @@ export const CURATED_WORK_METADATA = {
       "Because every operation runs locally in the browser inside one standalone HTML document, sensitive payloads and API logs never leave your machine.",
       "Launch it instantly inside OneHTML's isolated sandbox with zero installations, telemetry, or external network permissions.",
     ],
+    sentences_zh: [
+      "JSON & Regex Lab 是专为开发者打造的双模式单文件便携调试工作台，集成了交互式 JSON 树形解析器与正则表达式实时测试仪。",
+      "在 JSON 模式下，支持格式化、压缩、键名排序、反转义字符串、精准定位语法报错行列，以及点击树节点一键复制 JSONPath 路径。",
+      "切换至正则模式即可获得实时匹配高亮、JS 修饰符开关、捕获组明细拆解表、替换结果预览以及常用正则速查模板库。",
+      "所有解析与匹配计算均在单个 HTML 文件内本地完成，敏感的接口报文与生产日志绝不离开您的设备。",
+      "在 OneHTML 零信任隔离沙盒中即开即用，支持中英双语界面且无任何遥测或外链请求。",
+    ],
+    highlights: [
+      "JSON Formatter, Error Pinpointing & Click-to-Copy JSONPath",
+      "Live Regex Highlighter, Capture Group Table & Replace Preview",
+      "100% Client-Side Execution — Sensitive Logs Never Leave Device",
+    ],
+    highlights_zh: [
+      "JSON 格式化/压缩/语法报错行列定位与树形 JSONPath 一键复制",
+      "正则表达式实时高亮、捕获组拆解表格与替换结果实时预览",
+      "100% 本地浏览器沙盒计算，敏感报文与日志零外传",
+    ],
   },
   "css-gradient-studio": {
-    tags: ["#WebTool","#Productivity","#CSS","#DesignTools","#WCAG","#SingleFileHTML"],
+    tags: ["#WebTool", "#Productivity", "#CSS", "#DesignTools", "#WCAG", "#SingleFileHTML"],
     sentences: [
       "CSS Gradient Studio is a self-contained single-file design tool for crafting multi-stop linear, radial, and conic CSS gradients in the browser.",
       "Alongside interactive color-stop sliders, angle controls, and curated palette presets, it computes real-time WCAG 2.1 AA and AAA contrast ratios for light and dark foreground typography.",
       "Designers and frontend engineers can copy clean CSS background rules, structured :root custom properties, or Tailwind utility classes in a single click.",
       "The built-in rasterizer also exports ready-to-use 1200x630 PNG and vector SVG assets without relying on cloud servers or external libraries.",
       "Run and remix it instantaneously inside OneHTML's isolated sandbox environment with bilingual English and Chinese controls.",
+    ],
+    sentences_zh: [
+      "CSS Gradient Studio（渐变与调色板生成器）是一款集多色标线性、径向与角向 CSS 渐变设计于一体的零依赖单文件前端视觉工具。",
+      "除了直观的色标滑块、角度转盘与精选配色预设外，还内置了针对深浅前景文字的 WCAG 2.1 AA/AAA 无障碍对比度实时审计。",
+      "设计师与前端工程师可一键复制标准 CSS background 代码、`:root` CSS 变量定义或近似 Tailwind 工具类。",
+      "内置客户端光栅化引擎支持直接导出 `1200×630` 高清 PNG 与矢量 SVG 背景图，无需依赖云端服务或第三方库。",
+      "在 OneHTML 隔离沙盒中即刻运行与二次创作，原生支持中英双语切换。",
+    ],
+    highlights: [
+      "Multi-Stop Linear, Radial & Conic CSS Gradient Sculptor",
+      "Live WCAG 2.1 AA/AAA Text Contrast Accessibility Auditor",
+      "One-Click CSS Variables, Tailwind & 1200×630 PNG/SVG Export",
+    ],
+    highlights_zh: [
+      "多色标线性、径向与角向（Conic）CSS 渐变可视化调校",
+      "内置深浅色前景文字 WCAG 2.1 AA/AAA 无障碍对比度实时检测",
+      "一键复制 CSS 变量/Tailwind 代码并导出 1200×630 PNG/SVG",
     ],
   },
   "cellular-automata-sandbox": {
@@ -158,6 +413,23 @@ export const CURATED_WORK_METADATA = {
       "Built-in state serialization lets researchers and curious minds export or reload full grid snapshots as JSON or save crisp PNG captures with a single click.",
       "It executes entirely offline inside OneHTML's isolated zero-trust sandbox with bilingual English and Chinese controls and zero external dependencies.",
     ],
+    sentences_zh: [
+      "多规则细胞自动机交互沙盒（Procedural Cellular Automata Sandbox）将康威生命游戏（B3/S23）、布莱恩脑（Brian's Brain）与兰顿蚂蚁（Langton's Ant）融于单个零依赖 HTML5 文件中。",
+      "基于原生 HTML5 Canvas 2D 实现 60fps 高帧率演化，支持环形边界穿越与荧光余晖轨迹，直观展现复杂系统的涌现与自组织之美。",
+      "用户可自由调整画笔粗细涂抹细胞、加盖滑翔机印章、切换五套高对比度光谱调色盘，或一键生成高斯帕滑翔机枪（Gosper Gun）与脉冲星等经典图腾。",
+      "内置网格状态序列化功能，支持将当前演化快照一键导出为 JSON 存档或高清 PNG 图像。",
+      "在 OneHTML 零信任隔离沙盒中完全离线运行，支持中英双语界面与空格键快捷启停。",
+    ],
+    highlights: [
+      "3 Rulesets: Conway's Life, Brian's Brain & Langton's Ant",
+      "Classic Totem Presets (Gosper Glider Gun, Pulsar) & Brush Tools",
+      "Phosphor Trails, 5 Spectrum Palettes & JSON/PNG Snapshot Export",
+    ],
+    highlights_zh: [
+      "集齐康威生命游戏、布莱恩脑与兰顿蚂蚁三大经典自动机规则",
+      "内置滑翔机枪、脉冲星等经典图腾预设与自由画笔/印章工具",
+      "支持荧光余晖效果、5 套光谱配色以及 JSON/PNG 状态快照导出",
+    ],
   },
   "web-audio-synth-studio": {
     tags: ["#WebTool", "#WebAudio", "#AudioAPI", "#Canvas", "#GameDev", "#SingleFileHTML"],
@@ -167,6 +439,23 @@ export const CURATED_WORK_METADATA = {
       "A dual-canvas visualizer renders live time-domain oscilloscope waveforms, FFT frequency spectrum bars, and dynamic envelope curves while you compose on the 8/16-step matrix or keyboard.",
       "Indie game developers can trigger classic 8-bit arcade sound presets, synthesize offline 16-bit PCM .wav audio files, or copy ready-to-paste vanilla JavaScript sound effect functions.",
       "Everything runs client-side in OneHTML's isolated sandbox without external audio samples, libraries, or network requests.",
+    ],
+    sentences_zh: [
+      "Web Audio Synth Studio（复古芯片音乐与波表合成器工作台）是一款封装在单个 HTML 文件中的 8-bit 音效实验室与步进音序器。",
+      "完全基于浏览器原生 Web Audio API 驱动，集成方波、锯齿波、三角波与白噪声发生器，配备低通滤波器、滑音、颤音 LFO 以及可视化 ADSR 包络整形器。",
+      "双 Canvas 监视器可在演奏琴键或编排 8/16 步进音序矩阵时，同步绘制时域示波器波形、FFT 频谱柱与包络曲线。",
+      "独立游戏开发者可一键触发跳跃、激光、拾取金币、爆炸等经典街机预设，直接渲染下载 16-bit PCM `.wav` 音频文件，或一键复制零依赖 JS 音效函数代码。",
+      "无需任何外部音频采样或第三方库，在 OneHTML 隔离沙盒中纯本地实时合成。",
+    ],
+    highlights: [
+      "Native Web Audio Oscillators, ADSR Shaper & 16-Step Sequencer",
+      "Live Canvas Time-Domain Oscilloscope & FFT Spectrum Visualizer",
+      "One-Click 16-Bit .WAV Export & Zero-Dep Game JS SFX Generator",
+    ],
+    highlights_zh: [
+      "原生 Web Audio 多波形振荡器、ADSR 包络与 16 步进音序矩阵",
+      "双 Canvas 实时时域示波器、FFT 频谱与包络曲线可视化",
+      "支持一键导出 16-bit .wav 音频与自动生成游戏 JS 音效代码",
     ],
   },
   "svg-path-bezier-editor": {
@@ -178,6 +467,23 @@ export const CURATED_WORK_METADATA = {
       "An integrated CSS cubic-bezier() easing debugger lets you manipulate control points and compare custom spring or ease-out motion against a linear reference track in real time.",
       "Running locally inside OneHTML's secure sandbox, it delivers instant one-click code copying with zero external frameworks or telemetry.",
     ],
+    sentences_zh: [
+      "SVG Path & Cubic-Bezier Workbench（SVG 路径与贝塞尔曲线工作台）是将矢量路径可视化塑形与 CSS 缓动动画调试合二为一的零依赖单文件工具。",
+      "设计师与前端工程师可在精准吸附网格上直接拖拽锚点与切线控制柄，实时雕琢顺滑的三次贝塞尔矢量图形。",
+      "底部检查器同步生成精简的 SVG `<path d=\"...\">` 路径代码（支持坐标精度与闭合路径切换），并支持一键下载独立 `.svg` 矢量文件。",
+      "内置 CSS `cubic-bezier()` 缓动曲线对比实验室，拖动控制柄即可实时对比自定义弹性动画与线性基准轨迹。",
+      "在 OneHTML 安全隔离沙盒中纯本地运行，提供毫秒级响应与一键代码复制。",
+    ],
+    highlights: [
+      "Interactive SVG Cubic-Bezier Anchor & Tangent Handle Editor",
+      "Live CSS cubic-bezier() Motion Curve Comparator & Presets",
+      "Clean Minified <path d=\"...\"> Output & Standalone .SVG Export",
+    ],
+    highlights_zh: [
+      "交互式 SVG 三次贝塞尔锚点与切线控制柄可视化拖拽编辑",
+      "内置 CSS cubic-bezier() 缓动曲线实时动画对比调试器",
+      "实时输出精简 <path d=\"...\"> 代码并支持导出独立 .svg 文件",
+    ],
   },
   "7ff64f93-a1a6-4f4c-9618-23763484e1f2": {
     tags: ["#Canvas", "#ParticleSystem", "#GenerativeArt", "#Interactive", "#HTML5", "#SingleFileHTML"],
@@ -187,6 +493,23 @@ export const CURATED_WORK_METADATA = {
       "Whenever particles pass within a 110-pixel proximity threshold, the engine dynamically renders distance-weighted translucent vector filaments that weave an evolving star constellation.",
       "Moving a mouse cursor or sliding a finger across the screen creates a localized 140-pixel gravitational attraction field that gently pulls nearby nodes toward your trajectory.",
       "Archived byte-for-byte in OneHTML's isolated sandbox at just 2.2 KB, it demonstrates how pure vanilla JavaScript and Canvas 2D can deliver tactile visual art with zero dependencies.",
+    ],
+    sentences_zh: [
+      "Gravity（星轨引力粒子星座）是由社区创作者「孙猛」投稿的 HTML5 Canvas 2D 引力粒子物理与几何星座交互实验。",
+      "70 颗色彩斑斓的发光星尘节点在深空画布中带着半透明残影自由漂浮，并在视口边缘平滑反弹。",
+      "当任意两颗粒子进入 110 像素临界距离内时，引擎会根据距离动态绘制透明度渐变的几何连线，编织出不断演化的星轨网络。",
+      "移动鼠标或手指滑过屏幕即可在轨迹周围激发 140 像素半径的局部引力场，柔顺地牵引星尘聚拢。",
+      "作品以仅 2.2 KB 的极简体积字节级原样归档于 OneHTML 隔离沙盒，诠释了纯原生 JavaScript 与 Canvas 2D 的极客视觉美学。",
+    ],
+    highlights: [
+      "2.2KB Pure Canvas 2D Particle Constellation Mesh",
+      "Dynamic Proximity Vector Filaments & Motion Trails",
+      "Smooth Mouse & Touch Gravitational Attraction Field",
+    ],
+    highlights_zh: [
+      "仅 2.2KB 纯原生 Canvas 2D 实现的动态星轨粒子星座",
+      "基于临界距离权重的动态几何连线与半透明运动残影",
+      "灵敏响应鼠标与触屏轨迹的局部引力场聚拢交互",
     ],
   },
   "neon-pinball-physics": {
@@ -198,6 +521,23 @@ export const CURATED_WORK_METADATA = {
       "Every flipper snap, bumper chime, electromagnetic plunger launch, and jackpot arpeggio is synthesized procedurally in real time using the native Web Audio API.",
       "Designed for both desktop keyboards and mobile touchscreens with resilient sandboxed high-score persistence, it runs offline inside OneHTML's isolated runtime.",
     ],
+    sentences_zh: [
+      "Neon Cyber Pinball（霓虹赛博物理弹球台）是一款完全构建在单个零依赖 HTML5 文件内的 2D 刚体物理街机弹球游戏。",
+      "内置自研 8 子步进连续碰撞物理求解器，以 60fps 精准计算球体与胶囊形挡板的角速度冲量、三角弹射壁、升降护盾靶组与高速涡轮弹柱反弹。",
+      "玩家可点亮顶部 C-Y-B-E-R 五道过道灯赢取 25,000 分头奖並提升全场倍率至 5x，或将球打入右上角核心漩涡解锁狂暴的 3 球同台（Multiball）模式。",
+      "每一次挡板击球、弹柱撞击、电磁发射杆蓄力与大奖琶音均通过原生 Web Audio API 实时程序化合成。",
+      "同时适配桌面键盘与手机左右半屏触控，在 OneHTML 零信任隔离沙盒中提供畅快淋漓的赛博街机体验。",
+    ],
+    highlights: [
+      "8-Substep 2D Rigid-Body Pinball Physics & Angular Flippers",
+      "3-Ball Multiball Vortex Lock, Drop Targets & 5x Multiplier",
+      "Procedural Web Audio Synth SFX & Split-Screen Touch Play",
+    ],
+    highlights_zh: [
+      "8 子步进 2D 刚体弹球物理引擎与挡板角速度冲量传递",
+      "支持 3 球狂潮（Multiball）锁定、升降靶组与 5 倍积分奖励",
+      "Web Audio 实时合成街机音效，支持键盘与手机左右半屏触控",
+    ],
   },
   "dungeon-rogue-13k": {
     tags: ["#HTML5Game", "#Roguelike", "#Procedural", "#Canvas", "#WebAudio", "#SingleFileHTML"],
@@ -207,6 +547,23 @@ export const CURATED_WORK_METADATA = {
       "A real-time raycast line-of-sight Field of View (FOV) engine illuminates tiles within torchlight range while shrouding unexplored territory in tactical fog of war.",
       "Players engage in bump-to-attack melee combat, quaff Crimson Potions, unleash Area-of-Effect Arcane Nova Scrolls, and hear retro 8-bit chiptune sound effects synthesized via the Web Audio API.",
       "Featuring both keyboard WASD/Arrow controls and an on-screen mobile D-Pad with fault-tolerant local high-score tracking, it executes securely inside OneHTML's zero-trust sandbox.",
+    ],
+    sentences_zh: [
+      "Crypt of 13K（地牢微光）是一款采用纯原生 JavaScript 与 HTML5 Canvas 2D 打造的回合制程序化随机地牢肉鸽（Roguelike）游戏。",
+      "每次开局都会动态生成由房间与走廊交织的地下城，分布着哥布林、骸骨卫兵、虚空幽灵、宝箱以及镇守第 5 层的远古虚空魔龙 Boss。",
+      "内置实时射线视线（Raycast FOV）战争迷雾引擎，仅照亮火把视野半径内的砖块，已探索区域保留暗色地形记忆。",
+      "玩家通过碰撞式近战挥剑、饮用绯红生命药水、释放全屏奥术新星卷轴推进地牢，并伴随 Web Audio API 实时合成的 8-bit 芯片音效。",
+      "同时支持桌面端 WASD/方向键与移动端屏幕虚拟方向键/点格寻路，在 OneHTML 零信任隔离沙盒中安全运行。",
+    ],
+    highlights: [
+      "Procedural Dungeon Generator with Raycast Fog-of-War FOV",
+      "Tactical Turn-Based Combat, Arcane Scrolls & Floor 5 Dragon Boss",
+      "8-Bit Web Audio Chiptune SFX & Desktop/Mobile D-Pad Controls",
+    ],
+    highlights_zh: [
+      "程序化随机房间走廊生成与实时射线视线（Raycast FOV）迷雾",
+      "回合制碰撞近战、药水卷轴道具系统与第 5 层远古魔龙 Boss",
+      "8-bit 芯片合成音效，支持键盘操控与移动端屏幕虚拟方向键",
     ],
   },
   "suika-merge-drop": {
@@ -218,6 +575,104 @@ export const CURATED_WORK_METADATA = {
       "Harmonic pentatonic Web Audio chimes reward rapid chain combos, while a Gravity Pulse shockwave ability and a 3-second red Event Horizon overflow warning add strategic tension.",
       "Supporting seamless mouse or touch drag-and-release aiming alongside keyboard controls, it runs with zero external requests inside OneHTML's isolated sandbox.",
     ],
+    sentences_zh: [
+      "Orbital Merge（星体合成大西瓜）是一款灵感源自《合成大西瓜》的单文件 2D 物理星体合成休闲解谜游戏。",
+      "由 8 子步进圆形刚体碰撞与角速度滚动摩擦求解器驱动，各阶天体在深空引力井中呈现出逼真的弹跳、堆叠与挤压推开反馈。",
+      "当两颗同阶星体相碰时将瞬时融合并跃迁至下一演化阶段——从微小的流星尘、月球、地球、光环土星一路连锁合成至第 11 阶赫利俄斯太阳。",
+      "五声音阶 Web Audio 和弦音效为连续连锁合成提供悦耳反馈，更有引力脉冲震波技能与顶部红色视界线 3 秒溢出倒计时增添策略博弈。",
+      "完美支持鼠标/触屏滑动瞄准松手投落以及键盘操控，在 OneHTML 隔离沙盒中零外链流畅运行。",
+    ],
+    highlights: [
+      "11-Tier Stellar Evolution Chain with 2D Rolling Physics",
+      "Pentatonic Combo Audio Chimes & Gravity Pulse Shockwave",
+      "Smooth Touch/Mouse Drag-to-Drop & Next-Planet Preview",
+    ],
+    highlights_zh: [
+      "11 阶星体演化链（流星尘至太阳）与 2D 刚体滚动摩擦物理",
+      "五声音阶连击合成音效、引力脉冲震波与警戒线倒计时预警",
+      "支持触屏/鼠标滑动瞄准即放与下一颗星体实时预览",
+    ],
+  },
+  "mermaid-flow-studio": {
+    tags: ["#WebTool", "#Productivity", "#SVG", "#Mermaid", "#Diagram", "#SingleFileHTML"],
+    sentences: [
+      "FlowCanvas is a zero-dependency Mermaid-style text-to-diagram and architecture flowchart studio built entirely inside a single portable HTML5 file.",
+      "Developers and system architects can write declarative graph TD/LR or sequenceDiagram DSL on the left while an automatic layered DAG layout engine renders crisp vector SVG diagrams in real time.",
+      "It supports rectangle, rounded, diamond decision, and database cylinder node shapes, solid and dashed labeled connectors, and full sequence lifelines.",
+      "Unlike static diagram renderers, users can directly drag any rendered node on the interactive canvas to pin custom coordinates, pan and zoom smoothly, or switch across Cyber, Paper Blueprint, and Emerald themes.",
+      "One-click export pipelines generate standalone vector .svg markup or 2x Retina .png images locally inside OneHTML's zero-trust sandbox with zero network calls.",
+    ],
+    sentences_zh: [
+      "FlowCanvas（文本转架构图与流程图工作台）是一款 100% 纯原生、零外部依赖的类 Mermaid 声明式架构图与时序图单文件工具。",
+      "开发者与架构师只需在左侧编写 `graph TD/LR` 或 `sequenceDiagram` 文本语法，右侧内置的有向无环图（DAG）分层布局引擎即可实时渲染出清晰的 SVG 矢量图表。",
+      "全面支持矩形、圆角节点、菱形条件判断、圆柱体数据库等节点形态，支持实线/虚线带标签连接线以及多参与者时序生命线。",
+      "区别于静态渲染器，用户可直接在画布上用鼠标拖拽任意节点微调固定位置，支持滚轮缩放平移以及赛博暗色、纸张蓝图、翡翠矩阵三套主题切换。",
+      "内置纯本地导出管线，在 OneHTML 零信任隔离沙盒中一键复制/下载独立 `.svg` 矢量文件或 2x 高清 `.png` 架构图。",
+    ],
+    highlights: [
+      "Declarative Mermaid-Style Flowchart & Sequence DSL Parser",
+      "Auto Layered DAG Layout with Interactive Node Drag-Pinning",
+      "One-Click Vector SVG & 2x Retina PNG Client-Side Export",
+    ],
+    highlights_zh: [
+      "支持类 Mermaid 流程图（graph TD/LR）与时序图（sequenceDiagram）语法",
+      "自动 DAG 分层拓扑布局，支持鼠标直接拖拽画布节点微调位置",
+      "三套专业配色主题，纯本地一键导出无损 SVG 与 2x 高清 PNG",
+    ],
+  },
+  "csv-sql-pivot-bench": {
+    tags: ["#WebTool", "#DataAnalytics", "#CSV", "#SQL", "#Canvas", "#SingleFileHTML"],
+    sentences: [
+      "DataSlice is an in-browser CSV, TSV, and JSON data pivot and SQL-style query workbench engineered inside one zero-dependency HTML file.",
+      "Analysts and developers can paste raw data or import local files to automatically infer schemas, numeric columns, and KPI summary cards including row counts, SUM, AVG, and P95 percentiles.",
+      "An interactive query builder executes live WHERE condition filtering, GROUP BY multi-dimensional aggregations, and one-click ascending or descending column sorting.",
+      "Every query result is simultaneously visualized on a high-DPI HTML5 Canvas bar or trend line chart and echoed as a readable SQL SELECT statement.",
+      "Because all parsing and aggregation run 100% client-side inside OneHTML's isolated sandbox, confidential financial or API telemetry datasets never leave your browser.",
+    ],
+    sentences_zh: [
+      "DataSlice（CSV/JSON 本地数据透视与查询分析台）是一款浓缩在单个 HTML 文件中的零上传本地数据分析与透视工作台。",
+      "数据分析师与开发者可直接粘贴或导入本地 CSV、TSV 或 JSON 数据集，引擎将自动推断字段类型并实时计算匹配行数、总和（SUM）、均值（AVG）与 P95 分位值卡片。",
+      "交互式类 SQL 查询面板支持 `WHERE` 表达式过滤、`GROUP BY` 分组聚合（SUM / AVG / COUNT / MAX / MIN）以及点击任意表头快速升降序排列。",
+      "透视结果会同步在高清 HTML5 Canvas 上渲染为柱状对比图或折线趋势图，并实时回显对应的标准 SQL 查询语句。",
+      "所有解析与聚合计算 100% 在 OneHTML 本地浏览器沙盒内完成，确保敏感业务报表与接口日志零上传、零泄密。",
+    ],
+    highlights: [
+      "Auto CSV/TSV/JSON Parser with Live SUM, AVG & P95 KPI Cards",
+      "SQL-Style WHERE Filtering, GROUP BY Pivot & Column Sorting",
+      "Live Canvas Bar/Trend Charts & Markdown/CSV/JSON Export",
+    ],
+    highlights_zh: [
+      "自动识别 CSV/TSV/JSON 格式，实时计算 SUM / AVG / P95 核心指标卡",
+      "类 SQL WHERE 过滤、GROUP BY 分组透视聚合与表头点击排序",
+      "内置 Canvas 柱状图/趋势图可视化，支持一键复制 Markdown 表与导出 CSV",
+    ],
+  },
+  "jwt-diff-cron-swissknife": {
+    tags: ["#WebTool", "#DevTools", "#JWT", "#Crypto", "#Productivity", "#SingleFileHTML"],
+    sentences: [
+      "DevKnife is a 4-in-1 offline developer utility suite combining a JWT inspector, a Myers LCS code diff viewer, a 5-field Cron schedule simulator, and a Web Crypto codec workbench in one HTML file.",
+      "The JWT module decodes header and payload claims, checks token expiration timestamps, and performs real cryptographic HMAC-SHA256 signature verification and token re-signing via the native Web Crypto API.",
+      "The Diff module computes unified line-by-line additions and deletions between two configuration or code blocks with instant patch copying.",
+      "The Cron module parses standard 5-field cron expressions into human-readable rules and simulates the next 8 exact execution timestamps in both UTC and local time.",
+      "Running entirely offline inside OneHTML's zero-trust sandbox, it ensures production JWT secrets, API tokens, and private configs never touch an external server.",
+    ],
+    sentences_zh: [
+      "DevKnife（JWT / 代码 Diff / Cron 全栈瑞士军刀）将全栈开发者最高频使用的四大核心调试工具集结于单一零依赖 HTML 文件中。",
+      "JWT 模块不仅支持 Header 与 Payload 实时解码和过期时间（exp）校验，更基于浏览器原生 Web Crypto API 实现真实的 HMAC-SHA256 签名验证与在线编辑重签发。",
+      "代码 Diff 模块采用经典 Myers LCS 最长公共子序列算法，实时生成双栏文本或配置文件的逐行增删对比视图（Unified Diff）并支持一键复制 Patch。",
+      "Cron 模块支持标准 5 段式定时表达式解析，自动推演并列出未来 8 次精确触发执行的 UTC 与本地时间；同时附带 SHA-256/512 哈希、UUID v4、Base64URL 与时间戳转换器。",
+      "在 OneHTML 零信任隔离沙盒中 100% 离线运行，生产环境 JWT 密钥、Token 与私密配置绝不触网外传。",
+    ],
+    highlights: [
+      "Web Crypto HMAC-SHA256 JWT Signature Verifier & Re-Signer",
+      "Unified Myers LCS Line-by-Line Code & Config Diff Engine",
+      "5-Field Cron Next-8-Runs Simulator, SHA-256/512 & Epoch Tools",
+    ],
+    highlights_zh: [
+      "基于原生 Web Crypto API 的 JWT 解码、过期检测与 HS256 签名校验重签",
+      "Myers LCS 逐行代码/配置差异对比（Unified Diff）与补丁复制",
+      "5 段式 Cron 未来 8 次触发时间推演 + SHA-256/512/UUID/时间戳工具箱",
+    ],
   },
 };
 
@@ -227,7 +682,11 @@ export function getWorkEnrichedDetails(work) {
     return {
       tags: curated.tags,
       sentences: curated.sentences,
+      sentences_zh: curated.sentences_zh || [],
+      highlights: curated.highlights || [],
+      highlights_zh: curated.highlights_zh || [],
       descriptionFull: curated.sentences.join(" "),
+      descriptionFull_zh: (curated.sentences_zh || []).join(""),
       metaDescription: curated.sentences.slice(0, 2).join(" "),
     };
   }
@@ -280,7 +739,17 @@ export function getWorkEnrichedDetails(work) {
         ? "interactive visual experiment"
         : "lightweight web tool";
 
+  const categoryLabelZh =
+    work.category === "game"
+      ? "单文件 HTML5 游戏"
+      : work.category === "visual"
+        ? "交互式视觉艺术实验"
+        : "轻量级单文件 Web 工具";
+
   const cleanDesc = (work.description || "").trim().replace(/\.+$/, "");
+  const cleanDescZh = (work.description_zh || work.description || "").trim().replace(/[。.]$/, "");
+  const titleZh = work.title_zh || work.title;
+
   const sentences = [
     `${work.title} is an engaging single-file ${categoryLabel} created by ${work.credit || "an independent developer"}.`,
     cleanDesc ? `${cleanDesc}.` : "It delivers a self-contained, responsive browser experience with smooth performance.",
@@ -289,10 +758,34 @@ export function getWorkEnrichedDetails(work) {
     `Launch ${work.title} instantly in your web browser, explore interactive controls, and share this single-file creation with the web community.`,
   ];
 
+  const sentences_zh = [
+    `${titleZh} 是由 ${work.credit || "独立开发者"} 创作的${categoryLabelZh}。`,
+    cleanDescZh ? `${cleanDescZh}。` : "作品提供开箱即用、响应迅速的纯浏览器交互体验。",
+    "整套应用完整封装在单个便携 HTML 文件中，纯客户端本地运行，无需任何外部构建工具或服务端依赖。",
+    "运行于 OneHTML 零信任安全隔离沙盒内，严格执行内容安全策略（CSP）且无任何第三方追踪。",
+    `在浏览器中即刻启动 ${titleZh}，探索交互功能或导出单文件源码。`,
+  ];
+
+  const highlights = [
+    "Self-Contained Single-File HTML5 Architecture",
+    "Instant Client-Side Execution in Zero-Trust Sandbox",
+    "Zero External Dependencies or Third-Party Tracking",
+  ];
+
+  const highlights_zh = [
+    "纯单文件 HTML5 独立封装架构",
+    "OneHTML 零信任隔离沙盒客户端即开即用",
+    "零外部依赖、零网络追踪与离线可用性",
+  ];
+
   return {
     tags: Array.from(tags),
     sentences,
+    sentences_zh,
+    highlights,
+    highlights_zh,
     descriptionFull: sentences.join(" "),
+    descriptionFull_zh: sentences_zh.join(""),
     metaDescription: sentences.slice(0, 2).join(" "),
   };
 }

@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DataSlice — Local CSV/JSON Pivot &amp; Query Bench</title>
+<!-- MIT License | Copyright (c) 2026 OneHTML Lab | Zero-Dependency Single-File HTML5 Utility -->
+<style>
+  :root {
+    --bg: #0b1118;
+    --panel: #121a24;
+    --panel-alt: #182330;
+    --border: #253345;
+    --ink: #ecf2f8;
+    --muted: #8b9eb7;
+    --accent: #10b981;
+    --accent-2: #0ea5e9;
+    --warn: #f59e0b;
+    --err: #fb7185;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+  }
+  .topbar {
+    height: 52px;
+    padding: 0 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .badge {
+    background: linear-gradient(135deg, #10b981, #0284c7);
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .btn, .select, .input {
+    background: var(--panel-alt);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font);
+    outline: none;
+  }
+  .btn, .select {
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+  .btn:hover, .select:hover, .input:focus {
+    border-color: var(--accent);
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    border: none;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+  @media (max-width: 860px) {
+    .workspace {
+      grid-template-columns: 1fr;
+      grid-template-rows: 42% 58%;
+    }
+  }
+  .left-pane {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .section-head {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .raw-input {
+    flex: 1;
+    width: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11.8px;
+    line-height: 1.5;
+    padding: 10px 12px;
+    min-height: 120px;
+  }
+  .query-panel {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--panel-alt);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .right-pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--bg);
+  }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .kpi-card {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .kpi-label {
+    font-size: 10.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .kpi-val {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--accent);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chart-box {
+    height: 185px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  #chartCanvas {
+    width: 100%;
+    height: 145px;
+    display: block;
+  }
+  .table-wrap {
+    flex: 1;
+    overflow: auto;
+    padding: 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-family: var(--mono);
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--panel-alt);
+    color: var(--ink);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  thead th:hover {
+    color: var(--accent);
+  }
+  tbody td {
+    padding: 7px 10px;
+    border-bottom: 1px solid rgba(37, 51, 69, 0.55);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  tbody tr:hover {
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .num-cell {
+    text-align: right;
+    color: #38bdf8;
+  }
+  .sql-preview {
+    padding: 6px 12px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .toast {
+    position: fixed;
+    top: 62px;
+    right: 16px;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    color: var(--ink);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: all 0.2s ease;
+    pointer-events: none;
+    z-index: 40;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">DATA::SLICE</span>
+      <span id="appTitle">DataSlice · Local CSV/JSON Pivot &amp; Query Bench</span>
+    </div>
+    <div class="toolbar">
+      <select class="select" id="datasetSelect" aria-label="Sample Dataset">
+        <option value="llm">Dataset: LLM API Cost &amp; Latency Logs</option>
+        <option value="saas">Dataset: Global SaaS MRR &amp; Churn</option>
+        <option value="edge">Dataset: Edge Worker Benchmark</option>
+      </select>
+      <label class="btn" for="fileUpload">📂 <span data-i18n="upload">Import CSV/JSON</span></label>
+      <input type="file" id="fileUpload" accept=".csv,.tsv,.json" style="display:none" />
+      <button class="btn" id="btnCopyMd">📋 <span data-i18n="copyMd">Copy Markdown</span></button>
+      <button class="btn" id="btnExportJson">⬇ JSON</button>
+      <button class="btn primary" id="btnExportCsv">⬇ CSV</button>
+      <button class="btn" id="btnLang">中 / EN</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="left-pane">
+      <div class="section-head">
+        <span data-i18n="rawHeader">RAW CSV / TSV / JSON INPUT</span>
+        <span id="formatBadge" style="color:var(--accent);">CSV</span>
+      </div>
+      <textarea class="raw-input" id="rawInput" spellcheck="false" aria-label="Raw CSV or JSON Input"></textarea>
+
+      <div class="query-panel">
+        <div style="font-size:11.5px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between;">
+          <span data-i18n="queryBuilder">SQL-STYLE PIVOT &amp; FILTER</span>
+          <button class="btn" id="btnResetQuery" style="padding:2px 7px;font-size:11px;" data-i18n="reset">Reset</button>
+        </div>
+        <div class="field-row">
+          <span data-i18n="whereLabel">WHERE</span>
+          <input class="input" id="whereInput" placeholder="e.g. latency_ms < 500 or region = US" />
+        </div>
+        <div class="field-row">
+          <span data-i18n="groupLabel">GROUP BY</span>
+          <select class="select" id="groupSelect"></select>
+        </div>
+        <div class="field-row">
+          <span data-i18n="aggLabel">AGGREGATE</span>
+          <div style="display:grid;grid-template-columns:92px 1fr;gap:5px;">
+            <select class="select" id="aggFunc">
+              <option value="NONE">Raw Rows</option>
+              <option value="SUM">SUM(col)</option>
+              <option value="AVG">AVG(col)</option>
+              <option value="COUNT">COUNT(*)</option>
+              <option value="MAX">MAX(col)</option>
+              <option value="MIN">MIN(col)</option>
+            </select>
+            <select class="select" id="aggCol"></select>
+          </div>
+        </div>
+        <div class="field-row">
+          <span data-i18n="chartTypeLabel">CHART</span>
+          <select class="select" id="chartType">
+            <option value="bar">Horizontal / Vertical Bar Chart</option>
+            <option value="line">Trend Line &amp; Area Chart</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <main class="right-pane">
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kRows">Matched Rows</div>
+          <div class="kpi-val" id="kpiRows">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" id="kpiSumLabel">SUM</div>
+          <div class="kpi-val" id="kpiSum">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" id="kpiAvgLabel">MEAN / AVG</div>
+          <div class="kpi-val" id="kpiAvg">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" id="kpiP95Label">P95 / MAX</div>
+          <div class="kpi-val" id="kpiP95">0</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-header">
+          <span id="chartTitle">Visual Distribution</span>
+          <span data-i18n="clickSortHint">Click any table column header below to sort ↑↓</span>
+        </div>
+        <canvas id="chartCanvas"></canvas>
+      </div>
+
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="sql-preview">
+        <span id="sqlEcho">SELECT * FROM dataset</span>
+        <span data-i18n="privacyNote">100% Local Sandbox Execution · Zero Network Upload</span>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+(() => {
+  const I18N = {
+    en: {
+      title: "DataSlice · Local CSV/JSON Pivot & Query Bench",
+      upload: "Import CSV/JSON",
+      copyMd: "Copy Markdown",
+      rawHeader: "RAW CSV / TSV / JSON INPUT",
+      queryBuilder: "SQL-STYLE PIVOT & FILTER",
+      reset: "Reset",
+      whereLabel: "WHERE",
+      groupLabel: "GROUP BY",
+      aggLabel: "AGGREGATE",
+      chartTypeLabel: "CHART",
+      kRows: "Matched Rows",
+      clickSortHint: "Click any table header to sort ↑↓",
+      privacyNote: "100% Local In-Browser Engine · Zero Network Calls",
+      copiedMd: "Markdown table copied to clipboard!",
+      exportedCsv: "Downloaded queried result as .csv!",
+      exportedJson: "Downloaded queried result as .json!"
+    },
+    zh: {
+      title: "DataSlice · CSV/JSON 本地数据透视与查询分析台",
+      upload: "导入 CSV/JSON",
+      copyMd: "复制 Markdown 表",
+      rawHeader: "原始 CSV / TSV / JSON 数据源",
+      queryBuilder: "类 SQL 数据透视与过滤引擎",
+      reset: "重置条件",
+      whereLabel: "过滤 WHERE",
+      groupLabel: "分组维度",
+      aggLabel: "聚合指标",
+      chartTypeLabel: "可视化图表",
+      kRows: "匹配行数",
+      clickSortHint: "点击下方任意表头可切换升序/降序 ↑↓",
+      privacyNote: "100% 本地浏览器沙盒计算 · 敏感数据零上传",
+      copiedMd: "Markdown 表格已复制到剪贴板！",
+      exportedCsv: "已导出当前透视结果 .csv 文件！",
+      exportedJson: "已导出当前透视结果 .json 文件！"
+    }
+  };
+
+  const SAMPLES = {
+    llm: `model,provider,region,requests,tokens_k,cost_usd,latency_ms
+gpt-5.2-turbo,OpenAI,US-East,1420,985.4,19.71,310
+claude-4-sonnet,Anthropic,US-West,1180,860.2,17.20,285
+gemini-2.5-flash,Google,Asia-East,2650,1540.0,6.16,145
+deepseek-v3.2,DeepSeek,Asia-East,3120,2190.5,3.29,190
+gpt-5.2-turbo,OpenAI,EU-Central,890,612.0,12.24,360
+claude-4-sonnet,Anthropic,EU-Central,760,540.8,10.82,325
+qwen-3-max,Alibaba,Asia-East,1940,1310.0,5.24,165
+llama-4-70b,Groq,US-East,2280,1480.6,4.44,95
+gemini-2.5-pro,Google,US-West,640,520.0,13.00,410`,
+
+    saas: `[
+  {"plan": "Enterprise", "segment": "AI Lab", "region": "North America", "accounts": 42, "mrr_usd": 84000, "churn_pct": 0.8},
+  {"plan": "Pro Team", "segment": "DevTools", "region": "Europe", "accounts": 215, "mrr_usd": 32250, "churn_pct": 2.1},
+  {"plan": "Pro Team", "segment": "DevTools", "region": "APAC", "accounts": 310, "mrr_usd": 46500, "churn_pct": 1.9},
+  {"plan": "Starter", "segment": "Indie", "region": "North America", "accounts": 1280, "mrr_usd": 25600, "churn_pct": 4.2},
+  {"plan": "Enterprise", "segment": "FinTech", "region": "Europe", "accounts": 28, "mrr_usd": 61600, "churn_pct": 0.5},
+  {"plan": "Starter", "segment": "Indie", "region": "APAC", "accounts": 1640, "mrr_usd": 32800, "churn_pct": 3.8},
+  {"plan": "Enterprise", "segment": "AI Lab", "region": "APAC", "accounts": 35, "mrr_usd": 70000, "churn_pct": 1.1}
+]`,
+
+    edge: `pop_node,runtime,protocol,rps,p95_ms,cache_hit_pct,error_rate
+HKG-HongKong,Cloudflare-Worker,HTTP/3,18400,14.2,96.4,0.01
+SJC-SiliconValley,Cloudflare-Worker,HTTP/3,22100,11.8,97.1,0.01
+FRA-Frankfurt,Cloudflare-Worker,HTTP/2,16900,18.5,94.8,0.02
+NRT-Tokyo,Cloudflare-Worker,HTTP/3,20500,12.4,96.9,0.01
+SIN-Singapore,Deno-Deploy,HTTP/2,11300,27.6,89.2,0.04
+IAD-Virginia,Vercel-Edge,HTTP/2,13800,23.1,91.5,0.03
+LHR-London,Cloudflare-Worker,HTTP/3,15700,15.9,95.5,0.01`
+  };
+
+  let lang = (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+  let rawRows = [];
+  let columns = [];
+  let numericCols = [];
+  let currentResult = [];
+  let currentCols = [];
+  let sortCol = null;
+  let sortAsc = false;
+
+  const rawInput = document.getElementById("rawInput");
+  const whereInput = document.getElementById("whereInput");
+  const groupSelect = document.getElementById("groupSelect");
+  const aggFunc = document.getElementById("aggFunc");
+  const aggCol = document.getElementById("aggCol");
+  const chartType = document.getElementById("chartType");
+  const formatBadge = document.getElementById("formatBadge");
+  const toastEl = document.getElementById("toast");
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+  }
+
+  function applyLang() {
+    const dict = I18N[lang];
+    document.getElementById("appTitle").textContent = dict.title;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      if (dict[k]) el.textContent = dict[k];
+    });
+  }
+
+  function parseCSVLine(line, delim) {
+    const out = [];
+    let cur = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === delim && !inQuotes) {
+        out.push(cur.trim());
+        cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur.trim());
+    return out;
+  }
+
+  function parseDataset(text) {
+    const trimmed = text.trim();
+    if (!trimmed) return { cols: [], rows: [], format: "EMPTY" };
+
+    if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        const arr = Array.isArray(parsed) ? parsed : (parsed.data || [parsed]);
+        const colSet = new Set();
+        arr.forEach(item => {
+          if (item && typeof item === "object") {
+            Object.keys(item).forEach(k => colSet.add(k));
+          }
+        });
+        const cols = Array.from(colSet);
+        const rows = arr.map(item => {
+          const obj = {};
+          cols.forEach(c => {
+            const v = item[c];
+            const num = typeof v === "number" ? v : (v !== "" && v !== null && !isNaN(Number(v)) ? Number(v) : v);
+            obj[c] = num;
+          });
+          return obj;
+        });
+        return { cols, rows, format: "JSON" };
+      } catch {
+        // Fallback to CSV
+      }
+    }
+
+    const lines = trimmed.split(/\r?\n/).filter(l => l.trim());
+    const firstLine = lines[0] || "";
+    const delim = firstLine.includes("\t") ? "\t" : ",";
+    const headers = parseCSVLine(firstLine, delim).map((h, i) => h || `col_${i + 1}`);
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      const vals = parseCSVLine(lines[i], delim);
+      if (vals.length === 1 && vals[0] === "") continue;
+      const obj = {};
+      headers.forEach((h, idx) => {
+        const raw = vals[idx] !== undefined ? vals[idx] : "";
+        const num = raw !== "" && !isNaN(Number(raw)) ? Number(raw) : raw;
+        obj[h] = num;
+      });
+      rows.push(obj);
+    }
+    return { cols: headers, rows, format: delim === "\t" ? "TSV" : "CSV" };
+  }
+
+  function detectColumns() {
+    const parsed = parseDataset(rawInput.value);
+    columns = parsed.cols;
+    rawRows = parsed.rows;
+    formatBadge.textContent = `${parsed.format} · ${rawRows.length} rows`;
+
+    numericCols = columns.filter(c => rawRows.some(r => typeof r[c] === "number"));
+    const prevGroup = groupSelect.value;
+    const prevAggCol = aggCol.value;
+
+    groupSelect.innerHTML = `<option value="">(None — Detail View)</option>` +
+      columns.map(c => `<option value="${c}">${c}</option>`).join("");
+    aggCol.innerHTML = (numericCols.length ? numericCols : columns)
+      .map(c => `<option value="${c}">${c}</option>`).join("");
+
+    if (columns.includes(prevGroup)) groupSelect.value = prevGroup;
+    if (numericCols.includes(prevAggCol)) aggCol.value = prevAggCol;
+    else if (numericCols.length > 0) aggCol.value = numericCols[numericCols.length - 1];
+  }
+
+  function matchesWhere(row, expr) {
+    const q = expr.trim();
+    if (!q) return true;
+    // Support column op value, e.g. cost_usd > 10 or provider = OpenAI
+    const m = q.match(/^([A-Za-z0-9_]+)\s*(>=|<=|!=|=|>|<|~|contains)\s*(.+)$/i);
+    if (m) {
+      const col = m[1];
+      const op = m[2].toLowerCase();
+      const rhsRaw = m[3].trim().replace(/^['"]|['"]$/g, "");
+      if (!(col in row)) return true;
+      const lhs = row[col];
+      const rhsNum = !isNaN(Number(rhsRaw)) ? Number(rhsRaw) : null;
+      if (typeof lhs === "number" && rhsNum !== null) {
+        if (op === ">") return lhs > rhsNum;
+        if (op === "<") return lhs < rhsNum;
+        if (op === ">=") return lhs >= rhsNum;
+        if (op === "<=") return lhs <= rhsNum;
+        if (op === "=") return lhs === rhsNum;
+        if (op === "!=") return lhs !== rhsNum;
+      }
+      const lhsStr = String(lhs).toLowerCase();
+      const rhsStr = rhsRaw.toLowerCase();
+      if (op === "=") return lhsStr === rhsStr;
+      if (op === "!=") return lhsStr !== rhsStr;
+      if (op === "~" || op === "contains") return lhsStr.includes(rhsStr);
+    }
+    // Free-text substring match across all columns
+    const lower = q.toLowerCase();
+    return Object.values(row).some(v => String(v).toLowerCase().includes(lower));
+  }
+
+  function runQuery() {
+    const whereExpr = whereInput.value.trim();
+    const filtered = rawRows.filter(r => matchesWhere(r, whereExpr));
+
+    const gCol = groupSelect.value;
+    const fn = aggFunc.value;
+    const targetCol = aggCol.value || numericCols[0] || columns[0] || "";
+
+    // Compute KPI metrics on filtered dataset for targetCol
+    const nums = filtered.map(r => Number(r[targetCol])).filter(n => !isNaN(n));
+    const sumVal = nums.reduce((a, b) => a + b, 0);
+    const avgVal = nums.length ? sumVal / nums.length : 0;
+    const sortedNums = [...nums].sort((a, b) => a - b);
+    const p95Val = sortedNums.length ? sortedNums[Math.min(sortedNums.length - 1, Math.floor(sortedNums.length * 0.95))] : 0;
+
+    document.getElementById("kpiRows").textContent = filtered.length.toLocaleString();
+    document.getElementById("kpiSumLabel").textContent = `SUM(${targetCol || "-"})`;
+    document.getElementById("kpiSum").textContent = sumVal.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    document.getElementById("kpiAvgLabel").textContent = `AVG(${targetCol || "-"})`;
+    document.getElementById("kpiAvg").textContent = avgVal.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    document.getElementById("kpiP95Label").textContent = `P95(${targetCol || "-"})`;
+    document.getElementById("kpiP95").textContent = p95Val.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+    if (gCol && fn !== "NONE") {
+      const groups = new Map();
+      filtered.forEach(r => {
+        const key = String(r[gCol] ?? "(null)");
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(r);
+      });
+      const metricColName = fn === "COUNT" ? "count" : `${fn.toLowerCase()}_${targetCol}`;
+      const out = [];
+      groups.forEach((items, key) => {
+        const vals = items.map(it => Number(it[targetCol])).filter(n => !isNaN(n));
+        let aggValue = 0;
+        if (fn === "COUNT") aggValue = items.length;
+        else if (fn === "SUM") aggValue = vals.reduce((a, b) => a + b, 0);
+        else if (fn === "AVG") aggValue = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+        else if (fn === "MAX") aggValue = vals.length ? Math.max(...vals) : 0;
+        else if (fn === "MIN") aggValue = vals.length ? Math.min(...vals) : 0;
+        out.push({
+          [gCol]: key,
+          rows_count: items.length,
+          [metricColName]: Number(aggValue.toFixed(2))
+        });
+      });
+      currentCols = [gCol, "rows_count", metricColName];
+      currentResult = out;
+    } else {
+      currentCols = [...columns];
+      currentResult = filtered.map(r => ({ ...r }));
+    }
+
+    if (sortCol && currentCols.includes(sortCol)) {
+      currentResult.sort((a, b) => {
+        const va = a[sortCol], vb = b[sortCol];
+        if (typeof va === "number" && typeof vb === "number") {
+          return sortAsc ? va - vb : vb - va;
+        }
+        return sortAsc
+          ? String(va).localeCompare(String(vb))
+          : String(vb).localeCompare(String(va));
+      });
+    }
+
+    // Echo SQL
+    const selectClause = (gCol && fn !== "NONE")
+      ? `${gCol}, COUNT(*) AS rows_count, ${fn}(${fn === "COUNT" ? "*" : targetCol})`
+      : "*";
+    const whereClause = whereExpr ? ` WHERE ${whereExpr}` : "";
+    const groupClause = (gCol && fn !== "NONE") ? ` GROUP BY ${gCol}` : "";
+    const orderClause = sortCol ? ` ORDER BY ${sortCol} ${sortAsc ? "ASC" : "DESC"}` : "";
+    document.getElementById("sqlEcho").textContent = `SELECT ${selectClause} FROM dataset${whereClause}${groupClause}${orderClause}`;
+
+    renderTable();
+    renderChart(gCol, fn, targetCol);
+  }
+
+  function renderTable() {
+    const thead = document.getElementById("tableHead");
+    const tbody = document.getElementById("tableBody");
+    thead.innerHTML = `<tr>${currentCols.map(c => {
+      const arrow = sortCol === c ? (sortAsc ? " ▲" : " ▼") : "";
+      return `<th data-col="${c}">${c}${arrow}</th>`;
+    }).join("")}</tr>`;
+
+    thead.querySelectorAll("th").forEach(th => {
+      th.addEventListener("click", () => {
+        const c = th.getAttribute("data-col");
+        if (sortCol === c) sortAsc = !sortAsc;
+        else { sortCol = c; sortAsc = false; }
+        runQuery();
+      });
+    });
+
+    tbody.innerHTML = currentResult.map(row => {
+      return `<tr>${currentCols.map(c => {
+        const v = row[c];
+        const isNum = typeof v === "number";
+        const disp = isNum ? v.toLocaleString(undefined, { maximumFractionDigits: 3 }) : String(v ?? "");
+        return `<td class="${isNum ? "num-cell" : ""}">${disp.replace(/</g, "&lt;")}</td>`;
+      }).join("")}</tr>`;
+    }).join("");
+  }
+
+  function renderChart(gCol, fn, targetCol) {
+    const canvas = document.getElementById("chartCanvas");
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(300, rect.width * dpr);
+    canvas.height = Math.max(120, rect.height * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    const W = rect.width || 600;
+    const H = rect.height || 145;
+    ctx.clearRect(0, 0, W, H);
+
+    if (!currentResult.length || !currentCols.length) return;
+    const labelKey = gCol && fn !== "NONE" ? gCol : currentCols[0];
+    const valueKey = gCol && fn !== "NONE"
+      ? currentCols[currentCols.length - 1]
+      : (numericCols.includes(targetCol) ? targetCol : (numericCols[0] || currentCols[currentCols.length - 1]));
+
+    document.getElementById("chartTitle").textContent = `${valueKey} by ${labelKey}`;
+
+    const items = currentResult.slice(0, 12).map(r => ({
+      label: String(r[labelKey] ?? "").slice(0, 14),
+      val: Number(r[valueKey]) || 0
+    }));
+    const maxVal = Math.max(1, ...items.map(d => d.val));
+    const padL = 48, padR = 20, padT = 16, padB = 26;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    // Grid lines
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 3; i++) {
+      const y = padT + (plotH * i) / 3;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(W - padR, y);
+      ctx.stroke();
+    }
+
+    const stepX = plotW / Math.max(1, items.length);
+    if (chartType.value === "line") {
+      ctx.beginPath();
+      items.forEach((d, idx) => {
+        const x = padL + idx * stepX + stepX / 2;
+        const y = padT + plotH - (d.val / maxVal) * plotH;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      items.forEach((d, idx) => {
+        const x = padL + idx * stepX + stepX / 2;
+        const y = padT + plotH - (d.val / maxVal) * plotH;
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else {
+      const barW = Math.max(14, Math.min(48, stepX * 0.62));
+      items.forEach((d, idx) => {
+        const x = padL + idx * stepX + (stepX - barW) / 2;
+        const bh = Math.max(2, (d.val / maxVal) * plotH);
+        const y = padT + plotH - bh;
+        const grad = ctx.createLinearGradient(0, y, 0, padT + plotH);
+        grad.addColorStop(0, "#10b981");
+        grad.addColorStop(1, "#0284c7");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, y, barW, bh, 4);
+        ctx.fill();
+
+        ctx.fillStyle = "#ecf2f8";
+        ctx.font = "600 10px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(d.val.toLocaleString(undefined, { maximumFractionDigits: 1 }), x + barW / 2, Math.max(11, y - 4));
+      });
+    }
+
+    // X labels
+    ctx.fillStyle = "#8b9eb7";
+    ctx.font = "10px -apple-system, Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    items.forEach((d, idx) => {
+      const x = padL + idx * stepX + stepX / 2;
+      ctx.fillText(d.label, x, H - 8);
+    });
+  }
+
+  // Event bindings
+  rawInput.addEventListener("input", () => {
+    detectColumns();
+    runQuery();
+  });
+  [whereInput, groupSelect, aggFunc, aggCol, chartType].forEach(el => {
+    el.addEventListener("input", () => {
+      if (el === groupSelect && groupSelect.value && aggFunc.value === "NONE") {
+        aggFunc.value = "SUM";
+      }
+      runQuery();
+    });
+  });
+
+  document.getElementById("datasetSelect").addEventListener("change", (e) => {
+    rawInput.value = SAMPLES[e.target.value] || SAMPLES.llm;
+    sortCol = null;
+    whereInput.value = "";
+    groupSelect.value = "";
+    aggFunc.value = "NONE";
+    detectColumns();
+    runQuery();
+  });
+
+  document.getElementById("btnResetQuery").addEventListener("click", () => {
+    whereInput.value = "";
+    groupSelect.value = "";
+    aggFunc.value = "NONE";
+    sortCol = null;
+    runQuery();
+  });
+
+  document.getElementById("fileUpload").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      rawInput.value = String(reader.result || "");
+      sortCol = null;
+      detectColumns();
+      runQuery();
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("btnCopyMd").addEventListener("click", async () => {
+    if (!currentCols.length) return;
+    const header = `| ${currentCols.join(" | ")} |`;
+    const sep = `| ${currentCols.map(() => "---").join(" | ")} |`;
+    const body = currentResult.map(r => `| ${currentCols.map(c => String(r[c] ?? "")).join(" | ")} |`).join("\n");
+    const md = `${header}\n${sep}\n${body}`;
+    try {
+      await navigator.clipboard.writeText(md);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = md;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showToast(I18N[lang].copiedMd);
+  });
+
+  document.getElementById("btnExportCsv").addEventListener("click", () => {
+    const lines = [currentCols.join(",")];
+    currentResult.forEach(r => {
+      lines.push(currentCols.map(c => {
+        const s = String(r[c] ?? "");
+        return s.includes(",") || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
+      }).join(","));
+    });
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "dataslice-result.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(I18N[lang].exportedCsv);
+  });
+
+  document.getElementById("btnExportJson").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(currentResult, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "dataslice-result.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(I18N[lang].exportedJson);
+  });
+
+  document.getElementById("btnLang").addEventListener("click", () => {
+    lang = lang === "zh" ? "en" : "zh";
+    applyLang();
+  });
+
+  window.addEventListener("resize", () => runQuery());
+
+  // Init with default LLM dataset and pivot example
+  rawInput.value = SAMPLES.llm;
+  applyLang();
+  detectColumns();
+  runQuery();
+})();
+</script>
+</body>
+</html>

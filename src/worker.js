@@ -1,6 +1,13 @@
 import { previewRunnerHtml } from "./preview-runner.js";
 import { getWorkEnrichedDetails } from "./seo-meta.js";
 import {
+  TOPIC_SEO_CONFIG,
+  LEADERBOARD_SEO_CONFIG,
+  TOPIC_LIST,
+  getTopicConfig,
+  workMatchesTopic,
+} from "./topics-meta.js";
+import {
   hash,
   passwordHash,
   constantEqual,
@@ -151,14 +158,29 @@ async function recordAndGetVisits(request, env) {
 function publicWork(work) {
   const { object_key, builtin_path, review_note, ...safe } = work;
   const sponsorAmount = Number(work.sponsor_amount_cents) || 0;
+  const plays = Number(work.plays) || 0;
   return {
     ...safe,
+    plays,
     sponsor_amount_cents: sponsorAmount,
     sponsored: sponsorAmount > 0,
     original:
       Boolean(builtin_path) ||
       (!work.author_id && work.credit === "OneHTML Lab"),
   };
+}
+
+function injectDownloadProvenanceComment(html, work, siteOrigin = "https://onehtmlapp.com") {
+  const origin = siteOrigin || "https://onehtmlapp.com";
+  const license = work.license || "MIT / Open Web";
+  const comment = `<!-- Hosted on OneHTML: ${origin}/work/${work.id} | License: ${license} -->`;
+  const source = String(html ?? "");
+  const doctypeMatch = source.match(/^\s*<!doctype[^>]*>/i);
+  if (doctypeMatch) {
+    const idx = doctypeMatch[0].length;
+    return `${source.slice(0, idx)}\n${comment}${source.slice(idx)}`;
+  }
+  return `<!DOCTYPE html>\n${comment}\n${source}`;
 }
 
 async function submissionLimits(request, env, user) {
@@ -294,7 +316,7 @@ async function submitHtml(request, env, user, data, existing) {
   }
   return json({ id: workId, version_id: versionId, status: "pending" }, 201);
 }
-async function playLink(request, env, work, version, audience) {
+async function playLink(request, env, work, version, audience, extraData = {}) {
   if (!env.SANDBOX_ORIGIN)
     fail(503, "The isolated player is not configured yet.");
   const raw = request.headers
@@ -310,6 +332,7 @@ async function playLink(request, env, work, version, audience) {
   return json({
     play_url: `${env.SANDBOX_ORIGIN}/play/${issued.ticket}`,
     expires_at: issued.expires_at,
+    ...extraData,
   });
 }
 
@@ -473,6 +496,7 @@ async function api(request, env, url) {
     const rows = await env.DB.prepare(
       `SELECT w.*, (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
       (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
+      COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
       EXISTS(SELECT 1 FROM votes v WHERE v.work_id=w.id AND v.user_id=?) AS liked,
       EXISTS(SELECT 1 FROM favorites f WHERE f.work_id=w.id AND f.user_id=?) AS saved,
       COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
@@ -486,6 +510,47 @@ async function api(request, env, url) {
       sandbox_ready: Boolean(env.SANDBOX_ORIGIN),
       sandbox_origin: env.SANDBOX_ORIGIN || null,
       visits,
+    });
+  }
+  const singleWorkMatch = path.match(/^\/api\/works\/([a-z0-9-]+)$/);
+  if (singleWorkMatch && request.method === "GET") {
+    const user = await currentUser(request, env);
+    const work = await env.DB.prepare(
+      `SELECT w.*, (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+      (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
+      COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
+      EXISTS(SELECT 1 FROM votes v WHERE v.work_id=w.id AND v.user_id=?) AS liked,
+      EXISTS(SELECT 1 FROM favorites f WHERE f.work_id=w.id AND f.user_id=?) AS saved,
+      COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
+      FROM works w WHERE w.id=? AND w.status='published'`,
+    )
+      .bind(user?.id || "", user?.id || "", singleWorkMatch[1])
+      .first();
+    if (!work) fail(404, "This work is not available.");
+    return json({ work: publicWork(work) });
+  }
+  const downloadMatch = path.match(/^\/api\/works\/([a-z0-9-]+)\/download$/);
+  if (downloadMatch && request.method === "GET") {
+    let work = await published(env, downloadMatch[1]);
+    work = await ensureArchive(work, env);
+    const version = await selectedVersion(env, work);
+    const rawHtml = await readVersionHtml(version, env);
+    if ((await hash(rawHtml)) !== version.sha256)
+      fail(409, "The stored file no longer matches its archived version.");
+    const siteOrigin = env.SITE_ORIGIN || url.origin || "https://onehtmlapp.com";
+    const enrichedHtml = injectDownloadProvenanceComment(
+      rawHtml,
+      { ...work, license: version.license || work.license },
+      siteOrigin,
+    );
+    return new Response(enrichedHtml, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${work.id}.html"`,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
     });
   }
   if (path === "/api/submissions" && request.method === "GET") {
@@ -566,12 +631,25 @@ async function api(request, env, url) {
   if (publicPlay && request.method === "POST") {
     await throttle(request, env, "play-ticket", 120, 60000);
     const work = await ensureArchive(await published(env, publicPlay[1]), env);
+    const now = Date.now();
+    let plays = 1;
+    try {
+      const playRow = await env.DB.prepare(
+        "INSERT INTO visit_counts (id, count, updated_at) VALUES (?, 1, ?) ON CONFLICT(id) DO UPDATE SET count = count + 1, updated_at = ? RETURNING count",
+      )
+        .bind(`play:${work.id}`, now, now)
+        .first();
+      plays = Number(playRow?.count) || 1;
+    } catch {
+      plays = 1;
+    }
     return playLink(
       request,
       env,
       work,
       await selectedVersion(env, work),
       "public",
+      { plays },
     );
   }
   const action = path.match(
@@ -909,6 +987,84 @@ function inferWorkControls(work) {
   return "Interactive Mouse & Touch";
 }
 
+function inferWorkControlsZh(work) {
+  if (work.controls_zh) return work.controls_zh;
+  const text = `${work.title || ""} ${work.description || ""} ${work.description_zh || ""}`.toLowerCase();
+  if (/wasd|fps|shooter|quake/.test(text)) {
+    return "WASD / 方向键 + 鼠标操作";
+  }
+  if (/touch|tap|drag|swipe|paint|draw/.test(text)) {
+    return "鼠标拖拽 / 触屏点击滑动";
+  }
+  if (work.category === "game") {
+    return "键盘、鼠标 / 移动端触屏";
+  }
+  if (work.category === "tool") {
+    return "键盘输入、鼠标交互 / 剪贴板复制";
+  }
+  return "鼠标与触屏实时交互";
+}
+
+function inferWorkHighlights(work, details) {
+  if (Array.isArray(details?.highlights) && details.highlights.length) {
+    return details.highlights;
+  }
+  if (Array.isArray(work?.highlights) && work.highlights.length) {
+    return work.highlights;
+  }
+  const catText =
+    work.category === "game"
+      ? "Self-contained 60fps HTML5 game loop with responsive controls"
+      : work.category === "visual"
+        ? "Real-time procedural visual rendering & interactive canvas simulation"
+        : "Zero-dependency local web utility with instant client-side processing";
+  return [
+    catText,
+    "100% single-file HTML5 architecture with zero external dependencies",
+    "Runs offline inside OneHTML's isolated zero-trust dual-domain sandbox",
+  ];
+}
+
+function inferWorkHighlightsZh(work, details) {
+  if (Array.isArray(details?.highlights_zh) && details.highlights_zh.length) {
+    return details.highlights_zh;
+  }
+  if (Array.isArray(work?.highlights_zh) && work.highlights_zh.length) {
+    return work.highlights_zh;
+  }
+  const catText =
+    work.category === "game"
+      ? "自包含 60FPS HTML5 游戏主循环与低延迟操作反馈"
+      : work.category === "visual"
+        ? "实时程序化视觉渲染与高帧率画布物理交互模拟"
+        : "零外部依赖的纯前端生产力工具，数据 100% 本地处理";
+  return [
+    catText,
+    "100% 单文件 HTML5 架构，无需构建工具与第三方脚本库",
+    "运行于 OneHTML 双域零信任隔离沙箱，兼顾安全与离线可用",
+  ];
+}
+
+function inferWorkSentencesZh(work, details) {
+  if (Array.isArray(details?.sentences_zh) && details.sentences_zh.length) {
+    return details.sentences_zh;
+  }
+  const titleZh = work.title_zh || work.title;
+  const descZh = (work.description_zh || work.description || "").trim().replace(/[。.]$/, "");
+  const catZh =
+    work.category === "game"
+      ? "单文件 HTML5 网页游戏"
+      : work.category === "visual"
+        ? "交互式 HTML5 视觉与物理实验"
+        : "零依赖单文件 HTML5 实用工具";
+  return [
+    `《${titleZh}》是由 ${work.credit || "独立创作者"} 打造的${catZh}。`,
+    descZh ? `${descZh}。` : "所有渲染逻辑、样式与交互脚本均封装在单一便携的 HTML 文件中。",
+    "作品完全在浏览器本地客户端运行，无需安装客户端、无需后端服务器且无任何外部依赖。",
+    "依托 OneHTML 的双域零信任隔离沙箱与严格 CSP 策略，您可以安全、流畅地在线试玩、调试或下载单文件源码。",
+  ];
+}
+
 function formatContentBytesKb(bytes) {
   const num = Number(bytes) || 0;
   if (num <= 0) return "Single-file HTML";
@@ -921,14 +1077,27 @@ async function renderWorkDetail(work, env, siteOrigin) {
 
   const likesCount = Number(work.likes) || 0;
   const commentCount = Number(work.comment_count) || 0;
+  const playsCount = Number(work.plays) || 0;
   const contentBytes = Number(work.content_bytes) || 0;
   const sponsorAmountCents = Number(work.sponsor_amount_cents) || 0;
   const isSponsored = sponsorAmountCents > 0;
   const fileSizeLabel = formatContentBytesKb(contentBytes);
   const licenseLabel = work.license || "MIT / Open Web";
-  const controlsLabel = inferWorkControls(work);
 
-  const details = getWorkEnrichedDetails(work);
+  const rawDetails = getWorkEnrichedDetails(work) || {};
+  const sentences = Array.isArray(rawDetails.sentences) && rawDetails.sentences.length
+    ? rawDetails.sentences
+    : [work.description || `${work.title} is a single-file HTML5 creation hosted on OneHTML.`];
+  const sentencesZh = inferWorkSentencesZh(work, rawDetails);
+  const highlights = inferWorkHighlights(work, rawDetails);
+  const highlightsZh = inferWorkHighlightsZh(work, rawDetails);
+  const controlsLabel = rawDetails.controls || inferWorkControls(work);
+  const controlsZhLabel = rawDetails.controls_zh || inferWorkControlsZh(work);
+  const tags = Array.isArray(rawDetails.tags) && rawDetails.tags.length
+    ? rawDetails.tags
+    : ["#HTML5", "#SingleFileHTML"];
+  const metaDescription = rawDetails.metaDescription || sentences.slice(0, 2).join(" ");
+
   const titleText = `${work.title} — OneHTML`;
   const workUrl = `${siteOrigin}/work/${work.id}`;
   const coverUrl = resolveCoverUrl(work, siteOrigin);
@@ -937,15 +1106,21 @@ async function renderWorkDetail(work, env, siteOrigin) {
     "@context": "https://schema.org",
     "@type": work.category === "game" ? "VideoGame" : "WebApplication",
     "name": work.title,
-    "description": details.metaDescription,
+    "description": metaDescription,
     "url": workUrl,
     "image": coverUrl,
-    "keywords": details.tags.join(", "),
+    "keywords": tags.join(", "),
     "applicationCategory": work.category === "game" ? "GameApplication" : "BrowserApplication",
     "operatingSystem": "Any",
     "fileSize": contentBytes > 0 ? `${(contentBytes / 1024).toFixed(1)} KB` : "Single-File HTML",
     "license": licenseLabel,
+    "featureList": highlights,
     "interactionStatistic": [
+      {
+        "@type": "InteractionCounter",
+        "interactionType": "https://schema.org/PlayAction",
+        "userInteractionCount": playsCount,
+      },
       {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/LikeAction",
@@ -969,17 +1144,17 @@ async function renderWorkDetail(work, env, siteOrigin) {
   };
 
   const seoTags = [
-    `<meta name="description" content="${htmlEscape(details.metaDescription)}" />`,
+    `<meta name="description" content="${htmlEscape(metaDescription)}" />`,
     `<link rel="canonical" href="${htmlEscape(workUrl)}" />`,
     `<link rel="alternate" type="application/rss+xml" title="OneHTML RSS Feed" href="${htmlEscape(siteOrigin)}/feed.xml" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:title" content="${htmlEscape(titleText)}" />`,
-    `<meta property="og:description" content="${htmlEscape(details.metaDescription)}" />`,
+    `<meta property="og:description" content="${htmlEscape(metaDescription)}" />`,
     `<meta property="og:url" content="${htmlEscape(workUrl)}" />`,
     `<meta property="og:image" content="${htmlEscape(coverUrl)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${htmlEscape(titleText)}" />`,
-    `<meta name="twitter:description" content="${htmlEscape(details.metaDescription)}" />`,
+    `<meta name="twitter:description" content="${htmlEscape(metaDescription)}" />`,
     `<meta name="twitter:image" content="${htmlEscape(coverUrl)}" />`,
     `<script type="application/ld+json">${JSON.stringify(schema)}</script>`,
   ].join("\n    ");
@@ -993,7 +1168,10 @@ async function renderWorkDetail(work, env, siteOrigin) {
 
   const otherWorks = (
     await env.DB.prepare(
-      "SELECT id, title, title_zh, description, description_zh, category, credit, cover FROM works WHERE status='published' AND id != ? ORDER BY CASE WHEN category = ? THEN 0 ELSE 1 END, created_at DESC LIMIT 6",
+      `SELECT w.id, w.title, w.title_zh, w.description, w.description_zh, w.category, w.credit, w.cover,
+      COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays
+      FROM works w WHERE w.status='published' AND w.id != ?
+      ORDER BY CASE WHEN w.category = ? THEN 0 ELSE 1 END, w.created_at DESC LIMIT 6`,
     )
       .bind(work.id, work.category)
       .all()
@@ -1002,13 +1180,14 @@ async function renderWorkDetail(work, env, siteOrigin) {
   const relatedCards = otherWorks
     .map((w) => {
       const wCover = resolveCoverUrl(w, siteOrigin);
+      const wPlays = Number(w.plays) || 0;
       return `<a class="related-work-card" href="${siteOrigin}/work/${htmlEscape(w.id)}" data-work="${htmlEscape(w.id)}">
           <div class="related-work-art"><img src="${htmlEscape(wCover)}" alt="${htmlEscape(w.title)}" loading="lazy" decoding="async"></div>
           <div class="related-work-body">
             <span class="related-work-category">${htmlEscape(categoryDisplayLabel(w.category))}</span>
             <h4 class="related-work-title">${htmlEscape(w.title)}</h4>
             <p class="related-work-desc">${htmlEscape(w.description || "")}</p>
-            <span class="related-work-credit">${htmlEscape(w.credit || "OneHTML Creator")}</span>
+            <span class="related-work-credit">${htmlEscape(w.credit || "OneHTML Creator")} · ▶ ${wPlays} plays</span>
           </div>
         </a>`;
     })
@@ -1031,6 +1210,7 @@ async function renderWorkDetail(work, env, siteOrigin) {
           <span>Created by <strong>${htmlEscape(work.credit || "OneHTML Creator")}</strong></span>
           <span>· License: <strong>${htmlEscape(licenseLabel)}</strong></span>
           ${contentBytes > 0 ? `<span>· Size: <strong>${htmlEscape(fileSizeLabel)}</strong></span>` : ""}
+          <span>· ▶ <strong data-showcase-plays="${htmlEscape(work.id)}">${playsCount}</strong> plays</span>
           <span>· ♥ <strong data-showcase-likes="${htmlEscape(work.id)}">${likesCount}</strong> likes</span>
           <span>· 💬 <strong data-showcase-comments="${htmlEscape(work.id)}">${commentCount}</strong> comments</span>
           ${work.source_url ? `<span>· <a href="${htmlEscape(work.source_url)}" target="_blank" rel="noopener noreferrer">Source Code ↗</a></span>` : ""}
@@ -1044,7 +1224,7 @@ async function renderWorkDetail(work, env, siteOrigin) {
             <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
             <span>Play ${htmlEscape(work.title)}</span>
           </button>
-          <a class="button button-outline" href="${siteOrigin}/preview?work=${htmlEscape(work.id)}">Open in Preview</a>
+          <a class="button button-outline" href="${siteOrigin}/preview?work=${htmlEscape(work.id)}" data-open-preview="${htmlEscape(work.id)}">Open in Preview</a>
           <small>Click to start · Runs inside isolated sandbox</small>
         </div>
       </div>
@@ -1053,6 +1233,8 @@ async function renderWorkDetail(work, env, siteOrigin) {
         <button class="button button-outline" data-like="${htmlEscape(work.id)}" aria-label="Like ${htmlEscape(work.title)}">♥ <span>${likesCount}</span></button>
         <button class="button button-outline" data-save="${htmlEscape(work.id)}"><span>Save</span></button>
         <a class="button button-outline" href="${siteOrigin}/preview?work=${htmlEscape(work.id)}" data-open-preview="${htmlEscape(work.id)}">Open in Preview</a>
+        <a class="button button-outline" href="/api/works/${htmlEscape(work.id)}/download" download="${htmlEscape(work.id)}.html" data-download-work="${htmlEscape(work.id)}">⬇ Download .html</a>
+        <button class="button button-outline" type="button" data-copy-prompt="${htmlEscape(work.id)}">✨ Copy AI Prompt</button>
         <button class="button button-outline" data-action="share" data-share-work="${htmlEscape(work.id)}">Share &amp; Embed</button>
         <button class="button button-outline" data-action="showcase-fullscreen" data-target-work="${htmlEscape(work.id)}">Fullscreen</button>
         <button class="button button-outline" id="showcase-stop-player" data-action="showcase-stop-player" hidden>End play</button>
@@ -1060,16 +1242,34 @@ async function renderWorkDetail(work, env, siteOrigin) {
         <span id="showcase-player-status" class="player-status" role="status"></span>
       </div>
 
-      <article class="work-static-details">
+      <article class="work-static-details"
+        data-sentences-en="${htmlEscape(JSON.stringify(sentences))}"
+        data-sentences-zh="${htmlEscape(JSON.stringify(sentencesZh))}"
+        data-highlights-en="${htmlEscape(JSON.stringify(highlights))}"
+        data-highlights-zh="${htmlEscape(JSON.stringify(highlightsZh))}"
+        data-controls-en="${htmlEscape(controlsLabel)}"
+        data-controls-zh="${htmlEscape(controlsZhLabel)}">
         <div class="work-details-main">
-          <h2>About ${htmlEscape(work.title)}</h2>
-          <div class="work-description-full">
-            ${details.sentences.map((s) => `<p>${htmlEscape(s)}</p>`).join("\n            ")}
+          <h2 id="showcase-about-heading">About ${htmlEscape(work.title)}</h2>
+          <div class="work-description-full" id="showcase-description-full">
+            ${sentences.map((s) => `<p>${htmlEscape(s)}</p>`).join("\n            ")}
+          </div>
+          ${sentencesZh.length ? `<div class="work-description-full work-description-zh" id="showcase-description-zh">
+            ${sentencesZh.map((s) => `<p>${htmlEscape(s)}</p>`).join("\n            ")}
+          </div>` : ""}
+          <div class="work-highlights-section" id="showcase-highlights-section">
+            <h3 id="showcase-highlights-heading">Key Highlights</h3>
+            <ul class="work-highlights-list" id="showcase-highlights-list">
+              ${highlights.map((h) => `<li>${htmlEscape(h)}</li>`).join("\n              ")}
+            </ul>
+            ${highlightsZh.length ? `<ul class="work-highlights-list work-highlights-zh" id="showcase-highlights-zh">
+              ${highlightsZh.map((h) => `<li>${htmlEscape(h)}</li>`).join("\n              ")}
+            </ul>` : ""}
           </div>
           <div class="work-tech-section">
             <h3>Technical Tags</h3>
             <div class="work-tech-tags">
-              ${details.tags.map((t) => `<span class="tech-tag">${htmlEscape(t)}</span>`).join("\n              ")}
+              ${tags.map((t) => `<span class="tech-tag">${htmlEscape(t)}</span>`).join("\n              ")}
             </div>
           </div>
         </div>
@@ -1089,11 +1289,11 @@ async function renderWorkDetail(work, env, siteOrigin) {
             </div>
             <div>
               <dt>Controls</dt>
-              <dd>${htmlEscape(controlsLabel)}</dd>
+              <dd id="showcase-controls-value">${htmlEscape(controlsLabel)}${controlsZhLabel && controlsZhLabel !== controlsLabel ? ` / ${htmlEscape(controlsZhLabel)}` : ""}</dd>
             </div>
             <div>
               <dt>Community Proof</dt>
-              <dd><strong data-showcase-likes="${htmlEscape(work.id)}">${likesCount}</strong> likes · <strong data-showcase-comments="${htmlEscape(work.id)}">${commentCount}</strong> comments</dd>
+              <dd>▶ <strong data-showcase-plays="${htmlEscape(work.id)}">${playsCount}</strong> plays · <strong data-showcase-likes="${htmlEscape(work.id)}">${likesCount}</strong> likes · <strong data-showcase-comments="${htmlEscape(work.id)}">${commentCount}</strong> comments</dd>
             </div>
             <div>
               <dt>License</dt>
@@ -1156,6 +1356,7 @@ async function renderHome(env, siteOrigin) {
     await env.DB.prepare(
       `SELECT w.id, w.title, w.description, w.category, w.credit,
       (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+      COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
       COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
       FROM works w WHERE w.status='published'
       ORDER BY sponsor_amount_cents DESC, likes DESC, w.created_at ASC`,
@@ -1206,7 +1407,7 @@ async function renderHome(env, siteOrigin) {
   const prerenderLinks = works
     .map(
       (w) =>
-        `<li><a href="${siteOrigin}/work/${w.id}"><strong>${htmlEscape(w.title)}</strong></a> (${htmlEscape(w.category || "app")}) - ${htmlEscape(w.description || "")}</li>`,
+        `<li><a href="${siteOrigin}/work/${w.id}"><strong>${htmlEscape(w.title)}</strong></a> (${htmlEscape(w.category || "app")}, ▶ ${Number(w.plays) || 0} plays) - ${htmlEscape(w.description || "")}</li>`,
     )
     .join("\n        ");
 
@@ -1247,6 +1448,7 @@ async function renderCategoryLanding(category, env, siteOrigin) {
     await env.DB.prepare(
       `SELECT w.id, w.title, w.description, w.category, w.credit,
       (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+      COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
       COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
       FROM works w WHERE w.status='published' AND w.category=?
       ORDER BY sponsor_amount_cents DESC, likes DESC, w.created_at ASC`,
@@ -1302,7 +1504,7 @@ async function renderCategoryLanding(category, env, siteOrigin) {
   const prerenderLinks = works
     .map(
       (w) =>
-        `<li><a href="${siteOrigin}/work/${htmlEscape(w.id)}"><strong>${htmlEscape(w.title)}</strong></a> by ${htmlEscape(w.credit || "OneHTML Creator")} — ${htmlEscape(w.description || "")}</li>`,
+        `<li><a href="${siteOrigin}/work/${htmlEscape(w.id)}"><strong>${htmlEscape(w.title)}</strong></a> by ${htmlEscape(w.credit || "OneHTML Creator")} (▶ ${Number(w.plays) || 0} plays) — ${htmlEscape(w.description || "")}</li>`,
     )
     .join("\n        ");
 
@@ -1316,6 +1518,227 @@ async function renderCategoryLanding(category, env, siteOrigin) {
     </section>`;
 
   modified = modified.replace('<main id="main-content">', `<main id="main-content">\n    ${categoryPrerender}`);
+
+  const headers = new Headers(baseAsset.headers);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set(
+    "Content-Security-Policy",
+    mainCsp +
+      (env.SANDBOX_ORIGIN
+        ? `; frame-src 'self' ${env.SANDBOX_ORIGIN}`
+        : "; frame-src 'self'"),
+  );
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Cache-Control", "public, max-age=60, s-maxage=300");
+
+  return new Response(modified, { status: 200, headers });
+}
+
+async function renderTopicsLanding(topicSlug, env, siteOrigin) {
+  const config = getTopicConfig(topicSlug);
+  if (!config) {
+    return new Response("Not found", { status: 404 });
+  }
+  const baseAsset = await env.ASSETS.fetch(new Request(`${siteOrigin}/index.html`));
+  const baseHtml = await baseAsset.text();
+
+  const allWorks = (
+    await env.DB.prepare(
+      `SELECT w.id, w.title, w.title_zh, w.description, w.description_zh, w.category, w.credit, w.cover,
+      (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+      COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
+      COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
+      FROM works w WHERE w.status='published'
+      ORDER BY sponsor_amount_cents DESC, likes DESC, w.created_at ASC`,
+    ).all()
+  ).results || [];
+
+  const works = allWorks.filter((w) => workMatchesTopic(w, config));
+  const pageUrl = `${siteOrigin}${config.path}`;
+  const defaultOgImage = works[0]
+    ? resolveCoverUrl(works[0], siteOrigin)
+    : `${siteOrigin}/covers/default-og.png`;
+
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": config.title,
+    "url": pageUrl,
+    "description": config.description,
+    "mainEntity": {
+      "@type": "ItemList",
+      "numberOfItems": works.length,
+      "itemListElement": works.map((w, idx) => ({
+        "@type": "ListItem",
+        "position": idx + 1,
+        "name": w.title,
+        "url": `${siteOrigin}/work/${w.id}`,
+      })),
+    },
+  };
+
+  const seoTags = [
+    `<meta name="description" content="${htmlEscape(config.description)}" />`,
+    `<link rel="canonical" href="${htmlEscape(pageUrl)}" />`,
+    `<link rel="alternate" type="application/rss+xml" title="OneHTML RSS Feed" href="${htmlEscape(siteOrigin)}/feed.xml" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:title" content="${htmlEscape(config.title)}" />`,
+    `<meta property="og:description" content="${htmlEscape(config.description)}" />`,
+    `<meta property="og:url" content="${htmlEscape(pageUrl)}" />`,
+    `<meta property="og:image" content="${htmlEscape(defaultOgImage)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${htmlEscape(config.title)}" />`,
+    `<meta name="twitter:description" content="${htmlEscape(config.description)}" />`,
+    `<meta name="twitter:image" content="${htmlEscape(defaultOgImage)}" />`,
+    `<script type="application/ld+json">${JSON.stringify(schema)}</script>`,
+  ].join("\n    ");
+
+  let modified = baseHtml
+    .replace(/<title>[^<]*<\/title>/i, `<title>${htmlEscape(config.title)}</title>`)
+    .replace(/<meta\s+name=['"]description['"][^>]*\/?>/i, "")
+    .replace(/<link\s+rel=['"]alternate['"][^>]*type=['"]application\/rss\+xml['"][^>]*\/?>/i, "");
+
+  modified = modified.replace("<head>", `<head>\n    ${seoTags}`);
+
+  const topicCards = works
+    .map((w) => {
+      const wCover = resolveCoverUrl(w, siteOrigin);
+      const wPlays = Number(w.plays) || 0;
+      const wLikes = Number(w.likes) || 0;
+      return `<a class="related-work-card topic-work-card" href="${siteOrigin}/work/${htmlEscape(w.id)}" data-work="${htmlEscape(w.id)}">
+          <div class="related-work-art"><img src="${htmlEscape(wCover)}" alt="${htmlEscape(w.title)}" loading="lazy" decoding="async"></div>
+          <div class="related-work-body">
+            <span class="related-work-category">${htmlEscape(categoryDisplayLabel(w.category))}</span>
+            <h3 class="related-work-title">${htmlEscape(w.title)}</h3>
+            <p class="related-work-desc">${htmlEscape(w.description || "")}</p>
+            <span class="related-work-credit">${htmlEscape(w.credit || "OneHTML Creator")} · ▶ ${wPlays} plays · ♥ ${wLikes} likes</span>
+          </div>
+        </a>`;
+    })
+    .join("\n        ");
+
+  const topicPrerender = `
+    <section class="category-seo-intro topic-seo-intro container" id="category-seo-intro" data-topic-slug="${htmlEscape(config.slug)}">
+      <nav class="work-breadcrumb" aria-label="Breadcrumb">
+        <a href="${siteOrigin}/">← All Creations</a> / <span>${htmlEscape(config.label)}</span>
+      </nav>
+      <h1>${htmlEscape(config.heading)}</h1>
+      <p>${htmlEscape(config.description)}</p>
+      <div class="related-works-grid topic-seo-grid">
+        ${topicCards}
+      </div>
+    </section>`;
+
+  modified = modified.replace('<main id="main-content">', `<main id="main-content">\n    ${topicPrerender}`);
+
+  const headers = new Headers(baseAsset.headers);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set(
+    "Content-Security-Policy",
+    mainCsp +
+      (env.SANDBOX_ORIGIN
+        ? `; frame-src 'self' ${env.SANDBOX_ORIGIN}`
+        : "; frame-src 'self'"),
+  );
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Cache-Control", "public, max-age=60, s-maxage=300");
+
+  return new Response(modified, { status: 200, headers });
+}
+
+async function renderLeaderboard(env, siteOrigin) {
+  const config = LEADERBOARD_SEO_CONFIG;
+  const baseAsset = await env.ASSETS.fetch(new Request(`${siteOrigin}/index.html`));
+  const baseHtml = await baseAsset.text();
+
+  const works = (
+    await env.DB.prepare(
+      `SELECT w.id, w.title, w.title_zh, w.description, w.description_zh, w.category, w.credit, w.cover,
+      (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+      COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
+      COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
+      FROM works w WHERE w.status='published'
+      ORDER BY sponsor_amount_cents DESC, likes DESC, plays DESC, w.created_at ASC`,
+    ).all()
+  ).results || [];
+
+  const pageUrl = `${siteOrigin}${config.path}`;
+  const defaultOgImage = `${siteOrigin}/covers/default-og.png`;
+
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": config.title,
+    "url": pageUrl,
+    "description": config.description,
+    "mainEntity": {
+      "@type": "ItemList",
+      "numberOfItems": works.length,
+      "itemListElement": works.map((w, idx) => ({
+        "@type": "ListItem",
+        "position": idx + 1,
+        "name": w.title,
+        "url": `${siteOrigin}/work/${w.id}`,
+      })),
+    },
+  };
+
+  const seoTags = [
+    `<meta name="description" content="${htmlEscape(config.description)}" />`,
+    `<link rel="canonical" href="${htmlEscape(pageUrl)}" />`,
+    `<link rel="alternate" type="application/rss+xml" title="OneHTML RSS Feed" href="${htmlEscape(siteOrigin)}/feed.xml" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:title" content="${htmlEscape(config.title)}" />`,
+    `<meta property="og:description" content="${htmlEscape(config.description)}" />`,
+    `<meta property="og:url" content="${htmlEscape(pageUrl)}" />`,
+    `<meta property="og:image" content="${htmlEscape(defaultOgImage)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${htmlEscape(config.title)}" />`,
+    `<meta name="twitter:description" content="${htmlEscape(config.description)}" />`,
+    `<meta name="twitter:image" content="${htmlEscape(defaultOgImage)}" />`,
+    `<script type="application/ld+json">${JSON.stringify(schema)}</script>`,
+  ].join("\n    ");
+
+  let modified = baseHtml
+    .replace(/<title>[^<]*<\/title>/i, `<title>${htmlEscape(config.title)}</title>`)
+    .replace(/<meta\s+name=['"]description['"][^>]*\/?>/i, "")
+    .replace(/<link\s+rel=['"]alternate['"][^>]*type=['"]application\/rss\+xml['"][^>]*\/?>/i, "");
+
+  modified = modified.replace("<head>", `<head>\n    ${seoTags}`);
+
+  const leaderboardCards = works
+    .map((w, index) => {
+      const wCover = resolveCoverUrl(w, siteOrigin);
+      const wPlays = Number(w.plays) || 0;
+      const wLikes = Number(w.likes) || 0;
+      const rank = String(index + 1).padStart(2, "0");
+      return `<a class="related-work-card leaderboard-work-card" href="${siteOrigin}/work/${htmlEscape(w.id)}" data-work="${htmlEscape(w.id)}">
+          <div class="related-work-art"><img src="${htmlEscape(wCover)}" alt="${htmlEscape(w.title)}" loading="lazy" decoding="async"></div>
+          <div class="related-work-body">
+            <span class="related-work-category">#${rank} · ${htmlEscape(categoryDisplayLabel(w.category))}</span>
+            <h3 class="related-work-title">${htmlEscape(w.title)}</h3>
+            <p class="related-work-desc">${htmlEscape(w.description || "")}</p>
+            <span class="related-work-credit">${htmlEscape(w.credit || "OneHTML Creator")} · ▶ ${wPlays} plays · ♥ ${wLikes} likes</span>
+          </div>
+        </a>`;
+    })
+    .join("\n        ");
+
+  const leaderboardPrerender = `
+    <section class="category-seo-intro leaderboard-seo-intro container" id="category-seo-intro" data-leaderboard="true">
+      <nav class="work-breadcrumb" aria-label="Breadcrumb">
+        <a href="${siteOrigin}/">← All Creations</a> / <span>Leaderboard</span>
+      </nav>
+      <h1>${htmlEscape(config.heading)}</h1>
+      <p>${htmlEscape(config.description)}</p>
+      <div class="related-works-grid leaderboard-seo-grid">
+        ${leaderboardCards}
+      </div>
+    </section>`;
+
+  modified = modified.replace('<main id="main-content">', `<main id="main-content">\n    ${leaderboardPrerender}`);
 
   const headers = new Headers(baseAsset.headers);
   headers.set("Content-Type", "text/html; charset=utf-8");
@@ -1347,6 +1770,10 @@ async function renderLlmsTxt(env, siteOrigin) {
   const formatWorkLine = (w) =>
     `- [${w.title}](${siteOrigin}/work/${w.id}): ${w.description || "Single-file HTML5 creation"} (by ${w.credit || "OneHTML Creator"})`;
 
+  const topicLines = TOPIC_LIST.map(
+    (topic) => `- [${topic.heading}](${siteOrigin}${topic.path}): ${topic.description}`,
+  );
+
   const lines = [
     "# OneHTML",
     "",
@@ -1355,11 +1782,16 @@ async function renderLlmsTxt(env, siteOrigin) {
     "## Core Entrances",
     "",
     `- [OneHTML Home](${siteOrigin}/): Discover all curated single-file HTML5 creations and community submissions.`,
+    `- [Community Leaderboard](${siteOrigin}/leaderboard): Browse the top-ranked and most-played single-file HTML5 creations on OneHTML.`,
     `- [Online HTML Preview & AI Artifact Sandbox Runner](${siteOrigin}/preview): Paste, edit, and run single-file HTML5 and AI artifacts in an isolated sandbox.`,
     `- [Single-File HTML5 Games](${siteOrigin}/games): Instant browser arcade games, 3D WebGL FPS, and retro classics.`,
     `- [Interactive Visual Experiments](${siteOrigin}/experiments): WebGL fluid shaders, Three.js 3D scenes, physics simulations, and generative art.`,
     `- [Single-File HTML5 Web Tools](${siteOrigin}/tools): Zero-dependency developer utilities, Markdown mindmaps, JSON/Regex labs, and CSS studios.`,
     `- [OneHTML RSS 2.0 Feed](${siteOrigin}/feed.xml): Subscribe to newly published single-file HTML5 creations and AI web artifacts.`,
+    "",
+    "## Curated Topic Collections (`/topics/*`)",
+    "",
+    ...topicLines,
     "",
     "## Curated Games (`/games`)",
     "",
@@ -1588,12 +2020,19 @@ async function renderSitemap(env, siteOrigin) {
     ).all()
   ).results || [];
 
+  const topicUrls = TOPIC_LIST.map(
+    (topic) =>
+      `  <url>\n    <loc>${xmlEscape(siteOrigin)}${xmlEscape(topic.path)}</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.85</priority>\n  </url>`,
+  );
+
   const urls = [
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/</loc>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>`,
+    `  <url>\n    <loc>${xmlEscape(siteOrigin)}/leaderboard</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/preview</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/games</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/experiments</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/tools</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
+    ...topicUrls,
     ...works.map((w) => {
       let date;
       try {
@@ -1738,6 +2177,18 @@ export default {
         return await renderCategoryLanding(mappedCategory, env, siteOrigin);
       }
 
+      if (url.pathname === "/leaderboard" && ["GET", "HEAD"].includes(request.method)) {
+        return await renderLeaderboard(env, siteOrigin);
+      }
+
+      if (url.pathname.startsWith("/topics/") && ["GET", "HEAD"].includes(request.method)) {
+        const topicMatch = url.pathname.match(/^\/topics\/([a-z0-9-]+)$/);
+        if (!topicMatch) {
+          return new Response("Not found", { status: 404 });
+        }
+        return await renderTopicsLanding(topicMatch[1], env, siteOrigin);
+      }
+
       if (url.pathname === "/preview" && ["GET", "HEAD"].includes(request.method)) {
         return await renderPreview(env, siteOrigin);
       }
@@ -1761,6 +2212,7 @@ export default {
           `SELECT w.*,
             (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
             (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
+            COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
             COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents,
             COALESCE(NULLIF(w.content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=w.current_version_id), 0) AS content_bytes,
             COALESCE(NULLIF(w.license, ''), (SELECT v.license FROM work_versions v WHERE v.id=w.current_version_id), '') AS license
