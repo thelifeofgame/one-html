@@ -123,6 +123,7 @@ export const TOPIC_SEO_CONFIG = {
       "css-gradient-studio",
       "web-audio-synth-studio",
       "svg-path-bezier-editor",
+      "reap",
     ],
     pattern: /\b(mermaid|csv|sql|jwt|cron|mindmap|regex|bezier|devtools)\b/i,
   },

@@ -948,3 +948,22 @@ test("P1: /category/* and /tag/* return 301 permanent redirects on main site and
     assert.equal(res.status, 404, `Expected 404 for ${unknownPath}`);
   }
 });
+
+test("Reap showcase and footer link expose crawlable internal and subdomain links to https://reap.onehtmlapp.com/", async (t) => {
+  const f = await fixture(t);
+
+  const homeRes = await f.request("/");
+  assert.equal(homeRes.status, 200);
+  const homeHtml = await homeRes.text();
+  assert.match(homeHtml, /href="https:\/\/reap\.onehtmlapp\.com\/"/);
+  assert.match(homeHtml, /href="\/work\/reap"/);
+
+  const workRes = await f.request("/work/reap");
+  assert.equal(workRes.status, 200);
+  const workHtml = await workRes.text();
+  assert.match(workHtml, /<link rel="canonical" href="https:\/\/onehtmlapp\.com\/work\/reap" \/>/);
+  assert.match(workHtml, /"sameAs":"https:\/\/reap\.onehtmlapp\.com\/"/);
+  assert.match(workHtml, /href="https:\/\/reap\.onehtmlapp\.com\/"/);
+  assert.match(workHtml, /href="https:\/\/github\.com\/thelifeofgame\/reap"/);
+  assert.match(workHtml, /#ProcessCleaner/);
+});

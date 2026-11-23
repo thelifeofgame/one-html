@@ -699,5 +699,30 @@
         "source_note": "Zero-dependency single-file JWT verifier, Myers diff, Cron parser and Web Crypto workbench built for OneHTML Tools collection."
       }
     ]
+  },
+  {
+    "id": "reap",
+    "title": "Reap — AI Agent Leftover Process Cleaner",
+    "title_zh": "Reap · AI Agent 残留进程与工作区清理工具",
+    "description": "Official interactive single-file showcase for Reap (reap.onehtmlapp.com), the open-source desktop utility that finds and safely cleans leftover dev servers, ports, browsers, and git worktrees left behind by Claude Code, Codex, and Cursor.",
+    "description_zh": "OneHTML 旗下开源桌面工具 Reap（reap.onehtmlapp.com）的官方单文件交互式展示页。Reap 专用于一键扫描并安全清理 Claude Code、Codex、Cursor 会话关闭后残留的开发服务器、监听端口、浏览器进程与 Git Worktree，支持 macOS 与 Windows，免费开源且完全离线。",
+    "category": "tool",
+    "credit": "OneHTML & Reap",
+    "license": "MIT",
+    "controls": "Switch EN/中文 · Explore Simulated Process Reaper & Story · Download macOS/Windows",
+    "controls_zh": "切换中/英文 · 体验交互式进程扫描与清理模拟器 · 一键前往官网或 GitHub 下载",
+    "source_url": "https://github.com/thelifeofgame/reap",
+    "cover": "/covers/reap.png",
+    "source_file": "collections/sources/reap.original.html",
+    "original_filename": "reap.original.html",
+    "versions": [
+      {
+        "file": "reap.original.html",
+        "original_filename": "reap.original.html",
+        "sha256": "ce3031f31289b060a17328fbc720502f19e5f2f44fc0c5290e1ef3fdcea7745c",
+        "license": "MIT",
+        "source_note": "Official single-file HTML landing page for Reap (https://reap.onehtmlapp.com/)."
+      }
+    ]
   }
 ]

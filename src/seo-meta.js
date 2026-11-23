@@ -674,12 +674,41 @@ export const CURATED_WORK_METADATA = {
       "5 段式 Cron 未来 8 次触发时间推演 + SHA-256/512/UUID/时间戳工具箱",
     ],
   },
+  reap: {
+    officialUrl: "https://reap.onehtmlapp.com/",
+    tags: ["#WebTool", "#DevTools", "#AIWebApps", "#OpenSource", "#ProcessCleaner", "#SingleFileHTML"],
+    sentences: [
+      "Reap (reap.onehtmlapp.com) is an open-source desktop utility designed for the AI coding era to discover and safely clean up leftover dev servers, port listeners, headless browsers, and git worktrees left behind by Claude Code, Codex, and Cursor.",
+      "This curated interactive single-file showcase lets you explore Reap’s process-reaping simulation, safety guarantees (parent-PID ancestry inspection, start-time verification against PID reuse, and Trash-safe worktree recovery), and bilingual EN/ZH architecture directly inside OneHTML.",
+      "Built as a fast, zero-bloat desktop tool for macOS 14+ and Windows 10/11, Reap inspects only local processes and filesystem metadata with zero telemetry, zero background daemon bloat, and zero network uploads.",
+      "Visit the official Reap homepage at https://reap.onehtmlapp.com/ for native Apple Silicon/Intel .dmg and Windows installers, or inspect the MIT-licensed source repository on GitHub.",
+      "Hosted on OneHTML as a self-contained single-file HTML5 showcase demonstrating high-craft interactive storytelling without external build pipelines.",
+    ],
+    sentences_zh: [
+      "Reap（官网 https://reap.onehtmlapp.com/）是面向 AI 编程时代的免费开源桌面工具，专用于精准识别并安全清理 Claude Code、Codex、Cursor 会话结束后遗留的开发服务器、占用端口、无头浏览器进程及 Git Worktree。",
+      "本作品页收录了 Reap 官网的完整单文件交互体验：你可以在隔离沙盒中实时体验交互式进程扫描与收割模拟器、中英双语切换以及详细的工作原理拆解。",
+      "工具内置严格的防误杀机制：通过父进程血缘追踪与进程启动时间戳二次校验防止 PID 复用误杀，未提交修改的 Worktree 会安全移入系统废纸篓而非直接删除。",
+      "Reap 支持 macOS 14+（Apple Silicon / Intel 通用版）与 Windows 10/11，纯本地运行不联网、零遥测上报，可前往官网 https://reap.onehtmlapp.com/ 或 GitHub 仓库免费下载。",
+      "作为 OneHTML 官方生态工具之一，其官网本身亦遵循纯单文件 HTML 极简工程理念构建。",
+    ],
+    highlights: [
+      "Detects Leftover Dev Servers, Ports & Browsers from Claude Code / Codex / Cursor",
+      "Polite Exit First + PID Start-Time & Git Worktree Trash Safety Guards",
+      "Official Homepage: https://reap.onehtmlapp.com/ · MIT Open Source & Offline",
+    ],
+    highlights_zh: [
+      "一键清理 Claude Code / Codex / Cursor 残留的开发服务器、端口与浏览器",
+      "优雅退出优先 + PID 启动时间校验 + 脏 Worktree 进废纸篓防误删保护",
+      "官方网站：https://reap.onehtmlapp.com/ · MIT 开源免费且纯本地不联网",
+    ],
+  },
 };
 
 export function getWorkEnrichedDetails(work) {
   const curated = CURATED_WORK_METADATA[work.id];
   if (curated) {
     return {
+      officialUrl: curated.officialUrl || "",
       tags: curated.tags,
       sentences: curated.sentences,
       sentences_zh: curated.sentences_zh || [],

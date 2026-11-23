@@ -1222,6 +1222,7 @@ async function renderWorkDetail(work, env, siteOrigin) {
     ? rawDetails.tags
     : ["#HTML5", "#SingleFileHTML"];
   const metaDescription = rawDetails.metaDescription || sentences.slice(0, 2).join(" ");
+  const officialUrl = rawDetails.officialUrl || "";
 
   const titleText = `${work.title} — OneHTML`;
   const workUrl = `${siteOrigin}/work/${work.id}`;
@@ -1233,6 +1234,7 @@ async function renderWorkDetail(work, env, siteOrigin) {
     "name": work.title,
     "description": metaDescription,
     "url": workUrl,
+    ...(officialUrl ? { "sameAs": officialUrl } : {}),
     "image": coverUrl,
     "keywords": tags.join(", "),
     "applicationCategory": work.category === "game" ? "GameApplication" : "BrowserApplication",
@@ -1338,6 +1340,7 @@ async function renderWorkDetail(work, env, siteOrigin) {
           <span>· ▶ <strong data-showcase-plays="${htmlEscape(work.id)}">${playsCount}</strong> plays</span>
           <span>· ♥ <strong data-showcase-likes="${htmlEscape(work.id)}">${likesCount}</strong> likes</span>
           <span>· 💬 <strong data-showcase-comments="${htmlEscape(work.id)}">${commentCount}</strong> comments</span>
+          ${officialUrl ? `<span>· <a href="${htmlEscape(officialUrl)}" target="_blank" rel="noopener">Official Website ↗</a></span>` : ""}
           ${work.source_url ? `<span>· <a href="${htmlEscape(work.source_url)}" target="_blank" rel="noopener noreferrer">Source Code ↗</a></span>` : ""}
         </div>
       </div>
@@ -1358,6 +1361,7 @@ async function renderWorkDetail(work, env, siteOrigin) {
         <button class="button button-outline" data-like="${htmlEscape(work.id)}" aria-label="Like ${htmlEscape(work.title)}">♥ <span>${likesCount}</span></button>
         <button class="button button-outline" data-save="${htmlEscape(work.id)}"><span>Save</span></button>
         <a class="button button-outline" href="${siteOrigin}/preview?work=${htmlEscape(work.id)}" data-open-preview="${htmlEscape(work.id)}">Open in Preview</a>
+        ${officialUrl ? `<a class="button button-primary" href="${htmlEscape(officialUrl)}" target="_blank" rel="noopener">Visit Official Website ↗</a>` : ""}
         <a class="button button-outline" href="/api/works/${htmlEscape(work.id)}/download" download="${htmlEscape(work.id)}.html" data-download-work="${htmlEscape(work.id)}">⬇ Download .html</a>
         <button class="button button-outline" type="button" data-copy-prompt="${htmlEscape(work.id)}">✨ Copy AI Prompt</button>
         <button class="button button-outline" data-action="share" data-share-work="${htmlEscape(work.id)}">Share &amp; Embed</button>
@@ -1424,6 +1428,10 @@ async function renderWorkDetail(work, env, siteOrigin) {
               <dt>License</dt>
               <dd>${htmlEscape(licenseLabel)}</dd>
             </div>
+            ${officialUrl ? `<div>
+              <dt>Official Website</dt>
+              <dd><a href="${htmlEscape(officialUrl)}" target="_blank" rel="noopener">${htmlEscape(officialUrl)} ↗</a></dd>
+            </div>` : ""}
             <div>
               <dt>Source</dt>
               <dd>${work.source_url ? `<a href="${htmlEscape(work.source_url)}" target="_blank" rel="noopener noreferrer">Visit original source ↗</a>` : "Submitted to OneHTML"}</dd>

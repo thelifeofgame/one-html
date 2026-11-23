@@ -944,9 +944,11 @@ dialog.medium {
     width: 100%;
   }
   .footer-links {
-    gap: 17px;
+    gap: 14px;
+    flex-wrap: wrap;
   }
-  .footer-links button {
+  .footer-links button,
+  .footer-links a {
     font-size: 9px;
   }
   .leader-row {
