@@ -485,7 +485,7 @@ export const CURATED_WORK_METADATA = {
       "实时输出精简 <path d=\"...\"> 代码并支持导出独立 .svg 文件",
     ],
   },
-  "7ff64f93-a1a6-4f4c-9618-23763484e1f2": {
+  "gravity-particle-constellation": {
     tags: ["#Canvas", "#ParticleSystem", "#GenerativeArt", "#Interactive", "#HTML5", "#SingleFileHTML"],
     sentences: [
       "Gravity (Particle Constellation) is an interactive HTML5 Canvas 2D particle physics and geometric constellation experiment created by community contributor 孙猛.",

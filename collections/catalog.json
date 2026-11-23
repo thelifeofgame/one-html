@@ -525,7 +525,7 @@
     "original_filename": "svg-path-bezier-editor.original.html"
   },
   {
-    "id": "7ff64f93-a1a6-4f4c-9618-23763484e1f2",
+    "id": "gravity-particle-constellation",
     "title": "Gravity — Interactive Particle Constellation",
     "title_zh": "Gravity · 星轨引力粒子星座",
     "description": "An interactive HTML5 Canvas particle constellation experiment where glowing multi-colored nodes drift across deep space, form dynamic geometric mesh connections within proximity thresholds, and gravitate smoothly toward mouse or touch trajectories.",

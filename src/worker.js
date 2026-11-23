@@ -34,6 +34,71 @@ import {
 
 const DAY = 86400000;
 const id = () => crypto.randomUUID();
+
+export const WORK_ID_REDIRECTS = {
+  "7ff64f93-a1a6-4f4c-9618-23763484e1f2": "gravity-particle-constellation",
+};
+
+export function resolveWorkId(rawId) {
+  return WORK_ID_REDIRECTS[rawId] || rawId;
+}
+
+const RESERVED_WORK_SLUGS = new Set([
+  "games",
+  "experiments",
+  "tools",
+  "topics",
+  "leaderboard",
+  "preview",
+  "api",
+  "work",
+  "embed",
+  "play",
+  "admin",
+  "category",
+  "tag",
+  "feed",
+  "sitemap",
+  "robots",
+  "llms",
+]);
+
+export function slugifyWorkTitle(title) {
+  const cleaned = String(title ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 56)
+    .replace(/-+$/g, "");
+  if (cleaned.length < 2 || RESERVED_WORK_SLUGS.has(cleaned)) {
+    return `work-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return cleaned;
+}
+
+async function allocateWorkId(env, title) {
+  const baseSlug = slugifyWorkTitle(title);
+  const isTaken = async (candidate) => {
+    if (RESERVED_WORK_SLUGS.has(candidate) || WORK_ID_REDIRECTS[candidate]) {
+      return true;
+    }
+    const row = await env.DB.prepare("SELECT id FROM works WHERE id=?")
+      .bind(candidate)
+      .first();
+    return Boolean(row);
+  };
+  if (!(await isTaken(baseSlug))) {
+    return baseSlug;
+  }
+  for (let suffix = 2; suffix <= 20; suffix += 1) {
+    const candidate = `${baseSlug}-${suffix}`;
+    if (!(await isTaken(candidate))) {
+      return candidate;
+    }
+  }
+  return `${baseSlug}-${crypto.randomUUID().slice(0, 6)}`;
+}
+
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
     status,
@@ -117,10 +182,11 @@ async function throttle(request, env, name, limit, windowMs, userId) {
     fail(429, "Too many attempts. Please try again later.");
 }
 async function published(env, workId) {
+  const resolvedId = resolveWorkId(workId);
   const work = await env.DB.prepare(
     "SELECT * FROM works WHERE id=? AND status='published'",
   )
-    .bind(workId)
+    .bind(resolvedId)
     .first();
   if (!work) fail(404, "This work is not available.");
   return work;
@@ -205,8 +271,9 @@ async function submissionLimits(request, env, user) {
   await throttle(request, env, "submit-ip-day", admin ? 10000 : 500, DAY);
 }
 async function findWork(env, workId) {
+  const resolvedId = resolveWorkId(workId);
   const work = await env.DB.prepare("SELECT * FROM works WHERE id=?")
-    .bind(workId)
+    .bind(resolvedId)
     .first();
   if (!work) fail(404, "Work not found.");
   return work;
@@ -250,7 +317,7 @@ async function submitHtml(request, env, user, data, existing) {
     (!existing && !["game", "visual", "tool"].includes(data.category))
   )
     fail(400, "Please complete the title, description, and category.");
-  const workId = existing?.id || id();
+  const workId = existing?.id || (await allocateWorkId(env, title));
   const versionId = id();
   const key = `versions/${workId}/${versionId}.html`;
   const size = new TextEncoder().encode(data.html).byteLength;
@@ -515,6 +582,7 @@ async function api(request, env, url) {
   const singleWorkMatch = path.match(/^\/api\/works\/([a-z0-9-]+)$/);
   if (singleWorkMatch && request.method === "GET") {
     const user = await currentUser(request, env);
+    const resolvedWorkId = resolveWorkId(singleWorkMatch[1]);
     const work = await env.DB.prepare(
       `SELECT w.*, (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
       (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
@@ -524,7 +592,7 @@ async function api(request, env, url) {
       COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
       FROM works w WHERE w.id=? AND w.status='published'`,
     )
-      .bind(user?.id || "", user?.id || "", singleWorkMatch[1])
+      .bind(user?.id || "", user?.id || "", resolvedWorkId)
       .first();
     if (!work) fail(404, "This work is not available.");
     return json({ work: publicWork(work) });
@@ -656,8 +724,9 @@ async function api(request, env, url) {
     /^\/api\/works\/([a-z0-9-]+)\/(like|save|comments|report)$/,
   );
   if (action) {
-    const [, workId, operation] = action;
-    await published(env, workId);
+    const [, rawWorkId, operation] = action;
+    const work = await published(env, rawWorkId);
+    const workId = work.id;
     if (operation === "comments" && request.method === "GET") {
       const rows = await env.DB.prepare(
         `SELECT c.id,c.body,c.created_at,u.display_name,u.handle,c.user_id FROM comments c JOIN users u ON u.id=c.user_id WHERE c.work_id=? AND c.status='visible' ORDER BY c.created_at DESC LIMIT 100`,
@@ -932,6 +1001,62 @@ const CATEGORY_ROUTE_MAP = {
   "/games": "game",
   "/experiments": "visual",
   "/tools": "tool",
+};
+
+const CATEGORY_ALIAS_REDIRECTS = {
+  "/category/game": "/games",
+  "/category/games": "/games",
+  "/category/visual": "/experiments",
+  "/category/visuals": "/experiments",
+  "/category/experiment": "/experiments",
+  "/category/experiments": "/experiments",
+  "/category/tool": "/tools",
+  "/category/tools": "/tools",
+  "/category/utility": "/tools",
+  "/category/utilities": "/tools",
+};
+
+const TAG_ALIAS_REDIRECTS = {
+  "/tag/webgl": "/experiments",
+  "/tag/shader": "/experiments",
+  "/tag/shaders": "/experiments",
+  "/tag/threejs": "/experiments",
+  "/tag/3d": "/experiments",
+  "/tag/ai": "/topics/ai-artifacts",
+  "/tag/claude": "/topics/ai-artifacts",
+  "/tag/claude-artifacts": "/topics/ai-artifacts",
+  "/tag/artifacts": "/topics/ai-artifacts",
+  "/tag/ai-artifacts": "/topics/ai-artifacts",
+  "/tag/openai": "/topics/ai-artifacts",
+  "/tag/openai-showcase": "/topics/ai-artifacts",
+  "/tag/gpt": "/topics/ai-artifacts",
+  "/tag/llm": "/topics/ai-artifacts",
+  "/tag/retro": "/games",
+  "/tag/arcade": "/games",
+  "/tag/fps": "/games",
+  "/tag/games": "/games",
+  "/tag/html5-games": "/games",
+  "/tag/webgames": "/games",
+  "/tag/js13k": "/topics/13kb-demoscene",
+  "/tag/13kb": "/topics/13kb-demoscene",
+  "/tag/demoscene": "/topics/13kb-demoscene",
+  "/tag/tools": "/topics/dev-productivity",
+  "/tag/devtools": "/topics/dev-productivity",
+  "/tag/developer-tools": "/topics/dev-productivity",
+  "/tag/dev-productivity": "/topics/dev-productivity",
+  "/tag/productivity": "/topics/dev-productivity",
+  "/tag/utilities": "/topics/dev-productivity",
+  "/tag/physics": "/topics/physics-simulation",
+  "/tag/particle": "/topics/physics-simulation",
+  "/tag/particles": "/topics/physics-simulation",
+  "/tag/simulation": "/topics/physics-simulation",
+  "/tag/audio": "/topics/webaudio-synth",
+  "/tag/webaudio": "/topics/webaudio-synth",
+  "/tag/webaudio-synth": "/topics/webaudio-synth",
+  "/tag/synth": "/topics/webaudio-synth",
+  "/tag/chiptune": "/topics/webaudio-synth",
+  "/tag/sound": "/topics/webaudio-synth",
+  "/tag/music": "/topics/webaudio-synth",
 };
 
 const CATEGORY_SEO_CONFIG = {
@@ -2177,6 +2302,30 @@ export default {
         return await renderCategoryLanding(mappedCategory, env, siteOrigin);
       }
 
+      if (
+        (url.pathname === "/category" ||
+          url.pathname.startsWith("/category/") ||
+          url.pathname === "/tag" ||
+          url.pathname.startsWith("/tag/")) &&
+        ["GET", "HEAD"].includes(request.method)
+      ) {
+        const normalizedPath = url.pathname.replace(/\/+$/, "").toLowerCase();
+        const redirectTarget =
+          CATEGORY_ALIAS_REDIRECTS[normalizedPath] ||
+          TAG_ALIAS_REDIRECTS[normalizedPath];
+        if (redirectTarget) {
+          return new Response(null, {
+            status: 301,
+            headers: {
+              Location: `${siteOrigin}${redirectTarget}`,
+              "Cache-Control": "public, max-age=86400",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
+        return new Response("Not found", { status: 404 });
+      }
+
       if (url.pathname === "/leaderboard" && ["GET", "HEAD"].includes(request.method)) {
         return await renderLeaderboard(env, siteOrigin);
       }
@@ -2190,15 +2339,44 @@ export default {
       }
 
       if (url.pathname === "/preview" && ["GET", "HEAD"].includes(request.method)) {
+        const workParam = url.searchParams.get("work");
+        if (workParam && WORK_ID_REDIRECTS[workParam]) {
+          const redirectedUrl = new URL(`${siteOrigin}/preview`);
+          url.searchParams.forEach((value, key) => {
+            redirectedUrl.searchParams.set(
+              key,
+              key === "work" ? WORK_ID_REDIRECTS[workParam] : value,
+            );
+          });
+          return new Response(null, {
+            status: 301,
+            headers: {
+              Location: redirectedUrl.toString(),
+              "Cache-Control": "public, max-age=86400",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
         return await renderPreview(env, siteOrigin);
       }
 
-      const embedMatch = url.pathname.match(/^\/embed\/([a-z0-9-]+)$/);
+      const embedMatch = url.pathname.match(/^\/embed\/([a-z0-9-]+)\/?$/);
       if (embedMatch && ["GET", "HEAD"].includes(request.method)) {
+        const requestedId = embedMatch[1];
+        if (WORK_ID_REDIRECTS[requestedId]) {
+          return new Response(null, {
+            status: 301,
+            headers: {
+              Location: `${siteOrigin}/embed/${WORK_ID_REDIRECTS[requestedId]}${url.search}`,
+              "Cache-Control": "public, max-age=86400",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
         const work = await env.DB.prepare(
           "SELECT * FROM works WHERE id=? AND status='published'",
         )
-          .bind(embedMatch[1])
+          .bind(requestedId)
           .first();
         if (!work) {
           return new Response("Not found", { status: 404 });
@@ -2206,8 +2384,19 @@ export default {
         return await renderEmbedWork(work, env, siteOrigin);
       }
 
-      const workMatch = url.pathname.match(/^\/work\/([a-z0-9-]+)$/);
+      const workMatch = url.pathname.match(/^\/work\/([a-z0-9-]+)\/?$/);
       if (workMatch && ["GET", "HEAD"].includes(request.method)) {
+        const requestedId = workMatch[1];
+        if (WORK_ID_REDIRECTS[requestedId]) {
+          return new Response(null, {
+            status: 301,
+            headers: {
+              Location: `${siteOrigin}/work/${WORK_ID_REDIRECTS[requestedId]}${url.search}`,
+              "Cache-Control": "public, max-age=86400",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
         const work = await env.DB.prepare(
           `SELECT w.*,
             (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
@@ -2218,7 +2407,7 @@ export default {
             COALESCE(NULLIF(w.license, ''), (SELECT v.license FROM work_versions v WHERE v.id=w.current_version_id), '') AS license
           FROM works w WHERE w.id=? AND w.status='published'`,
         )
-          .bind(workMatch[1])
+          .bind(requestedId)
           .first();
         if (work) {
           return await renderWorkDetail(work, env, siteOrigin);

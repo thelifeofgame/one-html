@@ -17,6 +17,8 @@
       "/work/*",
       "/embed/*",
       "/topics/*",
+      "/category/*",
+      "/tag/*",
       "/leaderboard",
       "/sitemap.xml",
       "/feed.xml",

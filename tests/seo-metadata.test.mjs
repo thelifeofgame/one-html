@@ -3,10 +3,16 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import worker from "../src/worker.js";
+import worker, { slugifyWorkTitle } from "../src/worker.js";
 import { openStore } from "../scripts/local-store.mjs";
 import { issuePlayTicket } from "../src/play-tickets.js";
 import { importCollection } from "../scripts/import-collection.mjs";
+import {
+  migrateGravitySlug,
+  buildGravityMigrationSql,
+  OLD_GRAVITY_WORK_ID,
+  NEW_GRAVITY_WORK_ID,
+} from "../scripts/migrate-gravity-slug.mjs";
 import { getWorkEnrichedDetails } from "../src/seo-meta.js";
 import { TOPIC_LIST } from "../src/topics-meta.js";
 
@@ -65,7 +71,7 @@ async function fixture(t) {
     );
   }
 
-  return { env, store, request };
+  return { env, store, request, directory };
 }
 
 test("Homepage TDK & metadata optimization conforms to specification", async (t) => {
@@ -168,13 +174,15 @@ test("Sandbox domain strictly enforces X-Robots-Tag: noindex, nofollow across al
   assert.match(mainPlayHeader, /noindex/i);
   assert.match(mainPlayHeader, /nofollow/i);
 
-  // 6. Sandbox domain requests to /games, /experiments, /tools, /topics/*, /leaderboard, /llms.txt, /feed.xml, /embed/:id must return 404 + X-Robots-Tag: noindex
+  // 6. Sandbox domain requests to /games, /experiments, /tools, /topics/*, /category/*, /tag/*, /leaderboard, /llms.txt, /feed.xml, /embed/:id must return 404 + X-Robots-Tag: noindex
   for (const blockedPath of [
     "/games",
     "/experiments",
     "/tools",
     "/topics/ai-artifacts",
     "/topics/dev-productivity",
+    "/category/game",
+    "/tag/webgl",
     "/leaderboard",
     "/llms.txt",
     "/feed.xml",
@@ -479,9 +487,22 @@ test("GET /llms.txt returns structured Markdown index with core entrances, /lead
     assert.match(text, new RegExp(`\\(${origin}${topic.path}\\)`));
   }
 
-  for (const id of ["q1k3", "saltline", "webgl-fluid", "london-railway", "markflow-mindmap", "json-regex-lab", "css-gradient-studio", "cellular-automata-sandbox", "web-audio-synth-studio", "svg-path-bezier-editor", "7ff64f93-a1a6-4f4c-9618-23763484e1f2"]) {
+  for (const id of [
+    "q1k3",
+    "saltline",
+    "webgl-fluid",
+    "london-railway",
+    "markflow-mindmap",
+    "json-regex-lab",
+    "css-gradient-studio",
+    "cellular-automata-sandbox",
+    "web-audio-synth-studio",
+    "svg-path-bezier-editor",
+    "gravity-particle-constellation",
+  ]) {
     assert.match(text, new RegExp(`${origin}/work/${id}`));
   }
+  assert.doesNotMatch(text, new RegExp(OLD_GRAVITY_WORK_ID));
 });
 
 test("GET /robots.txt includes Sitemap, # LLMs, and # Feed annotations on main site", async (t) => {
@@ -539,7 +560,7 @@ test("GET /embed/:id serves external embed shell with frame-ancestors * CSP and 
   assert.equal(missingRes.status, 404);
 });
 
-test("/sitemap.xml includes /leaderboard, /preview, /games, /experiments, /tools, all 5 /topics/*, and all curated works", async (t) => {
+test("/sitemap.xml includes /leaderboard, /preview, /games, /experiments, /tools, all 6 /topics/*, and all curated works with semantic slugs", async (t) => {
   const f = await fixture(t);
   const res = await f.request("/sitemap.xml");
   assert.equal(res.status, 200);
@@ -555,12 +576,22 @@ test("/sitemap.xml includes /leaderboard, /preview, /games, /experiments, /tools
     assert.match(xml, new RegExp(`<loc>${origin}${topic.path}</loc>`));
   }
 
-  for (const id of ["markflow-mindmap", "json-regex-lab", "css-gradient-studio", "cellular-automata-sandbox", "web-audio-synth-studio", "svg-path-bezier-editor", "7ff64f93-a1a6-4f4c-9618-23763484e1f2"]) {
+  for (const id of [
+    "markflow-mindmap",
+    "json-regex-lab",
+    "css-gradient-studio",
+    "cellular-automata-sandbox",
+    "web-audio-synth-studio",
+    "svg-path-bezier-editor",
+    "gravity-particle-constellation",
+  ]) {
     assert.match(xml, new RegExp(`<loc>${origin}/work/${id}</loc>`));
   }
+  assert.doesNotMatch(xml, new RegExp(OLD_GRAVITY_WORK_ID));
+
   const locCount = (xml.match(/<loc>/g) || []).length;
   const catalogCount = await readCatalogCount();
-  const staticCount = 6 + TOPIC_LIST.length; // /, /leaderboard, /preview, /games, /experiments, /tools + 5 topics
+  const staticCount = 6 + TOPIC_LIST.length; // /, /leaderboard, /preview, /games, /experiments, /tools + topics
   assert.equal(locCount, staticCount + catalogCount, `Sitemap must contain ${staticCount} static/topic pages + ${catalogCount} works`);
 });
 
@@ -615,5 +646,305 @@ test("Work without custom cover falls back to default-og.png and work detail inc
     assert.match(toolHtml, /#WebTool/);
     assert.match(toolHtml, /#Productivity/);
     assert.match(toolHtml, new RegExp(`href="${origin}/preview\\?work=${toolId}"`));
+  }
+});
+
+test("P0-1: Gravity particle constellation serves 200 on semantic slug and 301 redirects legacy UUID across /work, /embed, /preview, and resolves API calls", async (t) => {
+  const f = await fixture(t);
+
+  // 1. Canonical semantic slug returns 200 SSR detail page
+  const workRes = await f.request(`/work/${NEW_GRAVITY_WORK_ID}`);
+  assert.equal(workRes.status, 200);
+  const workHtml = await workRes.text();
+  assert.match(workHtml, /Gravity — Interactive Particle Constellation/);
+  assert.match(
+    workHtml,
+    new RegExp(`<link\\s+rel=["']canonical["']\\s+href=["']${origin}/work/${NEW_GRAVITY_WORK_ID}["']\\s*\\/?>`),
+  );
+  assert.match(workHtml, /#Canvas/);
+  assert.match(workHtml, /#ParticleSystem/);
+
+  // 2. Legacy UUID /work/:oldId returns 301 to /work/gravity-particle-constellation
+  const legacyWorkRes = await f.request(`/work/${OLD_GRAVITY_WORK_ID}`);
+  assert.equal(legacyWorkRes.status, 301);
+  assert.equal(
+    legacyWorkRes.headers.get("location"),
+    `${origin}/work/${NEW_GRAVITY_WORK_ID}`,
+  );
+
+  // 3. Legacy UUID /embed/:oldId returns 301 to /embed/gravity-particle-constellation
+  const legacyEmbedRes = await f.request(`/embed/${OLD_GRAVITY_WORK_ID}`);
+  assert.equal(legacyEmbedRes.status, 301);
+  assert.equal(
+    legacyEmbedRes.headers.get("location"),
+    `${origin}/embed/${NEW_GRAVITY_WORK_ID}`,
+  );
+
+  // 4. Legacy UUID /preview?work=:oldId returns 301 to /preview?work=gravity-particle-constellation
+  const legacyPreviewRes = await f.request(`/preview?work=${OLD_GRAVITY_WORK_ID}`);
+  assert.equal(legacyPreviewRes.status, 301);
+  assert.equal(
+    legacyPreviewRes.headers.get("location"),
+    `${origin}/preview?work=${NEW_GRAVITY_WORK_ID}`,
+  );
+
+  // 5. API calls with legacy UUID transparently resolve to gravity-particle-constellation
+  const apiWorkRes = await f.request(`/api/works/${OLD_GRAVITY_WORK_ID}`);
+  assert.equal(apiWorkRes.status, 200);
+  const apiWorkData = await apiWorkRes.json();
+  assert.equal(apiWorkData.work.id, NEW_GRAVITY_WORK_ID);
+
+  const apiDownloadRes = await f.request(`/api/works/${OLD_GRAVITY_WORK_ID}/download`);
+  assert.equal(apiDownloadRes.status, 200);
+  assert.equal(
+    apiDownloadRes.headers.get("content-disposition"),
+    `attachment; filename="${NEW_GRAVITY_WORK_ID}.html"`,
+  );
+});
+
+test("P0-1 Migration Script: scripts/migrate-gravity-slug.mjs idempotently migrates legacy UUID row and all FK relations", async (t) => {
+  const tempDir = await mkdtemp(join(tmpdir(), "onehtml-migrate-test-"));
+  const store = await openStore(tempDir);
+  t.after(async () => {
+    store.close();
+    await rm(tempDir, { recursive: true, force: true });
+  });
+
+  const now = Date.now();
+  const authorId = "331c4073-7069-4b11-8fe9-9e5d0ef5e650";
+  const versionId = "7feee4ff-d63b-4038-aa23-d5ee43c6a93c";
+  const sha = "a92a25fb7ddae28e64da3ff5aa513870e9012f28e8583804e32f040b3aa1fd61";
+  const objectKey = `versions/${OLD_GRAVITY_WORK_ID}/${versionId}.html`;
+
+  await store.DB.prepare(
+    "INSERT INTO users (id, handle, display_name, password_hash, password_salt, role, created_at) VALUES (?, ?, ?, 'dummy', 'dummy', 'member', ?)",
+  )
+    .bind(authorId, "sunmeng", "孙猛", now)
+    .run();
+
+  await store.DB.prepare(
+    `INSERT INTO works (
+      id, author_id, credit, title, title_zh, description, description_zh,
+      category, source_url, license, status, builtin_path, object_key, cover,
+      created_at, reviewed_at, review_note, current_version_id, sha256, content_bytes
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'visual', '', 'MIT / Open Web', 'published', NULL, ?, 'custom', ?, ?, 'Approved', ?, ?, 2627)`,
+  )
+    .bind(
+      OLD_GRAVITY_WORK_ID,
+      authorId,
+      "孙猛",
+      "Gravity — Interactive Particle Constellation",
+      "引力 — 交互式粒子星座",
+      "An interactive HTML5 canvas particle constellation.",
+      "交互式 HTML5 画布粒子星座。",
+      objectKey,
+      now - 100000,
+      now - 50000,
+      versionId,
+      sha,
+    )
+    .run();
+
+  await store.DB.prepare(
+    `INSERT INTO work_versions (
+      id, work_id, sha256, content_bytes, object_key, original_filename,
+      source_url, source_revision, source_note, license, variant, adaptation_note,
+      base_version_id, created_by, created_at, reviewed_at, status, review_note
+    ) VALUES (?, ?, ?, 2627, ?, 'gravity.html', '', '', '', 'MIT / Open Web', 'original', '', NULL, ?, ?, ?, 'published', '')`,
+  )
+    .bind(versionId, OLD_GRAVITY_WORK_ID, sha, objectKey, authorId, now - 100000, now - 50000)
+    .run();
+
+  await store.DB.prepare(
+    "INSERT INTO votes (user_id, work_id, created_at) VALUES (?, ?, ?)",
+  )
+    .bind(authorId, OLD_GRAVITY_WORK_ID, now)
+    .run();
+
+  await store.DB.prepare(
+    "INSERT INTO favorites (user_id, work_id, created_at) VALUES (?, ?, ?)",
+  )
+    .bind(authorId, OLD_GRAVITY_WORK_ID, now)
+    .run();
+
+  await store.DB.prepare(
+    "INSERT INTO comments (id, user_id, work_id, body, status, created_at) VALUES (?, ?, ?, 'Awesome particle simulation!', 'visible', ?)",
+  )
+    .bind("comment-1", authorId, OLD_GRAVITY_WORK_ID, now)
+    .run();
+
+  await store.DB.prepare(
+    "INSERT INTO reports (id, user_id, work_id, reason, status, created_at) VALUES (?, ?, ?, 'Test report row', 'resolved', ?)",
+  )
+    .bind("report-1", authorId, OLD_GRAVITY_WORK_ID, now)
+    .run();
+
+  await store.DB.prepare(
+    "INSERT INTO sponsor_requests (id, user_id, work_id, email, amount_cents, note, status, created_at) VALUES (?, ?, ?, 'test@example.com', 500, 'Sponsor', 'pending', ?)",
+  )
+    .bind("sponsor-1", authorId, OLD_GRAVITY_WORK_ID, now)
+    .run();
+
+  await store.DB.prepare(
+    "INSERT INTO visit_counts (id, count, updated_at) VALUES (?, 42, ?)",
+  )
+    .bind(`play:${OLD_GRAVITY_WORK_ID}`, now)
+    .run();
+
+  // Simulate catalog import running BEFORE migration (creating newId alongside oldId)
+  await importCollection(store, { replaceDemos: true });
+
+  // Run migration first time
+  const firstRun = migrateGravitySlug(store.sqlite);
+  assert.equal(firstRun.ok, true);
+  assert.equal(firstRun.oldRemoved, true);
+  assert.equal(firstRun.work.id, NEW_GRAVITY_WORK_ID);
+  assert.equal(firstRun.work.author_id, authorId);
+  assert.equal(firstRun.work.credit, "孙猛");
+
+  // Run migration second time to verify idempotency
+  const secondRun = migrateGravitySlug(store.sqlite);
+  assert.equal(secondRun.ok, true);
+  assert.equal(secondRun.oldRemoved, true);
+  assert.equal(secondRun.work.id, NEW_GRAVITY_WORK_ID);
+  assert.equal(secondRun.work.author_id, authorId);
+
+  // Verify all foreign-key tables and visit_counts migrated cleanly
+  const votesCount = await store.DB.prepare("SELECT COUNT(*) AS c FROM votes WHERE work_id=?").bind(NEW_GRAVITY_WORK_ID).first();
+  assert.equal(votesCount.c, 1);
+  const favCount = await store.DB.prepare("SELECT COUNT(*) AS c FROM favorites WHERE work_id=?").bind(NEW_GRAVITY_WORK_ID).first();
+  assert.equal(favCount.c, 1);
+  const commentCount = await store.DB.prepare("SELECT COUNT(*) AS c FROM comments WHERE work_id=?").bind(NEW_GRAVITY_WORK_ID).first();
+  assert.equal(commentCount.c, 1);
+  const reportCount = await store.DB.prepare("SELECT COUNT(*) AS c FROM reports WHERE work_id=?").bind(NEW_GRAVITY_WORK_ID).first();
+  assert.equal(reportCount.c, 1);
+  const sponsorCount = await store.DB.prepare("SELECT COUNT(*) AS c FROM sponsor_requests WHERE work_id=?").bind(NEW_GRAVITY_WORK_ID).first();
+  assert.equal(sponsorCount.c, 1);
+  const playVisits = await store.DB.prepare("SELECT count FROM visit_counts WHERE id=?").bind(`play:${NEW_GRAVITY_WORK_ID}`).first();
+  assert.equal(playVisits.count, 42);
+  const oldPlayVisits = await store.DB.prepare("SELECT count FROM visit_counts WHERE id=?").bind(`play:${OLD_GRAVITY_WORK_ID}`).first();
+  assert.equal(oldPlayVisits, null);
+
+  assert.match(buildGravityMigrationSql(), /gravity-particle-constellation/);
+});
+
+test("P0-2: POST /api/submissions auto-generates semantic URL slugs, handles duplicate title collisions, and falls back to work-xxxxxxxx for non-ASCII or reserved titles", async (t) => {
+  const f = await fixture(t);
+
+  // Register a user to get session cookie
+  const regRes = await f.request("/api/auth/register", {
+    method: "POST",
+    body: {
+      handle: "slug_tester",
+      display_name: "Slug Tester",
+      password: "super-secret-password-123",
+    },
+  });
+  assert.equal(regRes.status, 200);
+  const cookie = regRes.headers.get("set-cookie")?.split(";")[0] || "";
+
+  // 1. Standard English title -> semantic slug
+  const sub1 = await f.request("/api/submissions", {
+    method: "POST",
+    headers: { Cookie: cookie },
+    body: {
+      title: "Solar Wind Synth",
+      description: "An interactive WebAudio and Canvas solar wind synthesizer.",
+      category: "visual",
+      html: "<!doctype html><html><body><h1>Solar Wind Synth 1</h1><script>console.log(1)</script></body></html>",
+    },
+  });
+  assert.equal(sub1.status, 201);
+  const sub1Data = await sub1.json();
+  assert.equal(sub1Data.id, "solar-wind-synth");
+
+  // 2. Duplicate title -> automatic -2 suffix collision resolution
+  const sub2 = await f.request("/api/submissions", {
+    method: "POST",
+    headers: { Cookie: cookie },
+    body: {
+      title: "Solar Wind Synth!",
+      description: "Second edition of the interactive solar wind synthesizer.",
+      category: "visual",
+      html: "<!doctype html><html><body><h1>Solar Wind Synth 2</h1><script>console.log(2)</script></body></html>",
+    },
+  });
+  assert.equal(sub2.status, 201);
+  const sub2Data = await sub2.json();
+  assert.equal(sub2Data.id, "solar-wind-synth-2");
+
+  // 3. Pure Chinese title -> fallback to work-xxxxxxxx
+  const sub3 = await f.request("/api/submissions", {
+    method: "POST",
+    headers: { Cookie: cookie },
+    body: {
+      title: "星际流体模拟器",
+      description: "纯中文标题的单文件 HTML5 交互式粒子流体模拟器作品。",
+      category: "visual",
+      html: "<!doctype html><html><body><h1>星际流体模拟器</h1><script>console.log(3)</script></body></html>",
+    },
+  });
+  assert.equal(sub3.status, 201);
+  const sub3Data = await sub3.json();
+  assert.match(sub3Data.id, /^work-[a-f0-9]{8}$/);
+
+  // 4. Unit checks on slugifyWorkTitle reserved words
+  assert.match(slugifyWorkTitle("Leaderboard"), /^work-[a-f0-9]{8}$/);
+  assert.match(slugifyWorkTitle("Games"), /^work-[a-f0-9]{8}$/);
+});
+
+test("P1: /category/* and /tag/* return 301 permanent redirects on main site and 404 on unknown paths", async (t) => {
+  const f = await fixture(t);
+
+  const redirectCases = [
+    ["/category/game", "/games"],
+    ["/category/games", "/games"],
+    ["/category/games/", "/games"],
+    ["/category/visual", "/experiments"],
+    ["/category/visuals", "/experiments"],
+    ["/category/experiment", "/experiments"],
+    ["/category/experiments", "/experiments"],
+    ["/category/tool", "/tools"],
+    ["/category/tools", "/tools"],
+    ["/category/utility", "/tools"],
+    ["/category/utilities", "/tools"],
+    ["/tag/webgl", "/experiments"],
+    ["/tag/shader", "/experiments"],
+    ["/tag/threejs", "/experiments"],
+    ["/tag/ai", "/topics/ai-artifacts"],
+    ["/tag/claude", "/topics/ai-artifacts"],
+    ["/tag/claude-artifacts", "/topics/ai-artifacts"],
+    ["/tag/openai-showcase", "/topics/ai-artifacts"],
+    ["/tag/retro", "/games"],
+    ["/tag/fps", "/games"],
+    ["/tag/js13k", "/topics/13kb-demoscene"],
+    ["/tag/13kb", "/topics/13kb-demoscene"],
+    ["/tag/devtools", "/topics/dev-productivity"],
+    ["/tag/developer-tools", "/topics/dev-productivity"],
+    ["/tag/physics", "/topics/physics-simulation"],
+    ["/tag/particles/", "/topics/physics-simulation"],
+    ["/tag/webaudio", "/topics/webaudio-synth"],
+    ["/tag/synth", "/topics/webaudio-synth"],
+  ];
+
+  const verifiedTargets = new Set();
+  for (const [fromPath, toPath] of redirectCases) {
+    const res = await f.request(fromPath);
+    assert.equal(res.status, 301, `Expected 301 for ${fromPath}`);
+    assert.equal(
+      res.headers.get("location"),
+      `${origin}${toPath}`,
+      `Expected ${fromPath} to redirect to ${origin}${toPath}`,
+    );
+    if (!verifiedTargets.has(toPath)) {
+      const targetRes = await f.request(toPath);
+      assert.equal(targetRes.status, 200, `Redirect target ${toPath} must return 200`);
+      verifiedTargets.add(toPath);
+    }
+  }
+
+  for (const unknownPath of ["/category/unknown", "/tag/unknown", "/category", "/tag"]) {
+    const res = await f.request(unknownPath);
+    assert.equal(res.status, 404, `Expected 404 for ${unknownPath}`);
   }
 });
