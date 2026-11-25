@@ -23,6 +23,7 @@ export const TOPIC_SEO_CONFIG = {
       "openai-lights",
       "cellular-automata-sandbox",
       "suika-merge-drop",
+      "micro-transformer-viz",
     ],
     pattern: /claude|gpt|openai|\bai\b|gemini|artifact/i,
   },

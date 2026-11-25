@@ -7,6 +7,7 @@ import worker from "../src/worker.js";
 import { openStore } from "../scripts/local-store.mjs";
 import { importCollection } from "../scripts/import-collection.mjs";
 import { TOPIC_SEO_CONFIG, LEADERBOARD_SEO_CONFIG, TOPIC_LIST } from "../src/topics-meta.js";
+import { encodePlaygroundCode, decodePlaygroundCode } from "../public/playground.js";
 
 const origin = "https://onehtmlapp.com";
 const sandboxOrigin = "https://sandbox.onehtmlapp.com";
@@ -115,6 +116,13 @@ test("POST /api/works/:id/play atomically increments plays in visit_counts and p
   const play2Data = await play2.json();
   assert.equal(play2Data.plays, 2);
 
+  // Reload / retry with ?count=0 issues fresh play ticket without incrementing plays
+  const reloadPlay = await f.request("/api/works/q1k3/play?count=0", { method: "POST" });
+  assert.equal(reloadPlay.status, 200);
+  const reloadPlayData = await reloadPlay.json();
+  assert.equal(reloadPlayData.plays, 2);
+  assert.ok(reloadPlayData.play_url && reloadPlayData.play_url.startsWith(`${sandboxOrigin}/play/`));
+
   // Verify GET /api/works/:id returns plays = 2
   const afterSingleRes = await f.request("/api/works/q1k3");
   const afterSingleJson = await afterSingleRes.json();
@@ -159,4 +167,48 @@ test("GET /api/works/:id/download returns attachment HTML with provenance commen
   // Unknown work returns 404
   const missing = await f.request("/api/works/non-existent-work/download");
   assert.equal(missing.status, 404);
+});
+
+test("GSC verification file /google13c2a8532ddca97f.html is served directly by Worker and listed in wrangler.json run_worker_first", async (t) => {
+  const f = await fixture(t);
+
+  const getRes = await f.request("/google13c2a8532ddca97f.html");
+  assert.equal(getRes.status, 200);
+  assert.equal(getRes.headers.get("content-type"), "text/html; charset=utf-8");
+  assert.equal(await getRes.text(), "google-site-verification: google13c2a8532ddca97f.html");
+
+  const headRes = await f.request("/google13c2a8532ddca97f.html", { method: "HEAD" });
+  assert.equal(headRes.status, 200);
+  assert.equal(headRes.headers.get("content-type"), "text/html; charset=utf-8");
+  assert.equal(await headRes.text(), "");
+
+  const wranglerRaw = await readFile(new URL("../wrangler.json", import.meta.url), "utf8");
+  const wranglerConfig = JSON.parse(wranglerRaw);
+  assert.ok(
+    wranglerConfig.assets?.run_worker_first?.includes("/google13c2a8532ddca97f.html"),
+    "wrangler.json assets.run_worker_first must include /google13c2a8532ddca97f.html",
+  );
+});
+
+test("encodePlaygroundCode and decodePlaygroundCode roundtrip deflate-raw + Base64URL and reject malformed hashes", async () => {
+  const sampleHtml = `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>OneHTML Share Test 🚀</title></head>
+<body><h1>Hello 世界 — Zero Dependency Single HTML!</h1></body>
+</html>`;
+
+  const encoded = await encodePlaygroundCode(sampleHtml);
+  assert.ok(encoded.length > 0, "Encoded string should be non-empty");
+  assert.doesNotMatch(encoded, /[+/=]/, "Encoded string must use URL-safe Base64URL characters without padding");
+
+  const decodedDirect = await decodePlaygroundCode(encoded);
+  assert.equal(decodedDirect, sampleHtml);
+
+  const decodedFromHash = await decodePlaygroundCode(`#code=${encoded}`);
+  assert.equal(decodedFromHash, sampleHtml);
+
+  await assert.rejects(
+    () => decodePlaygroundCode("#code=!!!invalid_deflate_payload!!!"),
+    "Malformed compressed payload must throw an error cleanly",
+  );
 });

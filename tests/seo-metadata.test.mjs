@@ -967,3 +967,17 @@ test("Reap showcase and footer link expose crawlable internal and subdomain link
   assert.match(workHtml, /href="https:\/\/github\.com\/thelifeofgame\/reap"/);
   assert.match(workHtml, /#ProcessCleaner/);
 });
+
+test("NanoGPT Attention Lens (micro-transformer-viz) serves 200 SSR detail page with bilingual metadata and is indexed in sitemap & llms.txt", async (t) => {
+  const f = await fixture(t);
+  const res = await f.request("/work/micro-transformer-viz");
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /NanoGPT Attention Lens/);
+  assert.match(html, /#Transformer/);
+  assert.match(html, new RegExp(`<link rel="canonical" href="${origin}/work/micro-transformer-viz" \\/>`));
+  const sitemap = await (await f.request("/sitemap.xml")).text();
+  assert.match(sitemap, new RegExp(`<loc>${origin}/work/micro-transformer-viz</loc>`));
+  const llms = await (await f.request("/llms.txt")).text();
+  assert.match(llms, new RegExp(`${origin}/work/micro-transformer-viz`));
+});

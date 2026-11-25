@@ -724,5 +724,30 @@
         "source_note": "Official single-file HTML landing page for Reap (https://reap.onehtmlapp.com/)."
       }
     ]
+  },
+  {
+    "id": "micro-transformer-viz",
+    "title": "NanoGPT Attention Lens — Transformer Visualizer",
+    "title_zh": "NanoGPT Attention Lens · 注意力机制实时透视沙盒",
+    "description": "An interactive zero-dependency Transformer self-attention and Q/K/V interpretability sandbox in one HTML file. Type prompts or switch presets to inspect 4-head causal attention routing curves, scaled dot-product heatmaps, d_k=16 Q/K/V embedding projections, and next-token logits under live Temperature and Top-P nucleus sampling.",
+    "description_zh": "纯单文件零外部依赖的 NanoGPT / Transformer 多头因果自注意力（Multi-Head Self-Attention）实时透视沙盒。支持自定义输入中英文或代码短句，动态渲染 4 个注意力头的权重连线束、缩放点积注意力热力矩阵、16 维 Q/K/V 隐空间投影激活条以及 Next-Token 预测概率柱状图，可实时调节采样温度（Temperature）与 Top-P 核采样阈值并一键导出高清 PNG 截图。",
+    "category": "visual",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Type Prompt or Pick Preset · Click/Hover Tokens & Matrix Cells · Switch Heads · Adjust Temp/Top-P · Export PNG",
+    "controls_zh": "输入句子或切换预设 · 点击/悬停词元与热力图格子锁定注意力轨迹 · 切换注意力头 · 调节温度与 Top-P · 导出高清 PNG",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/micro-transformer-viz.png",
+    "source_file": "collections/sources/micro-transformer-viz.html",
+    "original_filename": "micro-transformer-viz.html",
+    "versions": [
+      {
+        "file": "micro-transformer-viz.html",
+        "original_filename": "micro-transformer-viz.html",
+        "sha256": "6377bf4b9da69799921f9b4249d011f1f30b5e8cc78014d8a86bfb6c8cf98571",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file HTML5 Canvas 2D Transformer Multi-Head Self-Attention, Q/K/V tensor projection, and Top-P logits interactive visualizer built for OneHTML Visual Experiments collection."
+      }
+    ]
   }
 ]

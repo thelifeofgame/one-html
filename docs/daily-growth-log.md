@@ -98,3 +98,25 @@
 - **验证与发布**：
   - `npm run check`、`npm test`（**57/57** 全部通过）与 `npm run cf:check`（Wrangler Dry-Run 打包校验）全绿通过。
   - 已完成 `npm run collection:import`（25 款作品 / 33 个版本）、Cloudflare KV 3 个新作源码对象上传与 D1 31 条 SQL 同步，本地主站（`https://onehtmlapp.com`，tmux `onehtml`）与 Cloudflare 生产节点（`https://onehtml.onehtml.workers.dev` / `https://onehtml-play.onehtml.workers.dev`）双端部署上线并通过内置浏览器与接口实测：双端均返回 **25 款**作品（`game: 9, visual: 8, tool: 8`）、`/sitemap.xml` **36 条** URL、`/topics/dev-productivity` 精准展示 8 款工具、`/leaderboard` 实时排序、3 款工具沙箱直玩与 `plays` 自增（0→1）、`Copy AI Prompt`、`Download .html` 与 IndexNow 推送均正常无报错。
+
+---
+
+## 2026-11-25 (Day 7 · 周三)
+- **巡检快照与审批状态**：
+  - 巡检基线：24h 访问 `10`（累计 `20,391`），总试玩 `5`、点赞 `1`、Sponsored `0`；主站已发布 `26` 款（`game: 9, visual: 8, tool: 9`，含 `reap`），Cloudflare 节点停留在 `25` 款（缺 `reap`）；`onehtml.onehtml.workers.dev/google13c2a8532ddca97f.html` 因 CF Assets `.html` 规则返回 `307`；首页卡片需二次点击 `Let's play` 才能启动沙盒且缺少作者聚合筛选与 `/preview` 免登录分享链接。
+  - 审批人：`@香港老大` 批准执行 Day 7 全部 3 项提案（含 `wrangler.json` 显式放行 GSC 验证文件、弹窗 `Reload` 防重复计数、`credit` 筛选一键清除、零改表 Sponsor 文案引导、仅上 1 款精品 `visual` 拉齐 `9/9/9`、以及最后统一执行 IndexNow 全量推送与 Git 推送归档）。
+- **已落地交付项**：
+  1. **提案 1：双端同步 + GSC 边缘直出 + IndexNow 全量推送（P0）**：
+     - `wrangler.json` 将 `"/google13c2a8532ddca97f.html"` 纳入 `assets.run_worker_first`，`src/worker.js` 新增边缘直出 `GET/HEAD` 返回 `200 OK` 与验证文本；将 `public/google13c2a8532ddca97f.html` 正式纳入版本库。
+     - 完成 `reap` 与新作 `micro-transformer-viz` 的 Cloudflare KV 源码上传与 D1 数据同步，彻底消除双端 Drift；执行 `scripts/ping-indexnow.mjs` 向 IndexNow 推送全站 **38 条**最新 URL（`HTTP 200 OK` 接收）。
+  2. **提案 2：弹窗「零二次点击」直玩 + 作者筛选 + `/preview#code=...` 分享与拖放导入 + 首发月零门槛置顶引导（P0）**：
+     - `public/app.js`、`src/worker.js`：`openWork()` 打开弹窗立即挂载隔离沙箱启动运行，新增 `Reload`（携带 `POST /api/works/:id/play?count=0` 仅重签票据不重复刷量）与 `🎲 Random` 快捷切换。
+     - `public/app.js`、`public/styles.css`：卡片署名与弹窗署名支持一键按创作者筛选（`.author-inline-filter`），顶部工具栏呈现 `.author-filter-bar` 高亮胶囊与一键清除按钮。
+     - `public/playground.js`：基于原生 `CompressionStream('deflate-raw')` / `DecompressionStream('deflate-raw')` + Base64URL 实现 `encodePlaygroundCode` / `decodePlaygroundCode`（带 `try/catch` 畸形拦截与未保存草稿覆盖保护），新增 `Share Link / 分享链接` 生成 `/preview#code=...` 及 `.pg-drop-hint` 本地 `.html` 拖放导入。
+     - 首页与详情弹窗 Sponsor 文案升级为「首发月限时免费认领 / \$5 7 天置顶，提交暂不扣款由管理员人工审核」（零表结构改动）。
+  3. **提案 3：`micro-transformer-viz` 补齐 `9/9/9` 矩阵 + 周三美东黄金窗口外推包（P1）**：
+     - 研制并上线零外部依赖单文件交互作品 `micro-transformer-viz`（`NanoGPT Attention Lens · 注意力机制实时透视沙盒`，53,091 B，0 外链），涵盖 4 头因果自注意力连线束、`A = softmax(QKᵀ/√dₖ)` 热力图、16 维 `Q/K/V` 投影、Temperature / Top-P 核采样单步推演与 2x PNG 导出；配套 `1200×630` 封面图 `/covers/micro-transformer-viz.png`、双语 SEO 元数据与 `ai-artifacts` 专题收录，全站精确拉齐至 **27 款（`game: 9, visual: 9, tool: 9`）**。
+     - 产出周三美东黄金窗口可执行外推物料包 `docs/launch-pack-2026-11-25.md`（覆盖 Show HN、Reddit `r/ClaudeAI` / `r/LocalLLaMA` / `r/webdev` / `r/SideProject`、X 6-Tweet Thread 与 10 秒录屏脚本、GitHub Awesome PR 模板，全部 66 条规范主站链接 100% 附带 UTM 参数）。
+- **验证与发布**：
+  - `npm run check`、`node --check public/playground.js`、`npm test`（**65/65** 全部通过）与 `npm run cf:check` 全绿通过。
+  - 本地主站（`https://onehtmlapp.com`，tmux `onehtml`）与 Cloudflare 生产节点（`https://onehtml.onehtml.workers.dev` / `https://onehtml-play.onehtml.workers.dev`）双端部署上线并通过实测：双端均返回 **27 款**（9/9/9）、`/sitemap.xml` **38 条** URL、`/work/reap` 与 `/work/micro-transformer-viz` 均 `200 OK`、`/google13c2a8532ddca97f.html` 双端均直接 `200 OK`（无 307）、Cloudflare KV 沙盒播放 `200 OK`；内置浏览器实测首页 27 张卡片、弹窗 1 次点击直玩、`Reload` 不重复计数、作者筛选与清除、`/preview#code=...` 还原渲染均正常。

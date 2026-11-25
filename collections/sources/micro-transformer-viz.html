@@ -1,0 +1,1608 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NanoGPT Attention Lens — Transformer Self-Attention Visualizer</title>
+<style>
+  :root {
+    --bg: #080b12;
+    --panel: #101624;
+    --panel-alt: #151d30;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-active: rgba(56, 189, 248, 0.55);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #a855f7;
+    --accent-3: #22c55e;
+    --accent-warn: #f59e0b;
+    --q-color: #38bdf8;
+    --k-color: #a855f7;
+    --v-color: #10b981;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 14px 18px 20px;
+    gap: 14px;
+  }
+  /* Top Header */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, rgba(16, 22, 36, 0.94), rgba(21, 29, 48, 0.9));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #38bdf8, #8b5cf6, #ec4899);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 14px;
+    color: #fff;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+  }
+  .brand-title h1 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-pill {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .brand-title p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--panel-alt);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.16s ease;
+    font-family: var(--font-sans);
+  }
+  .btn:hover {
+    border-color: var(--border-active);
+    background: rgba(56, 189, 248, 0.12);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #6366f1);
+    border-color: rgba(99, 102, 241, 0.6);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    filter: brightness(1.1);
+    border-color: #38bdf8;
+  }
+  .btn-active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--accent);
+    color: #38bdf8;
+  }
+
+  /* Prompt & Controls Bar */
+  .control-deck {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 1024px) {
+    .control-deck {
+      grid-template-columns: 1fr;
+    }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .prompt-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .prompt-input {
+    flex: 1;
+    min-width: 220px;
+    background: #090d16;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-family: var(--font-mono);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .prompt-input:focus {
+    border-color: var(--accent);
+  }
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .preset-label {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-right: 2px;
+  }
+  .chip {
+    font-size: 11.5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.08);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .chip:hover, .chip.active {
+    color: var(--text);
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.15);
+  }
+
+  /* Hyperparameters Panel */
+  .params-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    align-items: center;
+  }
+  @media (max-width: 640px) {
+    .params-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .param-box {
+    background: rgba(9, 13, 22, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+  .param-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .param-val {
+    font-family: var(--font-mono);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 5px;
+  }
+  .head-pills {
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .head-pill {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 0;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: #0c121e;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .head-pill.active {
+    color: #fff;
+    border-color: currentColor;
+  }
+
+  /* Main Interactive Workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    flex: 1;
+    min-height: 500px;
+  }
+  @media (max-width: 1120px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+  }
+  .stage-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+  }
+  .canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 440px;
+    background: radial-gradient(circle at 50% 35%, #111a2e 0%, #070a10 100%);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  /* Right Column: QKV Matrix & Next-Token Logits */
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sub-canvas-wrap {
+    position: relative;
+    height: 230px;
+    background: #090d16;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .logits-wrap {
+    position: relative;
+    height: 215px;
+    background: #090d16;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  /* Bottom Inspector Bar */
+  .inspector-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgba(16, 22, 36, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .formula-badge {
+    font-family: var(--font-mono);
+    color: #e2e8f0;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .status-highlight {
+    color: var(--accent);
+    font-weight: 600;
+    font-family: var(--font-mono);
+  }
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    background: #0284c7;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.22s ease;
+    z-index: 100;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">QKV</div>
+      <div class="brand-title">
+        <h1>
+          <span id="ui-title">NanoGPT Attention Lens</span>
+          <span class="brand-pill">4-Head Causal Transformer</span>
+        </h1>
+        <p id="ui-subtitle">Real-time Multi-Head Self-Attention, Q/K/V Projections &amp; Next-Token Logits Sandbox</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" id="btn-step" title="Sample and append the top predicted next token">
+        <span>⚡</span> <span id="ui-step">Sample Next Token</span>
+      </button>
+      <button class="btn" id="btn-animate" title="Toggle continuous attention pulse flow">
+        <span>▶</span> <span id="ui-anim">Pulse Flow: ON</span>
+      </button>
+      <button class="btn btn-primary" id="btn-export" title="Export 2x high-res PNG snapshot of the visualization">
+        <span>📸</span> <span id="ui-export">Export HD PNG</span>
+      </button>
+      <button class="btn" id="btn-lang">中文 / EN</button>
+    </div>
+  </header>
+
+  <!-- Prompt & Hyperparameters Deck -->
+  <section class="control-deck">
+    <div class="card prompt-bar">
+      <div class="input-row">
+        <input
+          type="text"
+          id="prompt-input"
+          class="prompt-input"
+          value="The transformer model attends to relevant context tokens"
+          maxlength="95"
+          aria-label="Input token sequence"
+          placeholder="Type a sentence (3 to 12 tokens)..."
+        />
+        <button class="btn" id="btn-reset-focus" title="Show all token-to-token connections">
+          <span id="ui-all-tokens">All Tokens</span>
+        </button>
+      </div>
+      <div class="preset-row">
+        <span class="preset-label" id="ui-presets-label">Presets:</span>
+        <button class="chip active" data-preset="The transformer model attends to relevant context tokens">Transformer Attention</button>
+        <button class="chip" data-preset="The trophy did not fit the suitcase because it was too big">Coreference ("it" → trophy)</button>
+        <button class="chip" data-preset="def self_attention ( Q , K , V ) : return softmax">Code Syntax Binding</button>
+        <button class="chip" data-preset="自注意力 机制 让 神经网络 精准 捕捉 上下文 语义 关联">中文语义对齐</button>
+      </div>
+    </div>
+
+    <div class="card params-grid">
+      <div class="param-box">
+        <div class="param-head">
+          <span id="ui-head-label">Attention Head</span>
+          <span class="param-val" id="val-head">ALL (4)</span>
+        </div>
+        <div class="head-pills" id="head-selector">
+          <button class="head-pill active" data-head="-1" style="color:#38bdf8">ALL</button>
+          <button class="head-pill" data-head="0" style="color:#38bdf8">H0:Syntactic</button>
+          <button class="head-pill" data-head="1" style="color:#a855f7">H1:Semantic</button>
+          <button class="head-pill" data-head="2" style="color:#10b981">H2:Local</button>
+          <button class="head-pill" data-head="3" style="color:#f59e0b">H3:Rare/Anchor</button>
+        </div>
+      </div>
+
+      <div class="param-box">
+        <div class="param-head">
+          <span id="ui-temp-label">Temperature (τ)</span>
+          <span class="param-val" id="val-temp">0.80</span>
+        </div>
+        <input type="range" id="slider-temp" min="0.15" max="2.20" step="0.05" value="0.80" />
+      </div>
+
+      <div class="param-box">
+        <div class="param-head">
+          <span id="ui-topp-label">Top-P Nucleus</span>
+          <span class="param-val" id="val-topp">0.90</span>
+        </div>
+        <input type="range" id="slider-topp" min="0.20" max="1.00" step="0.05" value="0.90" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Dual-Column Visualization -->
+  <main class="workspace">
+    <!-- Left: Interactive Multi-Head Attention Bezier Graph & QKV Vectors -->
+    <div class="card stage-card">
+      <div class="card-header">
+        <div class="card-title">
+          <span>🕸️</span>
+          <span id="ui-bipartite-title">Multi-Head Causal Self-Attention Routing &amp; Q/K/V Projections</span>
+        </div>
+        <div class="legend-row">
+          <span><i class="dot" style="background:#38bdf8"></i>H0 Syntactic</span>
+          <span><i class="dot" style="background:#a855f7"></i>H1 Coref/Semantic</span>
+          <span><i class="dot" style="background:#10b981"></i>H2 Positional</span>
+          <span><i class="dot" style="background:#f59e0b"></i>H3 Global Anchor</span>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="attn-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Right: Causal Attention Heatmap + Next-Token Logits -->
+    <div class="right-col">
+      <div class="card stage-card">
+        <div class="card-header">
+          <div class="card-title">
+            <span>🔥</span>
+            <span id="ui-matrix-title">Scaled Dot-Product Attention Matrix A = softmax(QKᵀ / √dₖ)</span>
+          </div>
+          <span class="legend-row" id="matrix-hover-readout">Click/Hover cell (i, j)</span>
+        </div>
+        <div class="sub-canvas-wrap">
+          <canvas id="matrix-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card stage-card">
+        <div class="card-header">
+          <div class="card-title">
+            <span>📊</span>
+            <span id="ui-logits-title">Next-Token Logits &amp; Top-P Nucleus Sampling Distribution</span>
+          </div>
+          <span class="legend-row" id="entropy-readout">H = 1.82 bits</span>
+        </div>
+        <div class="logits-wrap">
+          <canvas id="logits-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Inspector Footer -->
+  <footer class="inspector-bar">
+    <div>
+      <span id="ui-hint">💡 Tip: Click or hover any token node on the left (or matrix cell on the right) to lock its causal attention trajectory.</span>
+    </div>
+    <div class="formula-badge" id="formula-readout">
+      Attention(Q, K, V) = softmax(Q·Kᵀ / √16 + M_causal) · V
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast">Snapshot exported!</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // Bilingual dictionary
+  const I18N = {
+    en: {
+      title: "NanoGPT Attention Lens",
+      subtitle: "Real-time Multi-Head Self-Attention, Q/K/V Projections & Next-Token Logits Sandbox",
+      step: "Sample Next Token",
+      animOn: "Pulse Flow: ON",
+      animOff: "Pulse Flow: PAUSED",
+      export: "Export HD PNG",
+      allTokens: "Show All Arcs",
+      presets: "Presets:",
+      headLabel: "Attention Head",
+      tempLabel: "Temperature (τ)",
+      toppLabel: "Top-P Nucleus",
+      bipartiteTitle: "Multi-Head Causal Self-Attention Routing & Q/K/V Embeddings",
+      matrixTitle: "Causal Attention Heatmap A = softmax(QKᵀ / √dₖ)",
+      logitsTitle: "Next-Token Logits & Top-P Nucleus Sampling Distribution",
+      hint: "💡 Tip: Click or hover any token node on the left (or matrix cell on the right) to inspect its causal attention trajectory.",
+      queryCol: "Query Token (i)",
+      keyCol: "Attended Key (j ≤ i)",
+      qkvLabel: "d_k=16 Q / K / V Embedding Channels",
+      topPCutoff: "Top-P Nucleus Cutoff",
+      exportedMsg: "High-res 2x PNG snapshot downloaded!"
+    },
+    zh: {
+      title: "NanoGPT 注意力机制实时透视沙盒",
+      subtitle: "多头因果自注意力（Multi-Head Self-Attention）、Q/K/V 张量投影与 Next-Token 采样概率实时可视化",
+      step: "采样生成下一词",
+      animOn: "注意力脉冲: 开启",
+      animOff: "注意力脉冲: 暂停",
+      export: "导出高清 PNG",
+      allTokens: "显示全部连线",
+      presets: "经典预设:",
+      headLabel: "注意力头 (Head)",
+      tempLabel: "采样温度 (τ)",
+      toppLabel: "Top-P 核采样阈值",
+      bipartiteTitle: "多头自注意力权重连线束与 Q/K/V 向量通道透视",
+      matrixTitle: "缩放点积因果注意力热力矩阵 A = softmax(QKᵀ / √dₖ)",
+      logitsTitle: "Next-Token 预测概率分布 (Logits + Top-P 核采样截断)",
+      hint: "💡 交互提示：点击或悬停左侧任意 Token 节点（或右侧热力图单元格），即可锁定并透视该词元的注意力分配轨迹。",
+      queryCol: "查询词元 Query (i)",
+      keyCol: "历史上下文 Key (j ≤ i)",
+      qkvLabel: "d_k=16 维 Q / K / V 隐空间激活条",
+      topPCutoff: "Top-P 核采样入围线",
+      exportedMsg: "已导出高清 PNG 透视图！"
+    }
+  };
+
+  const HEAD_COLORS = [
+    { hex: "#38bdf8", rgb: [56, 189, 248], name: "H0:Syntactic" },
+    { hex: "#a855f7", rgb: [168, 85, 247], name: "H1:Semantic" },
+    { hex: "#10b981", rgb: [16, 185, 129], name: "H2:LocalPos" },
+    { hex: "#f59e0b", rgb: [245, 158, 11], name: "H3:Anchor" }
+  ];
+
+  const D_MODEL = 16;
+  const NUM_HEADS = 4;
+
+  const state = {
+    lang: (navigator.language && navigator.language.startsWith("zh")) ? "zh" : "en",
+    prompt: "The transformer model attends to relevant context tokens",
+    tokens: [],
+    selectedHead: -1, // -1 = all heads averaged/overlaid, 0..3 = specific head
+    temperature: 0.80,
+    topP: 0.90,
+    focusedTokenIdx: 7, // locked query token index (null = show all)
+    hoverTokenIdx: null,
+    hoverMatrixCell: null, // {i, j}
+    animating: true,
+    time: 0,
+    // Computed transformer tensors
+    embeddings: [], // [N][16]
+    Q: [], // [H][N][16]
+    K: [], // [H][N][16]
+    V: [], // [H][N][16]
+    attnWeights: [], // [H][N][N]
+    avgAttn: [], // [N][N]
+    logitsList: [], // [{token, logit, prob, inTopP}]
+    entropy: 0
+  };
+
+  // Deterministic hash & PRNG for semantic token embeddings
+  function hashStr(str, seed = 2166136261) {
+    let h = seed >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function seededFloat(seed) {
+    let x = Math.sin(seed) * 43758.5453123;
+    return x - Math.floor(x);
+  }
+
+  // Semantic category features so coreference ("it" -> "trophy", "attends" -> "model", etc.) behaves realistically
+  function getTokenSemanticFeatures(tok, idx, allTokens) {
+    const clean = tok.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5_]/g, "");
+    const vec = new Float32Array(D_MODEL);
+    const baseHash = hashStr(clean || tok, 1337);
+    for (let d = 0; d < D_MODEL; d++) {
+      // Base deterministic embedding + sinusoidal positional encoding
+      const raw = (seededFloat(baseHash + d * 97) - 0.5) * 1.6;
+      const posAngle = (idx + 1) / Math.pow(50, (2 * Math.floor(d / 2)) / D_MODEL);
+      const posEnc = (d % 2 === 0 ? Math.sin(posAngle) : Math.cos(posAngle)) * 0.35;
+      vec[d] = Math.max(-1, Math.min(1, raw + posEnc));
+    }
+
+    // Inject structured linguistic traits into specific dimensions
+    const isNoun = /^(transformer|model|tokens|context|trophy|suitcase|attention|softmax|神经网络|机制|语义|上下文|关联)$/.test(clean);
+    const isVerb = /^(attends|fit|was|return|def|捕捉|让)$/.test(clean);
+    const isPronoun = /^(it|they|this|that)$/.test(clean);
+    const isAdjective = /^(relevant|big|too|精准|自注意力)$/.test(clean);
+
+    if (isNoun) { vec[0] = 0.92; vec[1] = 0.75; }
+    if (isVerb) { vec[2] = 0.88; vec[3] = -0.65; }
+    if (isPronoun) { vec[0] = 0.89; vec[4] = 0.95; }
+    if (isAdjective) { vec[1] = 0.82; vec[5] = 0.70; }
+    return { vec, clean, isNoun, isVerb, isPronoun, isAdjective };
+  }
+
+  function tokenizePrompt(text) {
+    const trimmed = text.trim();
+    if (!trimmed) return ["<bos>", "transformer", "attention"];
+    // Split by whitespace or punctuation while keeping CJK words or punctuation separated cleanly
+    const raw = trimmed.split(/\s+/).filter(Boolean);
+    return raw.slice(0, 12);
+  }
+
+  function runTransformerForward() {
+    state.tokens = tokenizePrompt(state.prompt);
+    const N = state.tokens.length;
+    if (state.focusedTokenIdx !== null && state.focusedTokenIdx >= N) {
+      state.focusedTokenIdx = N - 1;
+    }
+
+    const feats = state.tokens.map((t, i) => getTokenSemanticFeatures(t, i, state.tokens));
+    state.embeddings = feats.map(f => f.vec);
+
+    state.Q = [];
+    state.K = [];
+    state.V = [];
+    state.attnWeights = [];
+
+    // Compute Q, K, V and Causal Self-Attention per Head
+    for (let h = 0; h < NUM_HEADS; h++) {
+      const Qh = [];
+      const Kh = [];
+      const Vh = [];
+      for (let i = 0; i < N; i++) {
+        const q = new Float32Array(D_MODEL);
+        const k = new Float32Array(D_MODEL);
+        const v = new Float32Array(D_MODEL);
+        for (let d = 0; d < D_MODEL; d++) {
+          const emb = state.embeddings[i][d];
+          const wq = Math.cos((h + 1) * 1.7 + d * 0.9);
+          const wk = Math.sin((h + 1) * 2.1 + d * 0.7);
+          const wv = Math.cos((h + 2) * 1.3 - d * 0.5);
+          q[d] = Math.tanh(emb * wq + (d === h * 3 ? 0.5 : 0));
+          k[d] = Math.tanh(emb * wk + (d === h * 3 + 1 ? 0.5 : 0));
+          v[d] = Math.tanh(emb * wv);
+        }
+        Qh.push(q);
+        Kh.push(k);
+        Vh.push(v);
+      }
+      state.Q.push(Qh);
+      state.K.push(Kh);
+      state.V.push(Vh);
+
+      // Compute causal attention matrix [N][N] for head h
+      const mat = [];
+      const invSqrtD = 1 / Math.sqrt(D_MODEL);
+      const tempScale = Math.max(0.15, state.temperature);
+
+      for (let i = 0; i < N; i++) {
+        const scores = new Float32Array(N).fill(-1e9);
+        for (let j = 0; j <= i; j++) {
+          let dot = 0;
+          for (let d = 0; d < D_MODEL; d++) {
+            dot += Qh[i][d] * Kh[j][d];
+          }
+          let score = dot * invSqrtD * 2.2;
+
+          // Head-specific specialization inductive biases (realistic interpretability patterns)
+          const fi = feats[i];
+          const fj = feats[j];
+          if (h === 0) {
+            // H0: Syntactic Subject-Verb-Object & Modifier binding
+            if (fi.isVerb && fj.isNoun) score += 1.65;
+            if (fi.isNoun && fj.isAdjective && i - j <= 2) score += 1.75;
+            if (fi.clean === "return" && fj.clean === "def") score += 2.1;
+          } else if (h === 1) {
+            // H1: Coreference & Long-range Semantic similarity
+            if (fi.isPronoun && fj.isNoun) {
+              score += (fj.clean === "trophy" || fj.clean === "transformer") ? 2.4 : 1.1;
+            }
+            if (fi.isNoun && fj.isNoun && i !== j) score += 1.35;
+            if (fi.clean === "big" && fj.clean === "trophy") score += 2.0;
+            if (fi.clean === "softmax" && (fj.clean === "q" || fj.clean === "k")) score += 1.85;
+          } else if (h === 2) {
+            // H2: Local previous-token Induction Head (j = i - 1 or j = i)
+            if (j === i - 1) score += 1.95;
+            else if (j === i) score += 0.9;
+            else score -= Math.abs(i - j) * 0.35;
+          } else if (h === 3) {
+            // H3: BOS / Global Anchor & Rare Token sink
+            if (j === 0) score += 1.75;
+            if (fj.clean.length >= 8) score += 0.95;
+          }
+
+          scores[j] = score / tempScale;
+        }
+
+        // Softmax over j <= i
+        let maxS = -1e9;
+        for (let j = 0; j <= i; j++) if (scores[j] > maxS) maxS = scores[j];
+        let sumExp = 0;
+        const probs = new Float32Array(N);
+        for (let j = 0; j <= i; j++) {
+          const e = Math.exp(scores[j] - maxS);
+          probs[j] = e;
+          sumExp += e;
+        }
+        for (let j = 0; j <= i; j++) {
+          probs[j] /= (sumExp || 1);
+        }
+        mat.push(probs);
+      }
+      state.attnWeights.push(mat);
+    }
+
+    // Compute average attention across all 4 heads
+    state.avgAttn = [];
+    for (let i = 0; i < N; i++) {
+      const row = new Float32Array(N);
+      for (let j = 0; j <= i; j++) {
+        let s = 0;
+        for (let h = 0; h < NUM_HEADS; h++) s += state.attnWeights[h][i][j];
+        row[j] = s / NUM_HEADS;
+      }
+      state.avgAttn.push(row);
+    }
+
+    computeNextTokenLogits();
+  }
+
+  function computeNextTokenLogits() {
+    const lastTok = (state.tokens[state.tokens.length - 1] || "").toLowerCase();
+    const promptJoined = state.tokens.join(" ").toLowerCase();
+
+    // Context-aware candidate vocabulary pool
+    let candidates = [];
+    if (/[\u4e00-\u9fa5]/.test(promptJoined)) {
+      candidates = [
+        { token: "权重", base: 3.4 },
+        { token: "矩阵", base: 2.9 },
+        { token: "分布", base: 2.5 },
+        { token: "表示", base: 2.1 },
+        { token: "向量", base: 1.8 },
+        { token: "解码", base: 1.3 },
+        { token: "网络", base: 0.9 }
+      ];
+    } else if (promptJoined.includes("def ") || promptJoined.includes("softmax")) {
+      candidates = [
+        { token: "(Q@K.T)", base: 3.6 },
+        { token: "* V", base: 3.0 },
+        { token: "/ sqrt(d)", base: 2.6 },
+        { token: "logits", base: 2.0 },
+        { token: "weights", base: 1.5 },
+        { token: "axis=-1", base: 1.1 },
+        { token: "<eos>", base: 0.6 }
+      ];
+    } else if (promptJoined.includes("suitcase") || promptJoined.includes("trophy")) {
+      candidates = [
+        { token: "to", base: 3.2 },
+        { token: "for", base: 2.8 },
+        { token: "inside", base: 2.5 },
+        { token: "and", base: 1.9 },
+        { token: "today", base: 1.4 },
+        { token: "<eos>", base: 1.1 },
+        { token: "still", base: 0.7 }
+      ];
+    } else {
+      candidates = [
+        { token: "dynamically", base: 3.35 },
+        { token: "across", base: 2.85 },
+        { token: "in", base: 2.40 },
+        { token: "via", base: 1.95 },
+        { token: "layers", base: 1.60 },
+        { token: "precisely", base: 1.20 },
+        { token: "<eos>", base: 0.75 }
+      ];
+    }
+
+    // Perturb candidate logits slightly by active head & last token hash
+    const hShift = state.selectedHead === -1 ? 0 : (state.selectedHead + 1) * 0.18;
+    const tokHash = hashStr(lastTok, 99);
+    const temp = Math.max(0.15, state.temperature);
+
+    let maxLogit = -1e9;
+    const rawList = candidates.map((c, idx) => {
+      const jitter = (seededFloat(tokHash + idx * 31) - 0.45) * 0.55;
+      const logit = (c.base + jitter + (idx === state.selectedHead ? hShift : 0)) / temp;
+      if (logit > maxLogit) maxLogit = logit;
+      return { token: c.token, rawLogit: c.base + jitter, scaledLogit: logit };
+    });
+
+    rawList.sort((a, b) => b.scaledLogit - a.scaledLogit);
+
+    let sumExp = 0;
+    rawList.forEach(item => {
+      item.exp = Math.exp(item.scaledLogit - maxLogit);
+      sumExp += item.exp;
+    });
+
+    let cumulative = 0;
+    let entropy = 0;
+    state.logitsList = rawList.map((item, idx) => {
+      const prob = item.exp / (sumExp || 1);
+      const inTopP = cumulative < state.topP || idx === 0;
+      cumulative += prob;
+      if (prob > 1e-6) entropy -= prob * Math.log2(prob);
+      return {
+        token: item.token,
+        logit: item.rawLogit,
+        prob,
+        cumProb: cumulative,
+        inTopP
+      };
+    });
+    state.entropy = entropy;
+
+    const entEl = document.getElementById("entropy-readout");
+    if (entEl) {
+      entEl.textContent = `H = ${entropy.toFixed(2)} bits · τ=${state.temperature.toFixed(2)}`;
+    }
+  }
+
+  // Canvas references & Resize handling
+  const attnCanvas = document.getElementById("attn-canvas");
+  const matrixCanvas = document.getElementById("matrix-canvas");
+  const logitsCanvas = document.getElementById("logits-canvas");
+
+  let tokenHitBoxes = []; // [{idx, side: 'left'|'right', x, y, w, h}]
+  let matrixHitBoxes = []; // [{i, j, x, y, w, h, val}]
+
+  function setupHiDPICanvas(canvas) {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(200, Math.floor(rect.width));
+    const h = Math.max(160, Math.floor(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h, dpr };
+  }
+
+  function getActiveMatrix() {
+    if (state.selectedHead >= 0 && state.selectedHead < NUM_HEADS) {
+      return state.attnWeights[state.selectedHead];
+    }
+    return state.avgAttn;
+  }
+
+  // Draw Left Bipartite Self-Attention Routing + QKV embedding strip
+  function renderAttentionGraph() {
+    const { ctx, w, h } = setupHiDPICanvas(attnCanvas);
+    ctx.clearRect(0, 0, w, h);
+
+    const dict = I18N[state.lang];
+    const N = state.tokens.length;
+    if (!N) return;
+
+    // Background subtle grid
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.05)";
+    ctx.lineWidth = 1;
+    for (let x = 24; x < w; x += 28) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 24; y < h; y += 28) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    const topPad = 36;
+    const bottomQkvHeight = 76;
+    const graphH = h - topPad - bottomQkvHeight - 14;
+    const rowStep = Math.min(42, Math.max(26, graphH / Math.max(1, N)));
+    const boxW = Math.min(138, Math.max(92, w * 0.21));
+    const boxH = Math.min(28, rowStep - 5);
+    const leftX = 22;
+    const rightX = w - boxW - 22;
+
+    // Column titles
+    ctx.font = "600 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+    ctx.fillStyle = "#94a3b8";
+    ctx.textAlign = "left";
+    ctx.fillText(dict.queryCol, leftX, 21);
+    ctx.textAlign = "right";
+    ctx.fillText(dict.keyCol, rightX + boxW, 21);
+
+    const activeIdx = state.hoverTokenIdx !== null
+      ? state.hoverTokenIdx
+      : (state.hoverMatrixCell ? state.hoverMatrixCell.i : state.focusedTokenIdx);
+
+    tokenHitBoxes = [];
+
+    // Draw Bezier attention curves between Left Query (i) and Right Key (j <= i)
+    const cx1 = leftX + boxW + (rightX - (leftX + boxW)) * 0.36;
+    const cx2 = leftX + boxW + (rightX - (leftX + boxW)) * 0.64;
+
+    const headsToDraw = state.selectedHead === -1 ? [0, 1, 2, 3] : [state.selectedHead];
+
+    for (let i = 0; i < N; i++) {
+      const isQueryFocused = (activeIdx === null || activeIdx === i);
+      const y1 = topPad + i * rowStep + boxH / 2;
+
+      for (let j = 0; j <= i; j++) {
+        const y2 = topPad + j * rowStep + boxH / 2;
+        const isCellHovered = state.hoverMatrixCell && state.hoverMatrixCell.i === i && state.hoverMatrixCell.j === j;
+
+        for (const hIdx of headsToDraw) {
+          const weight = state.attnWeights[hIdx][i][j];
+          if (weight < 0.04 && !isCellHovered) continue;
+
+          const headCol = HEAD_COLORS[hIdx];
+          let alpha = isQueryFocused
+            ? Math.min(0.95, Math.pow(weight, 0.78) * (state.selectedHead === -1 ? 0.85 : 1.05))
+            : 0.04;
+          if (isCellHovered) alpha = 1.0;
+
+          if (alpha < 0.03) continue;
+
+          const yOffset = state.selectedHead === -1 ? (hIdx - 1.5) * 1.4 : 0;
+          ctx.beginPath();
+          ctx.moveTo(leftX + boxW, y1 + yOffset);
+          ctx.bezierCurveTo(cx1, y1 + yOffset, cx2, y2 + yOffset, rightX, y2 + yOffset);
+          ctx.strokeStyle = `rgba(${headCol.rgb[0]}, ${headCol.rgb[1]}, ${headCol.rgb[2]}, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = isCellHovered ? 4.2 : Math.max(0.8, weight * (isQueryFocused ? 7.5 : 2.0));
+          ctx.stroke();
+
+          // Animated pulse particle along strong attention arcs
+          if (isQueryFocused && weight > 0.16 && (state.selectedHead !== -1 || hIdx === getDominantHead(i, j))) {
+            const t = ((state.time * 0.55 + i * 0.13 + j * 0.29) % 1);
+            const px = cubicBezier(leftX + boxW, cx1, cx2, rightX, t);
+            const py = cubicBezier(y1 + yOffset, y1 + yOffset, y2 + yOffset, y2 + yOffset, t);
+            ctx.beginPath();
+            ctx.arc(px, py, Math.min(4.2, 1.8 + weight * 3.2), 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    // Draw Left (Query) and Right (Key) Token Nodes
+    const activeMat = getActiveMatrix();
+    const focusRow = (activeIdx !== null && activeIdx < N) ? activeMat[activeIdx] : null;
+
+    for (let i = 0; i < N; i++) {
+      const y = topPad + i * rowStep;
+      const isSelectedQuery = (activeIdx === i);
+
+      // Left Query Node
+      drawTokenPill(ctx, leftX, y, boxW, boxH, state.tokens[i], i, isSelectedQuery, 1.0, "left");
+      tokenHitBoxes.push({ idx: i, side: "left", x: leftX, y, w: boxW, h: boxH });
+
+      // Right Key Node (show incoming attention weight badge if a query is focused)
+      const keyWeight = focusRow ? focusRow[i] : 0;
+      const isCausalValid = activeIdx === null || i <= activeIdx;
+      drawTokenPill(
+        ctx,
+        rightX,
+        y,
+        boxW,
+        boxH,
+        state.tokens[i],
+        i,
+        false,
+        isCausalValid ? keyWeight : -1,
+        "right"
+      );
+      tokenHitBoxes.push({ idx: i, side: "right", x: rightX, y, w: boxW, h: boxH });
+    }
+
+    // Bottom Q / K / V Embedding Tensor Channels Inspector for Active Token
+    const inspectIdx = activeIdx !== null ? activeIdx : N - 1;
+    drawQKVInspectorStrip(ctx, 18, h - bottomQkvHeight, w - 36, bottomQkvHeight - 10, inspectIdx);
+  }
+
+  function getDominantHead(i, j) {
+    let bestH = 0;
+    let bestW = -1;
+    for (let h = 0; h < NUM_HEADS; h++) {
+      if (state.attnWeights[h][i][j] > bestW) {
+        bestW = state.attnWeights[h][i][j];
+        bestH = h;
+      }
+    }
+    return bestH;
+  }
+
+  function cubicBezier(p0, p1, p2, p3, t) {
+    const mt = 1 - t;
+    return mt * mt * mt * p0 + 3 * mt * mt * t * p1 + 3 * mt * t * t * p2 + t * t * t * p3;
+  }
+
+  function drawTokenPill(ctx, x, y, w, h, text, idx, isFocusedQuery, attentionScore, side) {
+    ctx.save();
+    const r = 6;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+
+    if (side === "left") {
+      if (isFocusedQuery) {
+        ctx.fillStyle = "rgba(56, 189, 248, 0.24)";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.8;
+      } else {
+        ctx.fillStyle = "rgba(21, 29, 48, 0.88)";
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+        ctx.lineWidth = 1;
+      }
+    } else {
+      if (attentionScore < 0) {
+        // Masked future token (j > i)
+        ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+        ctx.lineWidth = 1;
+      } else {
+        const intensity = Math.min(1, attentionScore * 1.6);
+        ctx.fillStyle = `rgba(168, 85, 247, ${(0.1 + intensity * 0.42).toFixed(2)})`;
+        ctx.strokeStyle = attentionScore > 0.18
+          ? `rgba(192, 132, 252, ${(0.45 + intensity * 0.55).toFixed(2)})`
+          : "rgba(148, 163, 184, 0.22)";
+        ctx.lineWidth = attentionScore > 0.25 ? 1.6 : 1;
+      }
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    // Token index badge
+    ctx.font = "600 10px ui-monospace, monospace";
+    ctx.fillStyle = attentionScore < 0 ? "rgba(148,163,184,0.3)" : "#64748b";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${idx}`, x + 7, y + h / 2);
+
+    // Token text
+    ctx.font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillStyle = attentionScore < 0 ? "rgba(148, 163, 184, 0.32)" : "#f8fafc";
+    const maxTextW = side === "right" && attentionScore > 0 ? w - 58 : w - 26;
+    let label = text;
+    if (ctx.measureText(label).width > maxTextW) {
+      while (label.length > 2 && ctx.measureText(label + "…").width > maxTextW) {
+        label = label.slice(0, -1);
+      }
+      label += "…";
+    }
+    ctx.fillText(label, x + 22, y + h / 2);
+
+    // Right side attention percentage readout
+    if (side === "right" && attentionScore >= 0.01) {
+      ctx.font = "700 10.5px ui-monospace, monospace";
+      ctx.fillStyle = attentionScore > 0.25 ? "#f0abfc" : "#94a3b8";
+      ctx.textAlign = "right";
+      ctx.fillText(`${Math.round(attentionScore * 100)}%`, x + w - 7, y + h / 2);
+    } else if (side === "right" && attentionScore < 0) {
+      ctx.font = "500 9.5px ui-monospace, monospace";
+      ctx.fillStyle = "rgba(148,163,184,0.28)";
+      ctx.textAlign = "right";
+      ctx.fillText("MASK", x + w - 7, y + h / 2);
+    }
+
+    ctx.restore();
+  }
+
+  function drawQKVInspectorStrip(ctx, x, y, w, h, tokenIdx) {
+    ctx.save();
+    ctx.fillStyle = "rgba(9, 13, 22, 0.9)";
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    const hIdx = state.selectedHead === -1 ? 0 : state.selectedHead;
+    const tok = state.tokens[tokenIdx] || "";
+    const dict = I18N[state.lang];
+
+    ctx.font = "600 11px ui-monospace, monospace";
+    ctx.fillStyle = "#cbd5e1";
+    ctx.textAlign = "left";
+    ctx.fillText(
+      `Token[${tokenIdx}] "${tok}" · ${dict.qkvLabel} (${HEAD_COLORS[hIdx].name})`,
+      x + 12,
+      y + 17
+    );
+
+    const vectors = [
+      { label: "Q (Query)", vec: state.Q[hIdx][tokenIdx], color: "#38bdf8" },
+      { label: "K (Key)  ", vec: state.K[hIdx][tokenIdx], color: "#a855f7" },
+      { label: "V (Value)", vec: state.V[hIdx][tokenIdx], color: "#10b981" }
+    ];
+
+    const groupW = (w - 36) / 3;
+    vectors.forEach((item, gIdx) => {
+      const gx = x + 12 + gIdx * (groupW + 6);
+      const gy = y + 27;
+      ctx.font = "700 10.5px ui-monospace, monospace";
+      ctx.fillStyle = item.color;
+      ctx.fillText(item.label, gx, gy + 11);
+
+      const cellsX = gx + 64;
+      const availW = groupW - 70;
+      const cellW = Math.max(4, Math.floor((availW - D_MODEL * 2) / D_MODEL));
+      const cellH = 22;
+
+      for (let d = 0; d < D_MODEL; d++) {
+        const val = item.vec ? item.vec[d] : 0; // -1..1
+        const cx = cellsX + d * (cellW + 2);
+        ctx.fillStyle = "rgba(30, 41, 59, 0.7)";
+        ctx.fillRect(cx, gy, cellW, cellH);
+
+        const barH = Math.min(cellH / 2, Math.abs(val) * (cellH / 2));
+        ctx.fillStyle = val >= 0 ? item.color : "#f43f5e";
+        if (val >= 0) {
+          ctx.fillRect(cx, gy + cellH / 2 - barH, cellW, barH);
+        } else {
+          ctx.fillRect(cx, gy + cellH / 2, cellW, barH);
+        }
+      }
+    });
+
+    ctx.restore();
+  }
+
+  // Draw Top-Right Causal Attention Heatmap Matrix
+  function renderAttentionMatrix() {
+    const { ctx, w, h } = setupHiDPICanvas(matrixCanvas);
+    ctx.clearRect(0, 0, w, h);
+
+    const N = state.tokens.length;
+    if (!N) return;
+
+    const mat = getActiveMatrix();
+    const padL = 68;
+    const padT = 26;
+    const padR = 18;
+    const padB = 14;
+    const gridW = w - padL - padR;
+    const gridH = h - padT - padB;
+    const cellW = gridW / N;
+    const cellH = gridH / N;
+
+    const activeHeadColor = state.selectedHead === -1
+      ? [56, 189, 248]
+      : HEAD_COLORS[state.selectedHead].rgb;
+
+    const activeIdx = state.hoverTokenIdx !== null
+      ? state.hoverTokenIdx
+      : (state.hoverMatrixCell ? state.hoverMatrixCell.i : state.focusedTokenIdx);
+
+    matrixHitBoxes = [];
+
+    for (let i = 0; i < N; i++) {
+      // Row label (Query i)
+      ctx.font = (activeIdx === i ? "700 " : "500 ") + "10.5px ui-monospace, monospace";
+      ctx.fillStyle = activeIdx === i ? "#38bdf8" : "#94a3b8";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      const rowLabel = state.tokens[i].length > 7 ? state.tokens[i].slice(0, 6) + "…" : state.tokens[i];
+      ctx.fillText(rowLabel, padL - 7, padT + i * cellH + cellH / 2);
+
+      // Column header index
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#64748b";
+      ctx.fillText(`${i}`, padL + i * cellW + cellW / 2, padT - 10);
+
+      for (let j = 0; j < N; j++) {
+        const cx = padL + j * cellW;
+        const cy = padT + i * cellH;
+
+        if (j > i) {
+          // Causal mask upper triangle (-inf)
+          ctx.fillStyle = "rgba(15, 23, 42, 0.45)";
+          ctx.fillRect(cx + 1, cy + 1, cellW - 2, cellH - 2);
+          continue;
+        }
+
+        const val = mat[i][j];
+        const alpha = Math.min(0.96, 0.08 + Math.pow(val, 0.72) * 0.92);
+        ctx.fillStyle = `rgba(${activeHeadColor[0]}, ${activeHeadColor[1]}, ${activeHeadColor[2]}, ${alpha.toFixed(3)})`;
+        ctx.fillRect(cx + 1, cy + 1, cellW - 2, cellH - 2);
+
+        const isHovered = state.hoverMatrixCell && state.hoverMatrixCell.i === i && state.hoverMatrixCell.j === j;
+        if (isHovered || (activeIdx === i && val > 0.24)) {
+          ctx.strokeStyle = isHovered ? "#ffffff" : "rgba(255,255,255,0.55)";
+          ctx.lineWidth = isHovered ? 1.8 : 1;
+          ctx.strokeRect(cx + 1.5, cy + 1.5, cellW - 3, cellH - 3);
+        }
+
+        if (cellW >= 26 && cellH >= 16 && val >= 0.12) {
+          ctx.font = "700 9.5px ui-monospace, monospace";
+          ctx.fillStyle = val > 0.45 ? "#080b12" : "#f8fafc";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText((val * 100).toFixed(0), cx + cellW / 2, cy + cellH / 2);
+        }
+
+        matrixHitBoxes.push({ i, j, x: cx, y: cy, w: cellW, h: cellH, val });
+      }
+    }
+  }
+
+  // Draw Bottom-Right Next-Token Logits & Top-P Nucleus Bar Chart
+  function renderLogitsChart() {
+    const { ctx, w, h } = setupHiDPICanvas(logitsCanvas);
+    ctx.clearRect(0, 0, w, h);
+
+    const list = state.logitsList;
+    if (!list.length) return;
+
+    const padL = 92;
+    const padR = 64;
+    const padT = 14;
+    const padB = 14;
+    const availH = h - padT - padB;
+    const rowH = availH / list.length;
+    const barMaxW = w - padL - padR;
+
+    let cutoffDrawn = false;
+
+    list.forEach((item, idx) => {
+      const y = padT + idx * rowH;
+      const barH = Math.min(20, rowH - 6);
+      const by = y + (rowH - barH) / 2;
+
+      // Token candidate label
+      ctx.font = "600 11.5px ui-monospace, monospace";
+      ctx.fillStyle = item.inTopP ? "#f1f5f9" : "#64748b";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText(item.token, padL - 10, y + rowH / 2);
+
+      // Background track
+      ctx.fillStyle = "rgba(30, 41, 59, 0.55)";
+      ctx.beginPath();
+      ctx.roundRect(padL, by, barMaxW, barH, 4);
+      ctx.fill();
+
+      // Probability fill bar
+      const fillW = Math.max(4, item.prob * barMaxW);
+      if (item.inTopP) {
+        const grad = ctx.createLinearGradient(padL, 0, padL + fillW, 0);
+        grad.addColorStop(0, "#38bdf8");
+        grad.addColorStop(1, "#8b5cf6");
+        ctx.fillStyle = grad;
+      } else {
+        ctx.fillStyle = "rgba(100, 116, 139, 0.35)";
+      }
+      ctx.beginPath();
+      ctx.roundRect(padL, by, fillW, barH, 4);
+      ctx.fill();
+
+      // Percentage & Logit value
+      ctx.font = "600 10.5px ui-monospace, monospace";
+      ctx.fillStyle = item.inTopP ? "#38bdf8" : "#64748b";
+      ctx.textAlign = "left";
+      ctx.fillText(`${(item.prob * 100).toFixed(1)}%`, padL + barMaxW + 8, y + rowH / 2);
+
+      // Draw Top-P nucleus boundary line
+      if (!item.inTopP && !cutoffDrawn) {
+        cutoffDrawn = true;
+        ctx.save();
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.75)";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(14, y - 1);
+        ctx.lineTo(w - 14, y - 1);
+        ctx.stroke();
+        ctx.fillStyle = "#f59e0b";
+        ctx.font = "600 9.5px ui-monospace, monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(`Top-P ≤ ${state.topP.toFixed(2)}`, w - 16, y - 7);
+        ctx.restore();
+      }
+    });
+  }
+
+  function renderAll() {
+    renderAttentionGraph();
+    renderAttentionMatrix();
+    renderLogitsChart();
+  }
+
+  // Animation loop
+  let lastTs = 0;
+  function tick(ts) {
+    const dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (state.animating && dt < 0.2) {
+      state.time += dt;
+      renderAttentionGraph();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Pointer interactivity on Attention Canvas
+  function getCanvasMousePos(canvas, evt) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: evt.clientX - rect.left,
+      y: evt.clientY - rect.top
+    };
+  }
+
+  attnCanvas.addEventListener("mousemove", (e) => {
+    const pos = getCanvasMousePos(attnCanvas, e);
+    let hit = null;
+    for (const box of tokenHitBoxes) {
+      if (pos.x >= box.x && pos.x <= box.x + box.w && pos.y >= box.y && pos.y <= box.y + box.h) {
+        hit = box.idx;
+        break;
+      }
+    }
+    if (state.hoverTokenIdx !== hit) {
+      state.hoverTokenIdx = hit;
+      renderAll();
+    }
+  });
+
+  attnCanvas.addEventListener("mouseleave", () => {
+    if (state.hoverTokenIdx !== null) {
+      state.hoverTokenIdx = null;
+      renderAll();
+    }
+  });
+
+  attnCanvas.addEventListener("click", (e) => {
+    const pos = getCanvasMousePos(attnCanvas, e);
+    for (const box of tokenHitBoxes) {
+      if (pos.x >= box.x && pos.x <= box.x + box.w && pos.y >= box.y && pos.y <= box.y + box.h) {
+        state.focusedTokenIdx = (state.focusedTokenIdx === box.idx) ? null : box.idx;
+        renderAll();
+        return;
+      }
+    }
+  });
+
+  // Pointer interactivity on Matrix Heatmap Canvas
+  matrixCanvas.addEventListener("mousemove", (e) => {
+    const pos = getCanvasMousePos(matrixCanvas, e);
+    let hit = null;
+    for (const cell of matrixHitBoxes) {
+      if (pos.x >= cell.x && pos.x <= cell.x + cell.w && pos.y >= cell.y && pos.y <= cell.y + cell.h) {
+        hit = cell;
+        break;
+      }
+    }
+    state.hoverMatrixCell = hit;
+    const readout = document.getElementById("matrix-hover-readout");
+    if (hit && readout) {
+      readout.textContent = `A[${hit.i}:"${state.tokens[hit.i]}", ${hit.j}:"${state.tokens[hit.j]}"] = ${(hit.val * 100).toFixed(1)}%`;
+    }
+    renderAll();
+  });
+
+  matrixCanvas.addEventListener("mouseleave", () => {
+    state.hoverMatrixCell = null;
+    const readout = document.getElementById("matrix-hover-readout");
+    if (readout) readout.textContent = "Click/Hover cell (i, j)";
+    renderAll();
+  });
+
+  matrixCanvas.addEventListener("click", () => {
+    if (state.hoverMatrixCell) {
+      state.focusedTokenIdx = state.hoverMatrixCell.i;
+      renderAll();
+    }
+  });
+
+  // UI Controls wiring
+  const promptInput = document.getElementById("prompt-input");
+  promptInput.addEventListener("input", () => {
+    state.prompt = promptInput.value;
+    runTransformerForward();
+    state.focusedTokenIdx = state.tokens.length - 1;
+    renderAll();
+  });
+
+  document.querySelectorAll(".chip[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".chip[data-preset]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const preset = btn.getAttribute("data-preset");
+      promptInput.value = preset;
+      state.prompt = preset;
+      runTransformerForward();
+      // Focus pronoun "it" if present, otherwise last token
+      const itIdx = state.tokens.findIndex(t => t.toLowerCase() === "it");
+      state.focusedTokenIdx = itIdx !== -1 ? itIdx : state.tokens.length - 1;
+      renderAll();
+    });
+  });
+
+  document.getElementById("btn-reset-focus").addEventListener("click", () => {
+    state.focusedTokenIdx = state.focusedTokenIdx === null ? state.tokens.length - 1 : null;
+    renderAll();
+  });
+
+  document.querySelectorAll("#head-selector .head-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      document.querySelectorAll("#head-selector .head-pill").forEach(p => p.classList.remove("active"));
+      pill.classList.add("active");
+      state.selectedHead = parseInt(pill.getAttribute("data-head"), 10);
+      document.getElementById("val-head").textContent =
+        state.selectedHead === -1 ? "ALL (4)" : HEAD_COLORS[state.selectedHead].name;
+      computeNextTokenLogits();
+      renderAll();
+    });
+  });
+
+  const sliderTemp = document.getElementById("slider-temp");
+  sliderTemp.addEventListener("input", () => {
+    state.temperature = parseFloat(sliderTemp.value);
+    document.getElementById("val-temp").textContent = state.temperature.toFixed(2);
+    runTransformerForward();
+    renderAll();
+  });
+
+  const sliderTopP = document.getElementById("slider-topp");
+  sliderTopP.addEventListener("input", () => {
+    state.topP = parseFloat(sliderTopP.value);
+    document.getElementById("val-topp").textContent = state.topP.toFixed(2);
+    computeNextTokenLogits();
+    renderAll();
+  });
+
+  // Sample Next Token button
+  document.getElementById("btn-step").addEventListener("click", () => {
+    const pool = state.logitsList.filter(item => item.inTopP && item.token !== "<eos>");
+    const chosen = pool.length ? pool[Math.floor(Math.random() * Math.min(2, pool.length))] : state.logitsList[0];
+    if (!chosen) return;
+    if (state.tokens.length >= 12) {
+      state.tokens.shift();
+    }
+    state.tokens.push(chosen.token);
+    state.prompt = state.tokens.join(" ");
+    promptInput.value = state.prompt;
+    runTransformerForward();
+    state.focusedTokenIdx = state.tokens.length - 1;
+    renderAll();
+  });
+
+  // Toggle pulse animation
+  document.getElementById("btn-animate").addEventListener("click", () => {
+    state.animating = !state.animating;
+    updateLanguageUI();
+    renderAll();
+  });
+
+  // High-res PNG Snapshot Exporter
+  document.getElementById("btn-export").addEventListener("click", () => {
+    const out = document.createElement("canvas");
+    out.width = 1600;
+    out.height = 900;
+    const octx = out.getContext("2d");
+
+    // Dark geek backdrop
+    const bgGrad = octx.createLinearGradient(0, 0, 1600, 900);
+    bgGrad.addColorStop(0, "#080b12");
+    bgGrad.addColorStop(1, "#101726");
+    octx.fillStyle = bgGrad;
+    octx.fillRect(0, 0, 1600, 900);
+
+    // Header banner
+    octx.fillStyle = "#f1f5f9";
+    octx.font = "700 24px -apple-system, BlinkMacSystemFont, sans-serif";
+    octx.fillText("NanoGPT Attention Lens — Multi-Head Transformer Sandbox", 36, 46);
+    octx.fillStyle = "#38bdf8";
+    octx.font = "600 14px ui-monospace, monospace";
+    octx.fillText(`Prompt: "${state.prompt}"  |  τ=${state.temperature.toFixed(2)}  |  Top-P=${state.topP.toFixed(2)}  |  OneHTML`, 36, 72);
+
+    // Draw the 3 canvases into composite snapshot
+    octx.drawImage(attnCanvas, 32, 92, 880, 770);
+    octx.drawImage(matrixCanvas, 932, 92, 636, 375);
+    octx.drawImage(logitsCanvas, 932, 487, 636, 375);
+
+    const link = document.createElement("a");
+    link.download = "nanogpt-attention-lens.png";
+    link.href = out.toDataURL("image/png");
+    link.click();
+
+    const toast = document.getElementById("toast");
+    toast.textContent = I18N[state.lang].exportedMsg;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2600);
+  });
+
+  function updateLanguageUI() {
+    const d = I18N[state.lang];
+    document.getElementById("ui-title").textContent = d.title;
+    document.getElementById("ui-subtitle").textContent = d.subtitle;
+    document.getElementById("ui-step").textContent = d.step;
+    document.getElementById("ui-anim").textContent = state.animating ? d.animOn : d.animOff;
+    document.getElementById("ui-export").textContent = d.export;
+    document.getElementById("ui-all-tokens").textContent = d.allTokens;
+    document.getElementById("ui-presets-label").textContent = d.presets;
+    document.getElementById("ui-head-label").textContent = d.headLabel;
+    document.getElementById("ui-temp-label").textContent = d.tempLabel;
+    document.getElementById("ui-topp-label").textContent = d.toppLabel;
+    document.getElementById("ui-bipartite-title").textContent = d.bipartiteTitle;
+    document.getElementById("ui-matrix-title").textContent = d.matrixTitle;
+    document.getElementById("ui-logits-title").textContent = d.logitsTitle;
+    document.getElementById("ui-hint").textContent = d.hint;
+  }
+
+  document.getElementById("btn-lang").addEventListener("click", () => {
+    state.lang = state.lang === "zh" ? "en" : "zh";
+    updateLanguageUI();
+    renderAll();
+  });
+
+  window.addEventListener("resize", () => {
+    renderAll();
+  });
+
+  // Boot
+  updateLanguageUI();
+  runTransformerForward();
+  renderAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

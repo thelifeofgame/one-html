@@ -34,6 +34,8 @@ import {
 
 const DAY = 86400000;
 const id = () => crypto.randomUUID();
+const GSC_VERIFICATION_PATH = "/google13c2a8532ddca97f.html";
+const GSC_VERIFICATION_BODY = "google-site-verification: google13c2a8532ddca97f.html";
 
 export const WORK_ID_REDIRECTS = {
   "7ff64f93-a1a6-4f4c-9618-23763484e1f2": "gravity-particle-constellation",
@@ -700,16 +702,26 @@ async function api(request, env, url) {
     await throttle(request, env, "play-ticket", 120, 60000);
     const work = await ensureArchive(await published(env, publicPlay[1]), env);
     const now = Date.now();
-    let plays = 1;
+    const skipCount = url.searchParams.get("count") === "0";
+    let plays = 0;
     try {
-      const playRow = await env.DB.prepare(
-        "INSERT INTO visit_counts (id, count, updated_at) VALUES (?, 1, ?) ON CONFLICT(id) DO UPDATE SET count = count + 1, updated_at = ? RETURNING count",
-      )
-        .bind(`play:${work.id}`, now, now)
-        .first();
-      plays = Number(playRow?.count) || 1;
+      if (skipCount) {
+        const playRow = await env.DB.prepare(
+          "SELECT count FROM visit_counts WHERE id=?",
+        )
+          .bind(`play:${work.id}`)
+          .first();
+        plays = Number(playRow?.count) || 0;
+      } else {
+        const playRow = await env.DB.prepare(
+          "INSERT INTO visit_counts (id, count, updated_at) VALUES (?, 1, ?) ON CONFLICT(id) DO UPDATE SET count = count + 1, updated_at = ? RETURNING count",
+        )
+          .bind(`play:${work.id}`, now, now)
+          .first();
+        plays = Number(playRow?.count) || 1;
+      }
     } catch {
-      plays = 1;
+      plays = skipCount ? 0 : 1;
     }
     return playLink(
       request,
@@ -2267,6 +2279,20 @@ export default {
             "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet",
           },
         });
+
+      if (url.pathname === GSC_VERIFICATION_PATH && ["GET", "HEAD"].includes(request.method)) {
+        return new Response(
+          request.method === "HEAD" ? null : GSC_VERIFICATION_BODY,
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              "Cache-Control": "public, max-age=3600",
+              "X-Content-Type-Options": "nosniff",
+            },
+          },
+        );
+      }
 
       if (url.pathname === "/robots.txt" && ["GET", "HEAD"].includes(request.method)) {
         const robots = [

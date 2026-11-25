@@ -334,6 +334,66 @@ export function formatByteSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function bytesToBase64Url(bytes) {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function base64UrlToBytes(str) {
+  const normalized = String(str ?? "")
+    .trim()
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+  if (!normalized || /[^A-Za-z0-9+/=]/.test(normalized)) {
+    throw new Error("Invalid Base64URL payload");
+  }
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+export async function encodePlaygroundCode(code) {
+  const text = String(code ?? "");
+  if (!text) return "";
+  if (typeof CompressionStream === "undefined") {
+    throw new Error("CompressionStream is not supported in this browser");
+  }
+  const inputBytes = new TextEncoder().encode(text);
+  const stream = new Blob([inputBytes])
+    .stream()
+    .pipeThrough(new CompressionStream("deflate-raw"));
+  const compressedBuffer = await new Response(stream).arrayBuffer();
+  return bytesToBase64Url(new Uint8Array(compressedBuffer));
+}
+
+export async function decodePlaygroundCode(encodedOrHash) {
+  let raw = String(encodedOrHash ?? "").trim();
+  if (!raw) return "";
+  if (raw.startsWith("#")) raw = raw.slice(1);
+  if (raw.startsWith("code=")) raw = raw.slice("code=".length);
+  if (!raw) return "";
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("DecompressionStream is not supported in this browser");
+  }
+  const compressedBytes = base64UrlToBytes(raw);
+  const stream = new Blob([compressedBytes])
+    .stream()
+    .pipeThrough(new DecompressionStream("deflate-raw"));
+  const decompressedBuffer = await new Response(stream).arrayBuffer();
+  if (decompressedBuffer.byteLength > MAX_HTML_BYTES) {
+    throw new Error("Shared HTML exceeds maximum allowed size (2 MB)");
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(decompressedBuffer);
+}
+
 const DRAFT_STORAGE_KEY = "onehtml.playground.draft";
 
 export function savePlaygroundDraft(code) {
@@ -425,10 +485,11 @@ export function createPlaygroundUI({ state, t, icon, toast, openUpload }) {
               <option value="physics">${t("Physics Balls", "弹性重力球物理")}</option>
               <option value="blank">${t("Blank Canvas", "空白画布")}</option>
             </select>
-            <label class="playground-icon-btn" title="${t("Import .html file", "导入 .html 文件")}" style="cursor:pointer;">
-              ${icon("share")}<span>${t("Import", "导入")}</span>
+            <label class="playground-icon-btn" title="${t("Import .html file (or drag & drop into editor)", "导入 .html 文件（也支持直接拖入编辑器）")}" style="cursor:pointer;">
+              ${icon("download")}<span>${t("Import .html", "导入 .html")}</span>
               <input type="file" id="pg-file-input" accept=".html,.htm,text/html" hidden>
             </label>
+            <button class="playground-icon-btn" id="pg-btn-share" title="${t("Compress HTML into a shareable /preview#code=... snapshot link", "将当前 HTML 压缩为可分享的 /preview#code=... 快照链接")}">${icon("share")}<span>${t("Share Link", "分享链接")}</span></button>
             <button class="playground-icon-btn" id="pg-btn-copy" title="${t("Copy code", "复制代码")}">${icon("copy")}<span>${t("Copy", "复制")}</span></button>
             <button class="playground-icon-btn" id="pg-btn-clear" title="${t("Clear", "清空")}">${icon("close")}<span>${t("Clear", "清空")}</span></button>
           </div>
@@ -444,6 +505,7 @@ export function createPlaygroundUI({ state, t, icon, toast, openUpload }) {
             autocapitalize="off"
             placeholder="${t("<!-- Paste single-file HTML code or drag an .html file here (supports inline <style> and <script>) -->", "<!-- 在此粘贴单文件 HTML 代码或拖入 .html 文件（支持内联 <style> 和 <script>） -->")}"
           >${escapeHtml(currentCode)}</textarea>
+          <div class="pg-drop-hint" aria-hidden="true">${t("Drop .html file to import & preview", "释放鼠标以导入 .html 文件并即时预览")}</div>
         </div>
 
         <div class="pane-footer">
@@ -506,6 +568,74 @@ export function renderWorkBanner({ state, t, icon }) {
   }
   banner.hidden = false;
   banner.innerHTML = `<div class="pg-work-banner-copy">${icon("code")}<span>${t("Debugging work:", "正在调试作品：")} <strong>${escapeHtml(w.title)}</strong></span></div><a class="playground-icon-btn" href="/work/${encodeURIComponent(w.id)}">${t("Back to work page", "返回作品详情页")}</a>`;
+}
+
+export async function loadSharedCodeFromHash({ hash = location.hash, state, t, icon, toast }) {
+  const rawHash = String(hash ?? "");
+  if (!rawHash.startsWith("#code=")) return false;
+  initPlaygroundState(state);
+  try {
+    const html = await decodePlaygroundCode(rawHash);
+    if (!html || !html.trim()) {
+      throw new Error(t("Shared code link is empty.", "分享链接中的代码为空。"));
+    }
+    const applySharedCode = () => {
+      state.playground.code = html;
+      state.playground.loadedWorkHtml = html;
+      state.playground.dirtyDraft = false;
+      state.playground.activeWork = null;
+      const textarea = document.getElementById("playground-textarea");
+      if (textarea) textarea.value = html;
+      updateSizeBadge(html);
+      renderWorkBanner({ state, t, icon });
+      const confirmBar = document.getElementById("pg-draft-confirm");
+      if (confirmBar) {
+        confirmBar.hidden = true;
+        confirmBar.innerHTML = "";
+      }
+      executeRender({ state, t });
+      toast?.(t("Loaded shared HTML snapshot into sandbox.", "已从分享链接载入 HTML 快照并渲染。"));
+    };
+
+    if (isUnsavedCustomDraft(state, html)) {
+      const confirmBar = document.getElementById("pg-draft-confirm");
+      if (confirmBar) {
+        confirmBar.hidden = false;
+        confirmBar.innerHTML = `<span>${t(
+          "You have an unsaved local draft. Replace it with the shared HTML snapshot from URL?",
+          "检测到本地有未保存的草稿，是否使用分享链接中的 HTML 快照覆盖当前代码？",
+        )}</span><div class="pg-draft-actions"><button type="button" class="button button-primary" id="pg-confirm-overwrite">${t(
+          "Load Shared Snapshot",
+          "载入分享快照",
+        )}</button><button type="button" class="button button-outline" id="pg-confirm-keep">${t(
+          "Keep My Draft",
+          "保留我的草稿",
+        )}</button></div>`;
+        document.getElementById("pg-confirm-overwrite")?.addEventListener("click", () => {
+          savePlaygroundDraft(html);
+          applySharedCode();
+        });
+        document.getElementById("pg-confirm-keep")?.addEventListener("click", () => {
+          confirmBar.hidden = true;
+          confirmBar.innerHTML = "";
+          setStatus("ready", t("Kept local draft", "已保留本地草稿"));
+        });
+        setStatus("ready", t("Draft confirmation needed", "等待确认是否覆盖草稿"));
+        return true;
+      }
+    }
+    applySharedCode();
+    return true;
+  } catch (err) {
+    setStatus("error", t("Invalid share link", "分享链接解析失败"));
+    toast?.(
+      t(
+        "Could not decode shared #code= link. The link may be truncated or corrupted.",
+        "无法解析 #code= 分享链接，链接可能不完整或已损坏。",
+      ),
+    );
+    return false;
+  }
 }
 
 export async function loadWorkIntoPlayground({ workId, workObj, state, t, icon, toast }) {
@@ -719,6 +849,7 @@ function bindPlaygroundEvents({ state, t, icon, toast, openUpload }) {
   const fileInput = document.getElementById("pg-file-input");
   const templateSelect = document.getElementById("playground-template-select");
   const btnRun = document.getElementById("pg-btn-run");
+  const btnShare = document.getElementById("pg-btn-share");
   const btnCopy = document.getElementById("pg-btn-copy");
   const btnClear = document.getElementById("pg-btn-clear");
   const autorunCheck = document.getElementById("pg-autorun-check");
@@ -826,6 +957,38 @@ function bindPlaygroundEvents({ state, t, icon, toast, openUpload }) {
       toast(t("Preset sample loaded.", "预设示例已载入。"));
     }
     e.target.value = "";
+  });
+
+  btnShare?.addEventListener("click", async () => {
+    const code = textarea.value;
+    if (!code || !code.trim()) {
+      toast(t("Please write or paste HTML code before sharing.", "请先编写或粘贴 HTML 代码再生成分享链接。"));
+      return;
+    }
+    try {
+      const encoded = await encodePlaygroundCode(code);
+      const sharePath = `/preview#code=${encoded}`;
+      const shareUrl = `${location.origin}${sharePath}`;
+      try {
+        history.replaceState(null, "", sharePath);
+      } catch {}
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast(
+          t(
+            "Shareable snapshot link copied to clipboard!",
+            "可分享的代码快照链接已复制到剪贴板！",
+          ),
+        );
+      } catch {
+        toast(shareUrl);
+      }
+    } catch (err) {
+      toast(
+        err.message ||
+          t("Could not generate share link in this browser.", "当前浏览器暂不支持生成压缩分享链接。"),
+      );
+    }
   });
 
   btnCopy?.addEventListener("click", async () => {
