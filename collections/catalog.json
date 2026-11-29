@@ -41,7 +41,31 @@
     ],
     "cover": "/covers/saltline.png",
     "source_file": "collections/sources/saltline.play.html",
-    "original_filename": "saltline.play.html"
+    "original_filename": "saltline.play.html",
+    "collections": [
+      "weekend-arcade",
+      "ai-physics-lens"
+    ],
+    "featured_rank": 3,
+    "related_ids": [
+      "q1k3",
+      "underrun",
+      "mosswing"
+    ],
+    "tags_en": [
+      "3D FPS",
+      "Three.js",
+      "Claude Artifact",
+      "Cyberpunk Harbor",
+      "WebGL"
+    ],
+    "tags_zh": [
+      "3D射击",
+      "雨夜海港",
+      "Claude名作",
+      "Three.js",
+      "单文件3A"
+    ]
   },
   {
     "id": "mosswing",
@@ -67,7 +91,31 @@
     ],
     "cover": "/covers/mosswing.png",
     "source_file": "collections/sources/mosswing.original.html",
-    "original_filename": "mosswing.original.html"
+    "original_filename": "mosswing.original.html",
+    "collections": [
+      "weekend-arcade",
+      "ai-physics-lens"
+    ],
+    "featured_rank": 14,
+    "related_ids": [
+      "saltline",
+      "london-railway",
+      "openai-ocean"
+    ],
+    "tags_en": [
+      "3D Flight",
+      "Procedural Garden",
+      "One-Tap Arcade",
+      "GLSL Shaders",
+      "Zen Exploration"
+    ],
+    "tags_zh": [
+      "林间飞行",
+      "程序化花园",
+      "单键操控",
+      "3D治愈探索",
+      "着色器艺术"
+    ]
   },
   {
     "id": "london-railway",
@@ -103,7 +151,31 @@
     ],
     "cover": "/covers/london-railway.png",
     "source_file": "collections/sources/london.play.html",
-    "original_filename": "london.play.html"
+    "original_filename": "london.play.html",
+    "collections": [
+      "ai-physics-lens",
+      "geek-miracles"
+    ],
+    "featured_rank": 12,
+    "related_ids": [
+      "openai-solar",
+      "openai-ocean",
+      "mosswing"
+    ],
+    "tags_en": [
+      "3D Diorama",
+      "Three.js",
+      "OpenAI Showcase",
+      "Train Simulator",
+      "Seasonal Lighting"
+    ],
+    "tags_zh": [
+      "伦敦3D沙盘",
+      "微缩铁路",
+      "驾驶视角",
+      "四季光影",
+      "OpenAI展厅"
+    ]
   },
   {
     "id": "openai-ocean",
@@ -129,7 +201,30 @@
     ],
     "cover": "/covers/openai-ocean.png",
     "source_file": "collections/sources/ocean.original.html",
-    "original_filename": "ocean.original.html"
+    "original_filename": "ocean.original.html",
+    "collections": [
+      "ai-physics-lens"
+    ],
+    "featured_rank": 22,
+    "related_ids": [
+      "webgl-fluid",
+      "openai-solar",
+      "london-railway"
+    ],
+    "tags_en": [
+      "Ocean Shaders",
+      "Wave Physics",
+      "GPT-5.2 Demo",
+      "Dynamic Sky",
+      "3D Water"
+    ],
+    "tags_zh": [
+      "实时海浪模拟",
+      "水面着色器",
+      "GPT-5.2演示",
+      "动态日照",
+      "3D海洋"
+    ]
   },
   {
     "id": "openai-solar",
@@ -155,7 +250,30 @@
     ],
     "cover": "/covers/openai-solar.png",
     "source_file": "collections/sources/solar.original.html",
-    "original_filename": "solar.original.html"
+    "original_filename": "solar.original.html",
+    "collections": [
+      "ai-physics-lens"
+    ],
+    "featured_rank": 23,
+    "related_ids": [
+      "openai-ocean",
+      "gravity-particle-constellation",
+      "london-railway"
+    ],
+    "tags_en": [
+      "Solar System",
+      "Orbital Mechanics",
+      "3D Astronomy",
+      "Planet Inspector",
+      "GPT-5.2 Demo"
+    ],
+    "tags_zh": [
+      "太阳系漫游",
+      "行星轨道物理",
+      "3D天文沙盘",
+      "时间流速控制",
+      "GPT-5.2演示"
+    ]
   },
   {
     "id": "openai-asteroids",
@@ -181,7 +299,30 @@
     ],
     "cover": "/covers/openai-asteroids.png",
     "source_file": "collections/sources/asteroid.original.html",
-    "original_filename": "asteroid.original.html"
+    "original_filename": "asteroid.original.html",
+    "collections": [
+      "weekend-arcade"
+    ],
+    "featured_rank": 24,
+    "related_ids": [
+      "neon-pinball-physics",
+      "underrun",
+      "canvas-tetris"
+    ],
+    "tags_en": [
+      "Space Dogfight",
+      "Asteroid Shooter",
+      "Neon Trails",
+      "Arcade Wave",
+      "Canvas 2D"
+    ],
+    "tags_zh": [
+      "太空空战",
+      "星云突围",
+      "霓虹拖尾",
+      "敌机波次",
+      "街机射击"
+    ]
   },
   {
     "id": "openai-lights",
@@ -207,7 +348,30 @@
     ],
     "cover": "/covers/openai-lights.png",
     "source_file": "collections/sources/festival.original.html",
-    "original_filename": "festival.original.html"
+    "original_filename": "festival.original.html",
+    "collections": [
+      "ai-physics-lens"
+    ],
+    "featured_rank": 26,
+    "related_ids": [
+      "web-audio-synth-studio",
+      "webgl-fluid",
+      "gravity-particle-constellation"
+    ],
+    "tags_en": [
+      "Audio Reactive",
+      "LED Matrix",
+      "Beat Visualizer",
+      "Pattern Mixer",
+      "Festival Show"
+    ],
+    "tags_zh": [
+      "音乐灯光秀",
+      "音频响应矩阵",
+      "LED点阵合成",
+      "节拍律动",
+      "视觉舞台"
+    ]
   },
   {
     "id": "q1k3",
@@ -240,7 +404,31 @@
     ],
     "cover": "/covers/q1k3.png",
     "source_file": "collections/sources/q1k3.play.html",
-    "original_filename": "q1k3.play.html"
+    "original_filename": "q1k3.play.html",
+    "collections": [
+      "geek-miracles",
+      "weekend-arcade"
+    ],
+    "featured_rank": 4,
+    "related_ids": [
+      "underrun",
+      "saltline",
+      "dungeon-rogue-13k"
+    ],
+    "tags_en": [
+      "13KB Miracle",
+      "js13kGames",
+      "Retro Quake",
+      "Custom WebGL",
+      "Procedural Audio"
+    ],
+    "tags_zh": [
+      "13KB奇迹",
+      "复古雷神之锤",
+      "自研WebGL",
+      "程序化音效",
+      "js13k经典"
+    ]
   },
   {
     "id": "webgl-fluid",
@@ -273,7 +461,31 @@
     ],
     "cover": "/covers/webgl-fluid.png",
     "source_file": "collections/sources/webgl-fluid.play.html",
-    "original_filename": "webgl-fluid.play.html"
+    "original_filename": "webgl-fluid.play.html",
+    "collections": [
+      "ai-physics-lens",
+      "geek-miracles"
+    ],
+    "featured_rank": 5,
+    "related_ids": [
+      "sand-spiel-lite",
+      "openai-ocean",
+      "gravity-particle-constellation"
+    ],
+    "tags_en": [
+      "Navier-Stokes",
+      "GPU Shaders",
+      "Fluid Physics",
+      "Interactive Art",
+      "Multi-Touch"
+    ],
+    "tags_zh": [
+      "流体动力学",
+      "GPU着色器",
+      "霓虹烟雾",
+      "物理交互",
+      "解压视觉"
+    ]
   },
   {
     "id": "underrun",
@@ -306,7 +518,31 @@
     ],
     "cover": "/covers/underrun.png",
     "source_file": "collections/sources/underrun.play.html",
-    "original_filename": "underrun.play.html"
+    "original_filename": "underrun.play.html",
+    "collections": [
+      "geek-miracles",
+      "weekend-arcade"
+    ],
+    "featured_rank": 13,
+    "related_ids": [
+      "q1k3",
+      "dungeon-rogue-13k",
+      "saltline"
+    ],
+    "tags_en": [
+      "Twin-Stick Shooter",
+      "13KB WebGL",
+      "2D Raycast Shadows",
+      "js13k Winner",
+      "Sci-Fi Action"
+    ],
+    "tags_zh": [
+      "双摇杆射击",
+      "13KB太空站",
+      "动态光影",
+      "js13k冠军",
+      "科幻地牢"
+    ]
   },
   {
     "id": "canvas-tetris",
@@ -339,7 +575,31 @@
     ],
     "cover": "/covers/canvas-tetris.png",
     "source_file": "collections/sources/canvas-tetris.play.html",
-    "original_filename": "canvas-tetris.play.html"
+    "original_filename": "canvas-tetris.play.html",
+    "collections": [
+      "weekend-arcade",
+      "geek-miracles"
+    ],
+    "featured_rank": 25,
+    "related_ids": [
+      "suika-merge-drop",
+      "daily-grid-tactics",
+      "neon-pinball-physics"
+    ],
+    "tags_en": [
+      "Neon Tetris",
+      "Block Puzzle",
+      "Arcade Classic",
+      "Hard Drop",
+      "Touch Controls"
+    ],
+    "tags_zh": [
+      "俄罗斯方块",
+      "极简霓虹",
+      "经典消行",
+      "零延迟操控",
+      "触屏适配"
+    ]
   },
   {
     "id": "sand-spiel-lite",
@@ -372,7 +632,31 @@
     ],
     "cover": "/covers/sand-spiel-lite.png",
     "source_file": "collections/sources/sand-spiel.play.html",
-    "original_filename": "sand-spiel.play.html"
+    "original_filename": "sand-spiel.play.html",
+    "collections": [
+      "ai-physics-lens",
+      "geek-miracles"
+    ],
+    "featured_rank": 15,
+    "related_ids": [
+      "cellular-automata-sandbox",
+      "webgl-fluid",
+      "suika-merge-drop"
+    ],
+    "tags_en": [
+      "Falling Sand",
+      "Cellular Automata",
+      "Particle Physics",
+      "Elemental Sandbox",
+      "Interactive Toy"
+    ],
+    "tags_zh": [
+      "落沙物理",
+      "元胞自动机",
+      "元素化学反应",
+      "像素沙盘",
+      "解压实验"
+    ]
   },
   {
     "id": "markflow-mindmap",
@@ -397,7 +681,30 @@
     ],
     "cover": "/covers/markflow-mindmap.png",
     "source_file": "collections/sources/markflow-mindmap.original.html",
-    "original_filename": "markflow-mindmap.original.html"
+    "original_filename": "markflow-mindmap.original.html",
+    "collections": [
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 17,
+    "related_ids": [
+      "mermaid-flow-studio",
+      "svg-path-bezier-editor",
+      "json-regex-lab"
+    ],
+    "tags_en": [
+      "Markdown Mindmap",
+      "Interactive SVG",
+      "Outline Visualizer",
+      "PNG Export",
+      "Productivity"
+    ],
+    "tags_zh": [
+      "Markdown导图",
+      "思维导图生成",
+      "大纲可视化",
+      "SVG高清导出",
+      "效率工具"
+    ]
   },
   {
     "id": "json-regex-lab",
@@ -422,7 +729,30 @@
     ],
     "cover": "/covers/json-regex-lab.png",
     "source_file": "collections/sources/json-regex-lab.original.html",
-    "original_filename": "json-regex-lab.original.html"
+    "original_filename": "json-regex-lab.original.html",
+    "collections": [
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 18,
+    "related_ids": [
+      "jwt-diff-cron-swissknife",
+      "csv-sql-pivot-bench",
+      "markflow-mindmap"
+    ],
+    "tags_en": [
+      "JSON Formatter",
+      "JSONPath Tree",
+      "Regex Debugger",
+      "Capture Groups",
+      "Local Workbench"
+    ],
+    "tags_zh": [
+      "JSON格式化",
+      "JSONPath提取",
+      "正则调试台",
+      "捕获组高亮",
+      "便携开发台"
+    ]
   },
   {
     "id": "css-gradient-studio",
@@ -447,7 +777,30 @@
     ],
     "cover": "/covers/css-gradient-studio.png",
     "source_file": "collections/sources/css-gradient-studio.original.html",
-    "original_filename": "css-gradient-studio.original.html"
+    "original_filename": "css-gradient-studio.original.html",
+    "collections": [
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 20,
+    "related_ids": [
+      "svg-path-bezier-editor",
+      "markflow-mindmap",
+      "mermaid-flow-studio"
+    ],
+    "tags_en": [
+      "CSS Gradients",
+      "WCAG Contrast",
+      "Color Palette",
+      "Tailwind CSS",
+      "Wallpaper Export"
+    ],
+    "tags_zh": [
+      "CSS渐变生成",
+      "WCAG对比度",
+      "调色板工作台",
+      "代码一键复制",
+      "背景图导出"
+    ]
   },
   {
     "id": "cellular-automata-sandbox",
@@ -472,7 +825,31 @@
       }
     ],
     "source_file": "collections/sources/cellular-automata-sandbox.original.html",
-    "original_filename": "cellular-automata-sandbox.original.html"
+    "original_filename": "cellular-automata-sandbox.original.html",
+    "collections": [
+      "ai-physics-lens",
+      "geek-miracles"
+    ],
+    "featured_rank": 16,
+    "related_ids": [
+      "sand-spiel-lite",
+      "micro-transformer-viz",
+      "gravity-particle-constellation"
+    ],
+    "tags_en": [
+      "Game of Life",
+      "Langton Ant",
+      "Brian Brain",
+      "Emergent Systems",
+      "Rule Laboratory"
+    ],
+    "tags_zh": [
+      "康威生命游戏",
+      "兰顿蚂蚁",
+      "涌现系统",
+      "多规则沙盒",
+      "图腾演化"
+    ]
   },
   {
     "id": "web-audio-synth-studio",
@@ -497,7 +874,31 @@
       }
     ],
     "source_file": "collections/sources/web-audio-synth-studio.original.html",
-    "original_filename": "web-audio-synth-studio.original.html"
+    "original_filename": "web-audio-synth-studio.original.html",
+    "collections": [
+      "zero-upload-devkit",
+      "geek-miracles"
+    ],
+    "featured_rank": 19,
+    "related_ids": [
+      "openai-lights",
+      "q1k3",
+      "neon-pinball-physics"
+    ],
+    "tags_en": [
+      "Web Audio Synth",
+      "Step Sequencer",
+      "ADSR Envelope",
+      "WAV Export",
+      "Chiptune Codegen"
+    ],
+    "tags_zh": [
+      "芯片音乐合成器",
+      "步进音序器",
+      "ADSR包络",
+      "WAV音频导出",
+      "游戏音效生成"
+    ]
   },
   {
     "id": "svg-path-bezier-editor",
@@ -522,7 +923,30 @@
       }
     ],
     "source_file": "collections/sources/svg-path-bezier-editor.original.html",
-    "original_filename": "svg-path-bezier-editor.original.html"
+    "original_filename": "svg-path-bezier-editor.original.html",
+    "collections": [
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 21,
+    "related_ids": [
+      "css-gradient-studio",
+      "mermaid-flow-studio",
+      "markflow-mindmap"
+    ],
+    "tags_en": [
+      "SVG Path Editor",
+      "Cubic Bezier",
+      "CSS Easing",
+      "Vector Handles",
+      "Frontend Tool"
+    ],
+    "tags_zh": [
+      "SVG路径编辑",
+      "三次贝塞尔",
+      "CSS缓动曲线",
+      "矢量控制柄",
+      "前端可视化"
+    ]
   },
   {
     "id": "gravity-particle-constellation",
@@ -548,7 +972,31 @@
       }
     ],
     "source_file": "collections/sources/gravity.original.html",
-    "original_filename": "gravity.original.html"
+    "original_filename": "gravity.original.html",
+    "collections": [
+      "ai-physics-lens",
+      "geek-miracles"
+    ],
+    "featured_rank": 27,
+    "related_ids": [
+      "webgl-fluid",
+      "openai-solar",
+      "cellular-automata-sandbox"
+    ],
+    "tags_en": [
+      "Particle Mesh",
+      "Gravity Attractor",
+      "Canvas Constellation",
+      "Interactive Art",
+      "Creator Archive"
+    ],
+    "tags_zh": [
+      "引力粒子星座",
+      "动态几何网格",
+      "星尘牵引",
+      "Canvas艺术",
+      "创作者归档"
+    ]
   },
   {
     "id": "neon-pinball-physics",
@@ -573,7 +1021,31 @@
       }
     ],
     "source_file": "collections/sources/neon-pinball-physics.original.html",
-    "original_filename": "neon-pinball-physics.original.html"
+    "original_filename": "neon-pinball-physics.original.html",
+    "collections": [
+      "weekend-arcade",
+      "ai-physics-lens"
+    ],
+    "featured_rank": 7,
+    "related_ids": [
+      "suika-merge-drop",
+      "daily-grid-tactics",
+      "openai-asteroids"
+    ],
+    "tags_en": [
+      "Arcade Pinball",
+      "Rigid-Body Physics",
+      "Multiball",
+      "Cyberpunk UI",
+      "Synth SFX"
+    ],
+    "tags_zh": [
+      "赛博弹球台",
+      "2D刚体物理",
+      "多球狂潮",
+      "街机操控",
+      "合成器音效"
+    ]
   },
   {
     "id": "dungeon-rogue-13k",
@@ -598,7 +1070,31 @@
       }
     ],
     "source_file": "collections/sources/dungeon-rogue-13k.original.html",
-    "original_filename": "dungeon-rogue-13k.original.html"
+    "original_filename": "dungeon-rogue-13k.original.html",
+    "collections": [
+      "weekend-arcade",
+      "geek-miracles"
+    ],
+    "featured_rank": 8,
+    "related_ids": [
+      "daily-grid-tactics",
+      "q1k3",
+      "underrun"
+    ],
+    "tags_en": [
+      "Micro Roguelike",
+      "Raycast FOV",
+      "Procedural Dungeon",
+      "Turn-Based",
+      "8-Bit Audio"
+    ],
+    "tags_zh": [
+      "地牢肉鸽",
+      "回合制探索",
+      "射线迷雾",
+      "随机地图",
+      "8-Bit音效"
+    ]
   },
   {
     "id": "suika-merge-drop",
@@ -623,7 +1119,31 @@
       }
     ],
     "source_file": "collections/sources/suika-merge-drop.original.html",
-    "original_filename": "suika-merge-drop.original.html"
+    "original_filename": "suika-merge-drop.original.html",
+    "collections": [
+      "weekend-arcade",
+      "ai-physics-lens"
+    ],
+    "featured_rank": 6,
+    "related_ids": [
+      "neon-pinball-physics",
+      "daily-grid-tactics",
+      "canvas-tetris"
+    ],
+    "tags_en": [
+      "Suika Puzzle",
+      "2D Physics",
+      "Planet Merge",
+      "Casual Arcade",
+      "Web Audio"
+    ],
+    "tags_zh": [
+      "合成大西瓜",
+      "星体物理",
+      "刚体碰撞",
+      "休闲解压",
+      "街机挑战"
+    ]
   },
   {
     "id": "mermaid-flow-studio",
@@ -648,6 +1168,29 @@
         "license": "MIT",
         "source_note": "Zero-dependency single-file Mermaid-style diagram and flowchart studio built for OneHTML Tools collection."
       }
+    ],
+    "collections": [
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 9,
+    "related_ids": [
+      "markflow-mindmap",
+      "svg-path-bezier-editor",
+      "csv-sql-pivot-bench"
+    ],
+    "tags_en": [
+      "Mermaid DSL",
+      "Architecture Diagram",
+      "DAG Layout",
+      "SVG Export",
+      "Zero-Upload"
+    ],
+    "tags_zh": [
+      "文本转架构图",
+      "流程图生成",
+      "时序图DSL",
+      "SVG矢量导出",
+      "零上传工具"
     ]
   },
   {
@@ -673,6 +1216,29 @@
         "license": "MIT",
         "source_note": "Zero-dependency single-file CSV/JSON pivot and SQL-style query bench built for OneHTML Tools collection."
       }
+    ],
+    "collections": [
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 10,
+    "related_ids": [
+      "json-regex-lab",
+      "jwt-diff-cron-swissknife",
+      "mermaid-flow-studio"
+    ],
+    "tags_en": [
+      "CSV Pivot",
+      "Local SQL Query",
+      "Data Analytics",
+      "Privacy First",
+      "Chart Export"
+    ],
+    "tags_zh": [
+      "数据透视表",
+      "本地SQL查询",
+      "CSV分析台",
+      "隐私零上传",
+      "图表可视化"
     ]
   },
   {
@@ -698,6 +1264,29 @@
         "license": "MIT",
         "source_note": "Zero-dependency single-file JWT verifier, Myers diff, Cron parser and Web Crypto workbench built for OneHTML Tools collection."
       }
+    ],
+    "collections": [
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 11,
+    "related_ids": [
+      "json-regex-lab",
+      "csv-sql-pivot-bench",
+      "reap"
+    ],
+    "tags_en": [
+      "JWT Verifier",
+      "Myers Code Diff",
+      "Cron Simulator",
+      "Web Crypto",
+      "Offline DevKit"
+    ],
+    "tags_zh": [
+      "JWT签名校验",
+      "代码Diff对比",
+      "Cron推演",
+      "WebCrypto加密",
+      "全栈瑞士军刀"
     ]
   },
   {
@@ -723,6 +1312,29 @@
         "license": "MIT",
         "source_note": "Official single-file HTML landing page for Reap (https://reap.onehtmlapp.com/)."
       }
+    ],
+    "collections": [
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 28,
+    "related_ids": [
+      "jwt-diff-cron-swissknife",
+      "csv-sql-pivot-bench",
+      "json-regex-lab"
+    ],
+    "tags_en": [
+      "Process Cleaner",
+      "AI Coding Tool",
+      "Dev Server Reaper",
+      "Git Worktree",
+      "Open Source"
+    ],
+    "tags_zh": [
+      "残留进程清理",
+      "AI编程伴侣",
+      "端口释放",
+      "Worktree清理",
+      "开源桌面工具"
     ]
   },
   {
@@ -748,6 +1360,79 @@
         "license": "MIT",
         "source_note": "Zero-dependency single-file HTML5 Canvas 2D Transformer Multi-Head Self-Attention, Q/K/V tensor projection, and Top-P logits interactive visualizer built for OneHTML Visual Experiments collection."
       }
+    ],
+    "collections": [
+      "ai-physics-lens",
+      "geek-miracles"
+    ],
+    "featured_rank": 2,
+    "related_ids": [
+      "cellular-automata-sandbox",
+      "gravity-particle-constellation",
+      "csv-sql-pivot-bench"
+    ],
+    "tags_en": [
+      "Transformer",
+      "Self-Attention",
+      "AI Interpretability",
+      "QKV Matrix",
+      "Interactive Viz"
+    ],
+    "tags_zh": [
+      "注意力机制",
+      "大模型可视化",
+      "QKV矩阵",
+      "核采样",
+      "AI实验室"
+    ]
+  },
+  {
+    "id": "daily-grid-tactics",
+    "title": "ChronoGrid — Daily Micro Mech Tactics",
+    "title_zh": "ChronoGrid · 每日同种子微缩战棋",
+    "description": "An Into the Breach × Wordle daily 8×8 micro mech tactics puzzle in one HTML file. Command 2 mechs across 3 turns using kinetic knockback pushes, chasm drops, and laser line-of-sight blocking on a deterministic global UTC date seed (YYYY-MM-DD), with one-click Wordle emoji tactical summary and 1200×630 PNG battle poster export.",
+    "description_zh": "融合《陷阵之志（Into the Breach）》空间位移博弈与《Wordle》每日全球同题机制的 8×8 像素机甲微缩战棋残局。严格以 UTC 日期（YYYY-MM-DD）作为确定性随机种子，全球玩家每天面对同一盘残局；在 3 回合内操控 2 台机甲通过动能推撞、深渊地形秒杀与激光射线阻断化解虫群攻势，支持悔棋重置、随机遭遇战、一键复制 Wordle 风格 Emoji 战报及导出 1200×630 高清分享海报。",
+    "category": "game",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Click / Tap Mech (1-2) · Move (Blue) & Push/Fire (Red) · Z Undo · R Reset · Space End Turn · Export Emoji/PNG",
+    "controls_zh": "点击或按 1-2 选择机甲 · 蓝格移动与红格推撞射击 · Z 悔棋 · R 重置 · 空格结束回合 · 一键复制 Emoji 战报与导出海报",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/daily-grid-tactics.png",
+    "source_file": "collections/sources/daily-grid-tactics.html",
+    "original_filename": "daily-grid-tactics.html",
+    "versions": [
+      {
+        "file": "daily-grid-tactics.html",
+        "original_filename": "daily-grid-tactics.html",
+        "sha256": "7a54f2217cefa466c3999aa95715b790b07941049df5ec2b608a5401ebbad5fe",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file HTML5 8x8 daily deterministic tactical mech puzzle built for OneHTML Games collection."
+      }
+    ],
+    "collections": [
+      "weekend-arcade",
+      "geek-miracles"
+    ],
+    "featured_rank": 1,
+    "related_ids": [
+      "dungeon-rogue-13k",
+      "neon-pinball-physics",
+      "suika-merge-drop"
+    ],
+    "tags_en": [
+      "Daily Puzzle",
+      "Turn-Based Tactics",
+      "Mech Strategy",
+      "Wordle Share",
+      "Canvas 2D"
+    ],
+    "tags_zh": [
+      "每日同题",
+      "微缩战棋",
+      "位移推撞",
+      "战报分享",
+      "单文件游戏"
     ]
   }
 ]

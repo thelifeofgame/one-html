@@ -227,9 +227,13 @@ function publicWork(work) {
   const { object_key, builtin_path, review_note, ...safe } = work;
   const sponsorAmount = Number(work.sponsor_amount_cents) || 0;
   const plays = Number(work.plays) || 0;
+  const likes = Number(work.likes) || 0;
+  const contentBytes = Number(work.content_bytes) || 0;
   return {
     ...safe,
+    likes,
     plays,
+    content_bytes: contentBytes,
     sponsor_amount_cents: sponsorAmount,
     sponsored: sponsorAmount > 0,
     original:
@@ -498,6 +502,15 @@ async function auth(request, env, action) {
   );
 }
 
+async function totalLikesForWork(env, workId) {
+  const row = await env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM votes WHERE work_id=?) + COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'guest_like:' || ?), 0) AS count`,
+  )
+    .bind(workId, workId)
+    .first();
+  return Number(row?.count) || 0;
+}
+
 async function api(request, env, url) {
   if (!["GET", "POST", "DELETE"].includes(request.method))
     fail(405, "Method not allowed.");
@@ -563,9 +576,11 @@ async function api(request, env, url) {
   if (path === "/api/works" && request.method === "GET") {
     const user = await currentUser(request, env);
     const rows = await env.DB.prepare(
-      `SELECT w.*, (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+      `SELECT w.*,
+      ((SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) + COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'guest_like:' || w.id), 0)) AS likes,
       (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
       COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
+      COALESCE(NULLIF(w.content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=w.current_version_id), 0) AS content_bytes,
       EXISTS(SELECT 1 FROM votes v WHERE v.work_id=w.id AND v.user_id=?) AS liked,
       EXISTS(SELECT 1 FROM favorites f WHERE f.work_id=w.id AND f.user_id=?) AS saved,
       COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
@@ -586,9 +601,11 @@ async function api(request, env, url) {
     const user = await currentUser(request, env);
     const resolvedWorkId = resolveWorkId(singleWorkMatch[1]);
     const work = await env.DB.prepare(
-      `SELECT w.*, (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+      `SELECT w.*,
+      ((SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) + COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'guest_like:' || w.id), 0)) AS likes,
       (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
       COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
+      COALESCE(NULLIF(w.content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=w.current_version_id), 0) AS content_bytes,
       EXISTS(SELECT 1 FROM votes v WHERE v.work_id=w.id AND v.user_id=?) AS liked,
       EXISTS(SELECT 1 FROM favorites f WHERE f.work_id=w.id AND f.user_id=?) AS saved,
       COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
@@ -639,7 +656,7 @@ async function api(request, env, url) {
     ]);
     return json({ works: results[0].results, sponsors: results[1].results });
   }
-  if (path === "/api/submissions" && request.method === "POST") {
+  if ((path === "/api/submissions" || path === "/api/works") && request.method === "POST") {
     const user = await member(request, env);
     const data = await body(request);
     return submitHtml(request, env, user, data);
@@ -748,31 +765,77 @@ async function api(request, env, url) {
       return json({ comments: rows.results });
     }
     if (request.method !== "POST") fail(405, "Method not allowed.");
+    if (operation === "like") {
+      const data = await body(request, 1000);
+      if (typeof data.active !== "boolean")
+        fail(400, "An explicit active state is required.");
+      const user = await currentUser(request, env);
+      if (user) {
+        await throttle(request, env, "interaction", 200, 60000, user.id);
+        if (data.active)
+          await env.DB.prepare(
+            "INSERT OR IGNORE INTO votes (user_id,work_id,created_at) VALUES (?,?,?)",
+          )
+            .bind(user.id, workId, Date.now())
+            .run();
+        else
+          await env.DB.prepare(
+            "DELETE FROM votes WHERE user_id=? AND work_id=?",
+          )
+            .bind(user.id, workId)
+            .run();
+      } else {
+        const clientIp =
+          request.headers.get("CF-Connecting-IP") ||
+          request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() ||
+          "local";
+        await throttle(
+          request,
+          env,
+          `guest-like:${workId}`,
+          6,
+          DAY,
+          `${clientIp}:${workId}`,
+        );
+        const now = Date.now();
+        const guestLikeKey = `guest_like:${workId}`;
+        if (data.active) {
+          await env.DB.prepare(
+            "INSERT INTO visit_counts (id, count, updated_at) VALUES (?, 1, ?) ON CONFLICT(id) DO UPDATE SET count = count + 1, updated_at = ?",
+          )
+            .bind(guestLikeKey, now, now)
+            .run();
+        } else {
+          await env.DB.prepare(
+            "INSERT INTO visit_counts (id, count, updated_at) VALUES (?, 0, ?) ON CONFLICT(id) DO UPDATE SET count = MAX(0, count - 1), updated_at = ?",
+          )
+            .bind(guestLikeKey, now, now)
+            .run();
+        }
+      }
+      const likes = await totalLikesForWork(env, workId);
+      return json({ active: data.active, likes, guest: !user });
+    }
     const user = await member(request, env);
-    if (operation === "like" || operation === "save") {
+    if (operation === "save") {
       const data = await body(request, 1000);
       if (typeof data.active !== "boolean")
         fail(400, "An explicit active state is required.");
       await throttle(request, env, "interaction", 200, 60000, user.id);
-      const table = operation === "like" ? "votes" : "favorites";
       if (data.active)
         await env.DB.prepare(
-          `INSERT OR IGNORE INTO ${table} (user_id,work_id,created_at) VALUES (?,?,?)`,
+          "INSERT OR IGNORE INTO favorites (user_id,work_id,created_at) VALUES (?,?,?)",
         )
           .bind(user.id, workId, Date.now())
           .run();
       else
         await env.DB.prepare(
-          `DELETE FROM ${table} WHERE user_id=? AND work_id=?`,
+          "DELETE FROM favorites WHERE user_id=? AND work_id=?",
         )
           .bind(user.id, workId)
           .run();
-      const count = await env.DB.prepare(
-        "SELECT COUNT(*) AS count FROM votes WHERE work_id=?",
-      )
-        .bind(workId)
-        .first();
-      return json({ active: data.active, likes: count.count });
+      const likes = await totalLikesForWork(env, workId);
+      return json({ active: data.active, likes });
     }
     if (operation === "comments") {
       await throttle(request, env, "comment", 30, 3600000, user.id);
@@ -1208,6 +1271,54 @@ function formatContentBytesKb(bytes) {
   return `${(num / 1024).toFixed(1)} KB`;
 }
 
+function renderSsrWorkCard(work, siteOrigin) {
+  const coverUrl = resolveCoverUrl(work, siteOrigin);
+  const catLabel = categoryDisplayLabel(work.category);
+  const sizeLabel = formatContentBytesKb(work.content_bytes);
+  const playsCount = Number(work.plays) || 0;
+  const likesCount = Number(work.likes) || 0;
+  const commentCount = Number(work.comment_count) || 0;
+  const isSponsored = (Number(work.sponsor_amount_cents) || 0) > 0;
+  const credit = work.credit || "OneHTML Creator";
+  const initial = credit.trim()[0]?.toUpperCase() || "✳";
+
+  return `<article class="work-card${isSponsored ? " is-sponsored" : ""}" data-ssr-work="${htmlEscape(work.id)}">
+            <a class="cover-button" href="/work/${htmlEscape(work.id)}" data-work="${htmlEscape(work.id)}" aria-label="Open ${htmlEscape(work.title)}">
+              <div class="work-art"><img src="${htmlEscape(coverUrl)}" alt="${htmlEscape(work.title)}" loading="lazy" decoding="async"></div>
+              <span class="cover-tag">${htmlEscape(catLabel)}</span>
+              ${isSponsored ? `<span class="cover-sponsored">✳ Sponsored</span>` : ""}
+            </a>
+            <div class="card-content">
+              <div class="card-title-row">
+                <a class="card-title" href="/work/${htmlEscape(work.id)}" data-work="${htmlEscape(work.id)}">${htmlEscape(work.title)}</a>
+                <button class="bookmark" data-save="${htmlEscape(work.id)}" aria-label="Save ${htmlEscape(work.title)}" aria-pressed="false"></button>
+              </div>
+              <p class="card-description">${htmlEscape(work.description || "")}</p>
+              <div class="card-footer">
+                <button type="button" class="author author-filter-btn" data-author="${htmlEscape(credit)}" title="Filter by creator">
+                  <span class="avatar">${htmlEscape(initial)}</span>
+                  <span>${htmlEscape(credit)}</span>
+                </button>
+                <div class="card-interactions">
+                  <span class="mini-button kb-pill" title="File size">${htmlEscape(sizeLabel)}</span>
+                  <span class="mini-button plays-pill" title="Plays">▶ <span data-work-plays="${htmlEscape(work.id)}">${playsCount}</span></span>
+                  <button class="mini-button" data-like="${htmlEscape(work.id)}" aria-label="Like ${htmlEscape(work.title)}" aria-pressed="false">♥ <span>${likesCount}</span></button>
+                  <a class="mini-button" href="/work/${htmlEscape(work.id)}" data-work="${htmlEscape(work.id)}" aria-label="Comments ${htmlEscape(work.title)}">💬 <span>${commentCount}</span></a>
+                </div>
+              </div>
+            </div>
+          </article>`;
+}
+
+function injectSsrWorksIntoGrid(html, works, siteOrigin) {
+  if (!Array.isArray(works) || !works.length) return html;
+  const cardsHtml = works.map((w) => renderSsrWorkCard(w, siteOrigin)).join("\n          ");
+  return html.replace(
+    /<div class="loading-state">[^<]*<\/div>/i,
+    cardsHtml,
+  );
+}
+
 async function renderWorkDetail(work, env, siteOrigin) {
   const baseAsset = await env.ASSETS.fetch(new Request(`${siteOrigin}/index.html`));
   const baseHtml = await baseAsset.text();
@@ -1305,32 +1416,53 @@ async function renderWorkDetail(work, env, siteOrigin) {
 
   modified = modified.replace("<head>", `<head>\n    ${seoTags}`);
 
-  const otherWorks = (
-    await env.DB.prepare(
+  const [otherWorksRes, commentsRes] = await Promise.all([
+    env.DB.prepare(
       `SELECT w.id, w.title, w.title_zh, w.description, w.description_zh, w.category, w.credit, w.cover,
-      COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays
+      ((SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) + COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'guest_like:' || w.id), 0)) AS likes,
+      COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
+      COALESCE(NULLIF(w.content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=w.current_version_id), 0) AS content_bytes
       FROM works w WHERE w.status='published' AND w.id != ?
       ORDER BY CASE WHEN w.category = ? THEN 0 ELSE 1 END, w.created_at DESC LIMIT 6`,
     )
       .bind(work.id, work.category)
-      .all()
-  ).results || [];
+      .all(),
+    env.DB.prepare(
+      `SELECT c.id, c.body, c.created_at, u.display_name, u.handle, c.user_id FROM comments c JOIN users u ON u.id=c.user_id WHERE c.work_id=? AND c.status='visible' ORDER BY c.created_at DESC LIMIT 20`,
+    )
+      .bind(work.id)
+      .all(),
+  ]);
+
+  const otherWorks = otherWorksRes.results || [];
+  const initialComments = commentsRes.results || [];
 
   const relatedCards = otherWorks
     .map((w) => {
       const wCover = resolveCoverUrl(w, siteOrigin);
       const wPlays = Number(w.plays) || 0;
+      const wLikes = Number(w.likes) || 0;
+      const wSize = formatContentBytesKb(w.content_bytes);
       return `<a class="related-work-card" href="${siteOrigin}/work/${htmlEscape(w.id)}" data-work="${htmlEscape(w.id)}">
           <div class="related-work-art"><img src="${htmlEscape(wCover)}" alt="${htmlEscape(w.title)}" loading="lazy" decoding="async"></div>
           <div class="related-work-body">
-            <span class="related-work-category">${htmlEscape(categoryDisplayLabel(w.category))}</span>
+            <span class="related-work-category">${htmlEscape(categoryDisplayLabel(w.category))} · ${htmlEscape(wSize)}</span>
             <h4 class="related-work-title">${htmlEscape(w.title)}</h4>
             <p class="related-work-desc">${htmlEscape(w.description || "")}</p>
-            <span class="related-work-credit">${htmlEscape(w.credit || "OneHTML Creator")} · ▶ ${wPlays} plays</span>
+            <span class="related-work-credit">${htmlEscape(w.credit || "OneHTML Creator")} · ▶ ${wPlays} plays · ♥ ${wLikes} likes</span>
           </div>
         </a>`;
     })
     .join("\n        ");
+
+  const commentsHtml = initialComments.length
+    ? initialComments
+        .map((c) => {
+          const initial = (c.display_name || "U")[0].toUpperCase();
+          return `<article class="comment-item"><div class="comment-author"><span class="avatar">${htmlEscape(initial)}</span>${htmlEscape(c.display_name)}</div><p>${htmlEscape(c.body)}</p></article>`;
+        })
+        .join("\n              ")
+    : `<p class="no-comments">Be the first to leave a little thought.</p>`;
 
   const catPath = categoryPath(work.category);
   const catLabel = categoryDisplayLabel(work.category);
@@ -1365,19 +1497,22 @@ async function renderWorkDetail(work, env, siteOrigin) {
             <span>Play ${htmlEscape(work.title)}</span>
           </button>
           <a class="button button-outline" href="${siteOrigin}/preview?work=${htmlEscape(work.id)}" data-open-preview="${htmlEscape(work.id)}">Open in Preview</a>
-          <small>Click to start · Runs inside isolated sandbox</small>
+          <small>Auto-launching isolated sandbox…</small>
         </div>
       </div>
 
       <div class="player-actions showcase-player-actions" id="showcase-player-actions">
+        <button class="button button-outline" type="button" data-action="prev-work" title="Previous creation (←)">← <span>Prev</span></button>
+        <button class="button button-outline" type="button" data-action="next-work" title="Next creation (→)"><span>Next</span> →</button>
         <button class="button button-outline" data-like="${htmlEscape(work.id)}" aria-label="Like ${htmlEscape(work.title)}">♥ <span>${likesCount}</span></button>
         <button class="button button-outline" data-save="${htmlEscape(work.id)}"><span>Save</span></button>
+        <button class="button button-outline" type="button" data-action="showcase-reload-player" data-target-work="${htmlEscape(work.id)}" title="Reload sandbox">↻ <span>Reload</span></button>
+        <button class="button button-outline" data-action="showcase-fullscreen" data-target-work="${htmlEscape(work.id)}">Fullscreen</button>
         <a class="button button-outline" href="${siteOrigin}/preview?work=${htmlEscape(work.id)}" data-open-preview="${htmlEscape(work.id)}">Open in Preview</a>
         ${officialUrl ? `<a class="button button-primary" href="${htmlEscape(officialUrl)}" target="_blank" rel="noopener">Visit Official Website ↗</a>` : ""}
         <a class="button button-outline" href="/api/works/${htmlEscape(work.id)}/download" download="${htmlEscape(work.id)}.html" data-download-work="${htmlEscape(work.id)}">⬇ Download .html</a>
         <button class="button button-outline" type="button" data-copy-prompt="${htmlEscape(work.id)}">✨ Copy AI Prompt</button>
         <button class="button button-outline" data-action="share" data-share-work="${htmlEscape(work.id)}">Share &amp; Embed</button>
-        <button class="button button-outline" data-action="showcase-fullscreen" data-target-work="${htmlEscape(work.id)}">Fullscreen</button>
         <button class="button button-outline" id="showcase-stop-player" data-action="showcase-stop-player" hidden>End play</button>
         <button class="button button-soft" data-sponsor-work="${htmlEscape(work.id)}">✳ Promote this work</button>
         <span id="showcase-player-status" class="player-status" role="status"></span>
@@ -1412,6 +1547,13 @@ async function renderWorkDetail(work, env, siteOrigin) {
             <div class="work-tech-tags">
               ${tags.map((t) => `<span class="tech-tag">${htmlEscape(t)}</span>`).join("\n              ")}
             </div>
+          </div>
+          <div class="work-comments-section" id="showcase-comments-section">
+            <div class="detail-label" id="showcase-comments-heading">A little conversation</div>
+            <div id="showcase-comment-form-host">
+              <p class="modal-copy"><button class="text-button" data-action="login">Sign in to join the conversation →</button></p>
+            </div>
+            <div id="showcase-comments">${commentsHtml}</div>
           </div>
         </div>
         <aside class="detail-meta">
@@ -1499,9 +1641,11 @@ async function renderHome(env, siteOrigin) {
 
   const works = (
     await env.DB.prepare(
-      `SELECT w.id, w.title, w.description, w.category, w.credit,
-      (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+      `SELECT w.id, w.title, w.title_zh, w.description, w.description_zh, w.category, w.credit, w.cover,
+      ((SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) + COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'guest_like:' || w.id), 0)) AS likes,
+      (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
       COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
+      COALESCE(NULLIF(w.content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=w.current_version_id), 0) AS content_bytes,
       COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
       FROM works w WHERE w.status='published'
       ORDER BY sponsor_amount_cents DESC, likes DESC, w.created_at ASC`,
@@ -1548,25 +1692,7 @@ async function renderHome(env, siteOrigin) {
     .replace(/<link\s+rel=['"]alternate['"][^>]*type=['"]application\/rss\+xml['"][^>]*\/?>/i, "");
 
   modified = modified.replace("<head>", `<head>\n    ${seoTags}`);
-
-  const prerenderLinks = works
-    .map(
-      (w) =>
-        `<li><a href="${siteOrigin}/work/${w.id}"><strong>${htmlEscape(w.title)}</strong></a> (${htmlEscape(w.category || "app")}, ▶ ${Number(w.plays) || 0} plays) - ${htmlEscape(w.description || "")}</li>`,
-    )
-    .join("\n        ");
-
-  const semanticPrerender = `
-    <noscript>
-      <section class="collection-prerender">
-        <h2>Curated HTML Creations</h2>
-        <ul>
-        ${prerenderLinks}
-        </ul>
-      </section>
-    </noscript>`;
-
-  modified = modified.replace('<main id="main-content">', `<main id="main-content">\n    ${semanticPrerender}`);
+  modified = injectSsrWorksIntoGrid(modified, works, siteOrigin);
 
   const headers = new Headers(baseAsset.headers);
   headers.set("Content-Type", "text/html; charset=utf-8");
@@ -1591,9 +1717,11 @@ async function renderCategoryLanding(category, env, siteOrigin) {
 
   const works = (
     await env.DB.prepare(
-      `SELECT w.id, w.title, w.description, w.category, w.credit,
-      (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+      `SELECT w.id, w.title, w.title_zh, w.description, w.description_zh, w.category, w.credit, w.cover,
+      ((SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) + COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'guest_like:' || w.id), 0)) AS likes,
+      (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
       COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
+      COALESCE(NULLIF(w.content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=w.current_version_id), 0) AS content_bytes,
       COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
       FROM works w WHERE w.status='published' AND w.category=?
       ORDER BY sponsor_amount_cents DESC, likes DESC, w.created_at ASC`,
@@ -1646,23 +1774,14 @@ async function renderCategoryLanding(category, env, siteOrigin) {
 
   modified = modified.replace("<head>", `<head>\n    ${seoTags}`);
 
-  const prerenderLinks = works
-    .map(
-      (w) =>
-        `<li><a href="${siteOrigin}/work/${htmlEscape(w.id)}"><strong>${htmlEscape(w.title)}</strong></a> by ${htmlEscape(w.credit || "OneHTML Creator")} (▶ ${Number(w.plays) || 0} plays) — ${htmlEscape(w.description || "")}</li>`,
-    )
-    .join("\n        ");
-
   const categoryPrerender = `
     <section class="category-seo-intro container" id="category-seo-intro">
       <h1>${htmlEscape(config.heading)}</h1>
       <p>${htmlEscape(config.description)}</p>
-      <ul class="category-seo-list">
-        ${prerenderLinks}
-      </ul>
     </section>`;
 
   modified = modified.replace('<main id="main-content">', `<main id="main-content">\n    ${categoryPrerender}`);
+  modified = injectSsrWorksIntoGrid(modified, works, siteOrigin);
 
   const headers = new Headers(baseAsset.headers);
   headers.set("Content-Type", "text/html; charset=utf-8");
@@ -1691,8 +1810,10 @@ async function renderTopicsLanding(topicSlug, env, siteOrigin) {
   const allWorks = (
     await env.DB.prepare(
       `SELECT w.id, w.title, w.title_zh, w.description, w.description_zh, w.category, w.credit, w.cover,
-      (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+      ((SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) + COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'guest_like:' || w.id), 0)) AS likes,
+      (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
       COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
+      COALESCE(NULLIF(w.content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=w.current_version_id), 0) AS content_bytes,
       COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
       FROM works w WHERE w.status='published'
       ORDER BY sponsor_amount_cents DESC, likes DESC, w.created_at ASC`,
@@ -1751,10 +1872,11 @@ async function renderTopicsLanding(topicSlug, env, siteOrigin) {
       const wCover = resolveCoverUrl(w, siteOrigin);
       const wPlays = Number(w.plays) || 0;
       const wLikes = Number(w.likes) || 0;
+      const wSize = formatContentBytesKb(w.content_bytes);
       return `<a class="related-work-card topic-work-card" href="${siteOrigin}/work/${htmlEscape(w.id)}" data-work="${htmlEscape(w.id)}">
           <div class="related-work-art"><img src="${htmlEscape(wCover)}" alt="${htmlEscape(w.title)}" loading="lazy" decoding="async"></div>
           <div class="related-work-body">
-            <span class="related-work-category">${htmlEscape(categoryDisplayLabel(w.category))}</span>
+            <span class="related-work-category">${htmlEscape(categoryDisplayLabel(w.category))} · ${htmlEscape(wSize)}</span>
             <h3 class="related-work-title">${htmlEscape(w.title)}</h3>
             <p class="related-work-desc">${htmlEscape(w.description || "")}</p>
             <span class="related-work-credit">${htmlEscape(w.credit || "OneHTML Creator")} · ▶ ${wPlays} plays · ♥ ${wLikes} likes</span>
@@ -1776,6 +1898,7 @@ async function renderTopicsLanding(topicSlug, env, siteOrigin) {
     </section>`;
 
   modified = modified.replace('<main id="main-content">', `<main id="main-content">\n    ${topicPrerender}`);
+  modified = injectSsrWorksIntoGrid(modified, works, siteOrigin);
 
   const headers = new Headers(baseAsset.headers);
   headers.set("Content-Type", "text/html; charset=utf-8");
@@ -1801,8 +1924,10 @@ async function renderLeaderboard(env, siteOrigin) {
   const works = (
     await env.DB.prepare(
       `SELECT w.id, w.title, w.title_zh, w.description, w.description_zh, w.category, w.credit, w.cover,
-      (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+      ((SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) + COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'guest_like:' || w.id), 0)) AS likes,
+      (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
       COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
+      COALESCE(NULLIF(w.content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=w.current_version_id), 0) AS content_bytes,
       COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents
       FROM works w WHERE w.status='published'
       ORDER BY sponsor_amount_cents DESC, likes DESC, plays DESC, w.created_at ASC`,
@@ -1858,11 +1983,12 @@ async function renderLeaderboard(env, siteOrigin) {
       const wCover = resolveCoverUrl(w, siteOrigin);
       const wPlays = Number(w.plays) || 0;
       const wLikes = Number(w.likes) || 0;
+      const wSize = formatContentBytesKb(w.content_bytes);
       const rank = String(index + 1).padStart(2, "0");
       return `<a class="related-work-card leaderboard-work-card" href="${siteOrigin}/work/${htmlEscape(w.id)}" data-work="${htmlEscape(w.id)}">
           <div class="related-work-art"><img src="${htmlEscape(wCover)}" alt="${htmlEscape(w.title)}" loading="lazy" decoding="async"></div>
           <div class="related-work-body">
-            <span class="related-work-category">#${rank} · ${htmlEscape(categoryDisplayLabel(w.category))}</span>
+            <span class="related-work-category">#${rank} · ${htmlEscape(categoryDisplayLabel(w.category))} · ${htmlEscape(wSize)}</span>
             <h3 class="related-work-title">${htmlEscape(w.title)}</h3>
             <p class="related-work-desc">${htmlEscape(w.description || "")}</p>
             <span class="related-work-credit">${htmlEscape(w.credit || "OneHTML Creator")} · ▶ ${wPlays} plays · ♥ ${wLikes} likes</span>
@@ -1884,6 +2010,7 @@ async function renderLeaderboard(env, siteOrigin) {
     </section>`;
 
   modified = modified.replace('<main id="main-content">', `<main id="main-content">\n    ${leaderboardPrerender}`);
+  modified = injectSsrWorksIntoGrid(modified, works, siteOrigin);
 
   const headers = new Headers(baseAsset.headers);
   headers.set("Content-Type", "text/html; charset=utf-8");
@@ -2433,7 +2560,7 @@ export default {
         }
         const work = await env.DB.prepare(
           `SELECT w.*,
-            (SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) AS likes,
+            ((SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) + COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'guest_like:' || w.id), 0)) AS likes,
             (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
             COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
             COALESCE((SELECT MAX(s.amount_cents) FROM sponsor_requests s WHERE s.work_id=w.id AND s.status='contacted'), 0) AS sponsor_amount_cents,

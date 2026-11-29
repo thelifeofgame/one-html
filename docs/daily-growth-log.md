@@ -120,3 +120,22 @@
 - **验证与发布**：
   - `npm run check`、`node --check public/playground.js`、`npm test`（**65/65** 全部通过）与 `npm run cf:check` 全绿通过。
   - 本地主站（`https://onehtmlapp.com`，tmux `onehtml`）与 Cloudflare 生产节点（`https://onehtml.onehtml.workers.dev` / `https://onehtml-play.onehtml.workers.dev`）双端部署上线并通过实测：双端均返回 **27 款**（9/9/9）、`/sitemap.xml` **38 条** URL、`/work/reap` 与 `/work/micro-transformer-viz` 均 `200 OK`、`/google13c2a8532ddca97f.html` 双端均直接 `200 OK`（无 307）、Cloudflare KV 沙盒播放 `200 OK`；内置浏览器实测首页 27 张卡片、弹窗 1 次点击直玩、`Reload` 不重复计数、作者筛选与清除、`/preview#code=...` 还原渲染均正常。
+
+---
+
+## 2026-11-27 (Day 8 · 周五；2026-11-29 补齐双端部署与归档)
+- **巡检快照与审批状态**：
+  - 巡检基线：主站与 Cloudflare 双端 27 款作品（`game: 9, visual: 9, tool: 9`），总访问 `20,433` / 24h 访问 `19` / 总试玩 `10` / 点赞 `1` / Sponsored `0`。
+  - 审批人：`@香港老大` 批准执行 Day 8 全部 3 项提案（因 11-27 当轮触达 60 分钟运行上限，代码开发与 66/66 单测已在本地完成，2026-11-29 巡检接管完成双端同步部署、IndexNow 推送与 Git 归档）。
+- **已落地交付项**：
+  1. **提案 1：SSR 首页/分类/专题/榜单可见作品矩阵 + 语义化 `<a href>` 导航 + 多维排序器**：
+     - `src/worker.js` 新增 `injectSsrWorksIntoGrid()`，首页、`/games`、`/experiments`、`/tools`、`/topics/*` 与 `/leaderboard` 直接在 `#works` 内输出带 `data-ssr-work` 的完整作品卡片，彻底消除爬虫与首屏 `Loading...` 空窗期；同步修补 `content_bytes` 从 `work_versions` 兜底。
+     - `public/index.html`、`public/app.js`、`public/styles.css` 将顶部主导航、分类 Tab、专题胶囊与页脚全部升级为语义化 `<a href>` 链接，并新增多维排序选择器（Featured / Most Played / Most Liked / Newest / Smallest KB）。
+  2. **提案 2：`/work/:id` 落地直玩 + 免登录防刷游客点赞 + `Prev / Next` 连续试玩**：
+     - `src/worker.js` 新增免登录游客点赞聚合（`visit_counts` `guest_like:` 键 + 单 IP+作品防刷限流），`public/app.js` 支持未登录一键点赞与本地状态持久化，详情弹窗与展示页支持 `Prev / Next` 连续切换作品。
+  3. **提案 3：第 28 款作品 `daily-grid-tactics`（ChronoGrid）+ 4 大专题策展元数据 + 周五/周末外推包**：
+     - 新增零外部依赖 8×8 每日 UTC 同种子微缩战棋游戏 `daily-grid-tactics`（`54,939 B`、Mulberry32 每日同题、Wordle 风格 Emoji 战报分享）及 `1200×630` 封面图 `/covers/daily-grid-tactics.png`。
+     - `collections/catalog.json` 全量 28 款作品补齐 `collections`、`featured_rank`、`related_ids`、`tags_en`、`tags_zh` 策展元数据；产出周末外推物料包 `docs/launch-pack-2026-11-27.md`。
+- **验证与发布**：
+  - `npm run check`、`npm test`（**66/66** 全部通过）与 `npm run cf:check` 全绿通过。
+  - 本地主站（`https://onehtmlapp.com`，tmux `onehtml`）与 Cloudflare 生产节点（`https://onehtml.onehtml.workers.dev` / `https://sandbox.onehtmlapp.com`）双端部署完成：双端均返回 **28 款**（`game: 10, visual: 9, tool: 9`）、首页 SSR 输出 `28` 张 `data-ssr-work` 卡片、`/sitemap.xml` **39 条** URL、`/work/daily-grid-tactics` 返回 `200 OK`，IndexNow 全量推送 39 条 URL 返回 `200 OK`。

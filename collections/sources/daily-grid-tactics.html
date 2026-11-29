@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ChronoGrid — Daily Micro Mech Tactics</title>
+<style>
+:root {
+--bg: #070a12;
+--panel: #0e1424;
+--panel-alt: #151e34;
+--border: #263456;
+--ink: #f1f5f9;
+--muted: #94a3b8;
+--cyan: #38bdf8;
+--amber: #f59e0b;
+--crimson: #f43f5e;
+--emerald: #10b981;
+--purple: #a855f7;
+--font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+--mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+width: 100%; height: 100%;
+background: radial-gradient(circle at 50% 10%, #131c36 0%, var(--bg) 80%);
+color: var(--ink); font-family: var(--font);
+overflow-x: hidden; user-select: none;
+}
+.app {
+display: flex; flex-direction: column;
+max-width: 1220px; min-height: 100vh;
+margin: 0 auto; padding: 10px 14px 16px; gap: 10px;
+}
+.topbar {
+display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+gap: 10px; padding: 10px 14px;
+background: rgba(14, 20, 36, 0.92);
+border: 1px solid var(--border); border-radius: 12px;
+box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-badge {
+width: 34px; height: 34px; border-radius: 8px;
+background: linear-gradient(135deg, var(--cyan), #2563eb);
+display: grid; place-items: center;
+font-family: var(--mono); font-weight: 900; font-size: 16px; color: #070a12;
+box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+}
+.brand-text h1 { font-size: 15px; font-weight: 800; letter-spacing: 0.4px; }
+.brand-text p { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.hud-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-family: var(--mono); }
+.pill {
+background: var(--panel-alt); border: 1px solid var(--border);
+border-radius: 8px; padding: 4px 10px;
+display: flex; align-items: center; gap: 6px; font-size: 12px;
+}
+.pill-lbl { color: var(--muted); font-size: 10px; text-transform: uppercase; }
+.pill-val { font-weight: 800; color: var(--ink); }
+.pill-val.cyan { color: var(--cyan); }
+.pill-val.amber { color: var(--amber); }
+.pill-val.crimson { color: var(--crimson); }
+.pill-val.emerald { color: var(--emerald); }
+.actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.btn {
+height: 32px; padding: 0 11px; border-radius: 8px;
+border: 1px solid var(--border); background: var(--panel-alt);
+color: var(--ink); font-size: 12px; font-weight: 600; font-family: var(--font);
+cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+transition: all 0.14s ease; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn.primary {
+background: linear-gradient(135deg, var(--cyan), #0284c7);
+color: #070a12; border-color: transparent; font-weight: 800;
+}
+.btn.primary:hover:not(:disabled) { filter: brightness(1.1); color: #070a12; }
+.btn.warn {
+background: linear-gradient(135deg, var(--amber), #d97706);
+color: #070a12; border-color: transparent; font-weight: 800;
+}
+.btn.active-mode { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.14); }
+.workspace {
+flex: 1; display: grid;
+grid-template-columns: 270px 1fr 280px;
+gap: 12px; align-items: start; min-height: 0;
+}
+.panel {
+background: rgba(14, 20, 36, 0.88);
+border: 1px solid var(--border); border-radius: 12px;
+padding: 12px; display: flex; flex-direction: column; gap: 10px;
+}
+.card {
+background: var(--panel-alt); border: 1px solid var(--border);
+border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 7px;
+}
+.card-title {
+font-size: 11px; font-weight: 800; text-transform: uppercase;
+letter-spacing: 0.6px; color: var(--cyan);
+display: flex; justify-content: space-between; align-items: center;
+}
+.mech-card {
+border-left: 3px solid var(--cyan); cursor: pointer;
+transition: all 0.14s;
+}
+.mech-card.amber { border-left-color: var(--amber); }
+.mech-card.selected {
+background: rgba(56, 189, 248, 0.12);
+border-color: var(--cyan);
+box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+}
+.mech-card.amber.selected {
+background: rgba(245, 158, 11, 0.12);
+border-color: var(--amber);
+box-shadow: 0 0 14px rgba(245, 158, 11, 0.18);
+}
+.mech-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; }
+.mech-sub { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.status-dots { display: flex; gap: 6px; font-family: var(--mono); font-size: 10.5px; }
+.dot-badge {
+padding: 2px 6px; border-radius: 4px;
+background: rgba(7, 10, 18, 0.65); border: 1px solid var(--border);
+}
+.dot-badge.ready { color: var(--emerald); border-color: rgba(16, 185, 129, 0.45); }
+.dot-badge.spent { color: var(--muted); opacity: 0.6; }
+.stage-col {
+display: flex; flex-direction: column; align-items: center; gap: 8px;
+width: 100%;
+}
+.banner-bar {
+width: 100%; max-width: 560px; padding: 7px 12px;
+border-radius: 9px; background: rgba(21, 30, 52, 0.95);
+border: 1px solid var(--border);
+display: flex; align-items: center; justify-content: space-between;
+gap: 8px; font-size: 12px; font-family: var(--mono);
+}
+.canvas-wrap {
+position: relative; width: 100%; max-width: 560px;
+aspect-ratio: 1 / 1;
+border-radius: 14px; border: 2px solid var(--border);
+background: #050811;
+box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), inset 0 0 24px rgba(56, 189, 248, 0.08);
+overflow: hidden;
+}
+canvas#board {
+width: 100%; height: 100%; display: block;
+cursor: pointer; touch-action: manipulation;
+}
+.action-bar {
+width: 100%; max-width: 560px;
+display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+}
+.action-bar .btn { justify-content: center; height: 38px; font-size: 12.5px; }
+.legend-list { display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.legend-item { display: flex; align-items: center; gap: 8px; line-height: 1.3; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.log-box {
+display: flex; flex-direction: column; gap: 5px;
+max-height: 195px; overflow-y: auto;
+font-family: var(--mono); font-size: 11px;
+}
+.log-entry {
+padding: 5px 7px; border-radius: 5px;
+background: rgba(7, 10, 18, 0.6); border-left: 2px solid var(--cyan);
+line-height: 1.35; color: var(--ink);
+}
+.log-entry.warn { border-left-color: var(--crimson); }
+.log-entry.good { border-left-color: var(--emerald); }
+.modal-overlay {
+position: absolute; inset: 0;
+background: rgba(5, 8, 17, 0.88); backdrop-filter: blur(6px);
+display: flex; align-items: center; justify-content: center;
+padding: 16px; z-index: 20;
+}
+.modal-overlay.hidden { display: none; }
+.modal-card {
+width: 100%; max-width: 410px;
+background: var(--panel); border: 1px solid var(--cyan);
+border-radius: 14px; padding: 18px;
+box-shadow: 0 0 36px rgba(56, 189, 248, 0.25);
+display: flex; flex-direction: column; gap: 12px; text-align: center;
+}
+.modal-title { font-size: 19px; font-weight: 900; letter-spacing: 0.5px; color: var(--cyan); }
+.modal-sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.share-pre {
+background: #060913; border: 1px solid var(--border);
+border-radius: 8px; padding: 10px;
+font-family: var(--mono); font-size: 11.5px; color: var(--ink);
+white-space: pre-wrap; text-align: left; line-height: 1.45;
+max-height: 170px; overflow-y: auto; user-select: text;
+}
+.modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.toast {
+position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+background: var(--emerald); color: #04130e;
+padding: 8px 16px; border-radius: 999px;
+font-weight: 800; font-size: 12.5px;
+box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.toast.show { opacity: 1; }
+@media (max-width: 960px) {
+.workspace { grid-template-columns: 1fr; }
+.panel { order: 2; }
+.stage-col { order: 1; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+<div class="brand">
+<div class="brand-badge">CG</div>
+<div class="brand-text">
+<h1 id="ui-brand">CHRONOGRID · DAILY TACTICS</h1>
+<p id="ui-seed-label">UTC DAILY SEED: 2026-11-27 (#1)</p>
+</div>
+</div>
+<div class="hud-bar">
+<div class="pill">
+<span class="pill-lbl" id="lbl-turn">TURN</span>
+<span class="pill-val cyan" id="val-turn">1 / 3</span>
+</div>
+<div class="pill">
+<span class="pill-lbl" id="lbl-grid">GRID DEF</span>
+<span class="pill-val emerald" id="val-grid">⚡⚡⚡⚡</span>
+</div>
+<div class="pill">
+<span class="pill-lbl" id="lbl-kills">SWARM</span>
+<span class="pill-val crimson" id="val-kills">0 KILLED</span>
+</div>
+</div>
+<div class="actions">
+<button class="btn active-mode" id="btn-daily" title="Play Today's Global UTC Seed">📅 Daily UTC</button>
+<button class="btn" id="btn-random" title="Generate Random Skirmish Seed">🎲 Skirmish</button>
+<button class="btn" id="btn-sfx" title="Toggle Web Audio Synth">🔊 SFX</button>
+<button class="btn" id="btn-lang" title="Switch Language">中/EN</button>
+</div>
+</header>
+<main class="workspace">
+<aside class="panel">
+<div class="card-title">
+<span id="lbl-squad">MECH SQUADRON (KEYS 1-2)</span>
+<span style="font-family:var(--mono);font-size:10px;color:var(--muted)">8×8 GRID</span>
+</div>
+<div class="card mech-card selected" id="card-mech-0">
+<div class="mech-header">
+<span style="color:var(--cyan)" id="m0-name">[1] Aegis Striker</span>
+<span class="pill-val cyan" id="m0-hp">3/3 HP</span>
+</div>
+<div class="mech-sub" id="m0-desc">Kinetic Pulse: Melee 1 dmg + pushes target 1 tile (Chasm drop / Collision +1 dmg).</div>
+<div class="status-dots">
+<span class="dot-badge ready" id="m0-move">MOVE READY</span>
+<span class="dot-badge ready" id="m0-atk">ATK READY</span>
+</div>
+</div>
+<div class="card mech-card amber" id="card-mech-1">
+<div class="mech-header">
+<span style="color:var(--amber)" id="m1-name">[2] Vector Rail</span>
+<span class="pill-val amber" id="m1-hp">3/3 HP</span>
+</div>
+<div class="mech-sub" id="m1-desc">Rail Beam: Straight line laser (Range 4), deals 1 dmg & knocks target back 1 tile.</div>
+<div class="status-dots">
+<span class="dot-badge ready" id="m1-move">MOVE READY</span>
+<span class="dot-badge ready" id="m1-atk">ATK READY</span>
+</div>
+</div>
+<div class="card">
+<div class="card-title"><span id="lbl-rules">TACTICAL BRIEFING</span></div>
+<div class="legend-list" id="ui-rules-list">
+<div class="legend-item"><span class="swatch" style="background:var(--crimson)"></span><span>Red arrows show enemy attack lines. They fire right BEFORE your next turn!</span></div>
+<div class="legend-item"><span class="swatch" style="background:var(--cyan)"></span><span>Push bugs into <b>Chasms</b> (instant kill), into each other (+1 bump dmg), or out of relay sightlines.</span></div>
+<div class="legend-item"><span class="swatch" style="background:var(--emerald)"></span><span>Protect <b>Power Relays</b> for 3 turns or eliminate all Vek bugs to win!</span></div>
+</div>
+</div>
+</aside>
+<section class="stage-col">
+<div class="banner-bar">
+<span id="ui-prompt">Select a Mech, move to blue tiles, then fire at red targets.</span>
+<span id="ui-mode-indicator" style="color:var(--cyan);font-weight:700">MODE: MOVE / AIM</span>
+</div>
+<div class="canvas-wrap">
+<canvas id="board" width="640" height="640"></canvas>
+<div class="modal-overlay hidden" id="result-modal">
+<div class="modal-card">
+<div class="modal-title" id="res-title">TACTICAL VICTORY</div>
+<div class="modal-sub" id="res-sub">All relays defended across 3 turns! Share your daily tactical log:</div>
+<pre class="share-pre" id="res-share-text"></pre>
+<div class="modal-btns">
+<button class="btn primary" id="btn-copy-emoji">📋 Copy Wordle Text</button>
+<button class="btn warn" id="btn-dl-poster">🖼️ 1200×630 Poster</button>
+</div>
+<div class="modal-btns">
+<button class="btn" id="btn-modal-retry">↻ Replay Seed</button>
+<button class="btn" id="btn-modal-random">🎲 Next Skirmish</button>
+</div>
+</div>
+</div>
+</div>
+<div class="action-bar">
+<button class="btn" id="btn-undo" title="Undo Last Action (Z)">↶ Undo [Z]</button>
+<button class="btn" id="btn-reset" title="Reset Current Seed (R)">↻ Reset [R]</button>
+<button class="btn" id="btn-share-open" title="Open Tactical Share Card">📤 Share Card</button>
+<button class="btn primary" id="btn-end-turn" title="Execute Enemy Telegraph & Advance Turn (Space)">⏭ End Turn [Space]</button>
+</div>
+</section>
+<aside class="panel">
+<div class="card">
+<div class="card-title">
+<span id="lbl-inspect">TILE INSPECTOR</span>
+<span id="ins-coords" style="font-family:var(--mono);color:var(--muted)">(0, 0)</span>
+</div>
+<div id="ins-title" style="font-weight:800;font-size:13px;color:var(--ink)">Hover or tap any grid cell</div>
+<div id="ins-desc" style="font-size:11.5px;color:var(--muted);line-height:1.4">Inspect terrain hazards, Power Relay shields, or enemy attack vectors.</div>
+</div>
+<div class="card" style="flex:1">
+<div class="card-title">
+<span id="lbl-log">COMBAT TELEMETRY</span>
+<span id="lbl-turn-log" style="font-family:var(--mono);font-size:10px;color:var(--emerald)">LIVE</span>
+</div>
+<div class="log-box" id="log-list"></div>
+</div>
+</aside>
+</main>
+</div>
+<div class="toast" id="toast">Copied to clipboard!</div>
+<script>
+(() => {
+"use strict";
+function getUtcDateString() {
+const now = new Date();
+const y = now.getUTCFullYear();
+const m = String(now.getUTCMonth() + 1).padStart(2, "0");
+const d = String(now.getUTCDate()).padStart(2, "0");
+return `${y}-${m}-${d}`;
+}
+function getDayNumber(utcStr) {
+const epoch = Date.UTC(2026, 10, 1); // 2026-11-01
+const parts = utcStr.split("-").map(Number);
+const cur = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+return Math.max(1, Math.floor((cur - epoch) / 86400000) + 1);
+}
+function hashSeedString(str) {
+let h = 2166136261 >>> 0;
+for (let i = 0; i < str.length; i++) {
+h ^= str.charCodeAt(i);
+h = Math.imul(h, 16777619);
+}
+return h >>> 0;
+}
+function createRng(seedStr) {
+let a = hashSeedString(seedStr);
+return function() {
+a |= 0; a = (a + 0x6D2B79F5) | 0;
+let t = Math.imul(a ^ (a >>> 15), 1 | a);
+t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+}
+let audioCtx = null;
+let sfxEnabled = true;
+function playSfx(type) {
+if (!sfxEnabled) return;
+try {
+if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+if (audioCtx.state === "suspended") audioCtx.resume();
+const now = audioCtx.currentTime;
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+if (type === "select") {
+osc.type = "sine";
+osc.frequency.setValueAtTime(520, now);
+osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+gain.gain.setValueAtTime(0.08, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+osc.start(now); osc.stop(now + 0.07);
+} else if (type === "move") {
+osc.type = "triangle";
+osc.frequency.setValueAtTime(240, now);
+osc.frequency.exponentialRampToValueAtTime(360, now + 0.09);
+gain.gain.setValueAtTime(0.1, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+osc.start(now); osc.stop(now + 0.1);
+} else if (type === "push") {
+osc.type = "sawtooth";
+osc.frequency.setValueAtTime(180, now);
+osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
+gain.gain.setValueAtTime(0.14, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+osc.start(now); osc.stop(now + 0.2);
+} else if (type === "laser") {
+osc.type = "square";
+osc.frequency.setValueAtTime(880, now);
+osc.frequency.exponentialRampToValueAtTime(190, now + 0.16);
+gain.gain.setValueAtTime(0.11, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+osc.start(now); osc.stop(now + 0.18);
+} else if (type === "fall") {
+osc.type = "sine";
+osc.frequency.setValueAtTime(420, now);
+osc.frequency.exponentialRampToValueAtTime(55, now + 0.28);
+gain.gain.setValueAtTime(0.14, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
+osc.start(now); osc.stop(now + 0.3);
+} else if (type === "hit") {
+osc.type = "sawtooth";
+osc.frequency.setValueAtTime(130, now);
+osc.frequency.linearRampToValueAtTime(55, now + 0.22);
+gain.gain.setValueAtTime(0.16, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+osc.start(now); osc.stop(now + 0.24);
+} else if (type === "win") {
+[523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+const o = audioCtx.createOscillator();
+const g = audioCtx.createGain();
+o.type = "triangle";
+o.connect(g); g.connect(audioCtx.destination);
+o.frequency.setValueAtTime(freq, now + idx * 0.08);
+g.gain.setValueAtTime(0.1, now + idx * 0.08);
+g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
+o.start(now + idx * 0.08); o.stop(now + idx * 0.08 + 0.24);
+});
+}
+} catch (_) {}
+}
+let lang = "en";
+const I18N = {
+en: {
+brand: "CHRONOGRID · DAILY TACTICS",
+turn: "TURN",
+gridDef: "GRID DEF",
+swarm: "SWARM",
+killed: "KILLED",
+squad: "MECH SQUADRON (KEYS 1-2)",
+m0Name: "[1] Aegis Striker",
+m0Desc: "Kinetic Fist: Melee 1 dmg + pushes target 1 tile (Chasm drop / Collision +1 dmg).",
+m1Name: "[2] Vector Rail",
+m1Desc: "Rail Beam: Straight line laser (Range 4), deals 1 dmg & knocks target back 1 tile.",
+moveReady: "MOVE READY",
+moveSpent: "MOVED",
+atkReady: "ATK READY",
+atkSpent: "FIRED",
+rulesTitle: "TACTICAL BRIEFING",
+rules: [
+"Red lines show enemy attack telegraphs. They fire when you press End Turn!",
+"Push Vek bugs into Chasms (instant kill), into obstacles (+1 collision dmg), or off target lines.",
+"Defend Power Relays for 3 turns (or wipe out all bugs) to win!"
+],
+promptSelect: "Click a Mech (1/2), move to blue tiles, or fire at red targets.",
+inspectTitle: "TILE INSPECTOR",
+combatLog: "COMBAT TELEMETRY",
+undo: "↶ Undo [Z]",
+reset: "↻ Reset [R]",
+shareCard: "📤 Share Card",
+endTurn: "⏭ End Turn [Space]",
+victory: "TACTICAL VICTORY!",
+defeat: "GRID BREACHED — DEFEAT",
+vicSub: "Power Grid defended! Copy your Wordle-style tactical grid or export a 1200×630 poster:",
+defSub: "The swarm overwhelmed the relays. Review your telemetry or retry this seed:",
+copyBtn: "📋 Copy Wordle Text",
+posterBtn: "🖼️ 1200×630 Poster",
+retryBtn: "↻ Replay Seed",
+nextBtn: "🎲 Next Skirmish",
+copied: "Copied Wordle tactical summary to clipboard!",
+posterSaved: "Exported 1200×630 PNG tactical share poster!"
+},
+zh: {
+brand: "CHRONOGRID · 每日微缩战棋",
+turn: "回合",
+gridDef: "电网护盾",
+swarm: "虫群击败",
+killed: "已歼灭",
+squad: "机甲编队 (快捷键 1-2)",
+m0Name: "[1] 神盾重装机甲",
+m0Desc: "动能重拳：近战 1 点伤害并强制推撞目标 1 格（推入深渊秒杀 / 撞击障碍额外 +1 伤害）。",
+m1Name: "[2] 矢量磁轨机甲",
+m1Desc: "磁轨激光：直线 4 格穿透瞄准，造成 1 点伤害并将目标沿射线方向击退 1 格。",
+moveReady: "可移动",
+moveSpent: "已移动",
+atkReady: "可攻击",
+atkSpent: "已攻击",
+rulesTitle: "战术简报 (INTO THE BREACH 规则)",
+rules: [
+"红色预警线代表虫群本回合锁定的攻击方向，将在你点击「结束回合」时结算！",
+"利用机甲推撞位移：将敌人推入深渊秒杀、撞击山体/友军触发额外碰撞伤害，或错开能源塔射线。",
+"坚守 3 个回合保住能源中继塔（或全歼虫群）即可获胜并生成今日战报！"
+],
+promptSelect: "点击或按 1/2 选择机甲：蓝色格子移动，红色高亮释放推撞攻击。",
+inspectTitle: "网格战术检视",
+combatLog: "战术遥测日志",
+undo: "↶ 撤销 [Z]",
+reset: "↻ 重置本局 [R]",
+shareCard: "📤 战绩分享",
+endTurn: "⏭ 结束回合 [Space]",
+victory: "战术大捷 · 完美防守！",
+defeat: "电网沦陷 · 防御失败",
+vicSub: "成功化解虫群攻势！一键复制 Wordle 风格 Emoji 战报或导出 1200×630 分享海报：",
+defSub: "能源中继塔全部损毁。你可以复盘战报，或重新挑战今日同一残局种子：",
+copyBtn: "📋 复制 Emoji 战报",
+posterBtn: "🖼️ 导出 1200×630 海报",
+retryBtn: "↻ 重玩当前种子",
+nextBtn: "🎲 随机残局挑战",
+copied: "已复制 Wordle 风格战术战报与链接！",
+posterSaved: "已生成并下载 1200×630 高清战绩海报 PNG！"
+}
+};
+const T_FLOOR = 0, T_MTN = 1, T_CHASM = 2, T_RELAY = 3;
+const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // N, E, S, W
+let isDailyMode = true;
+let currentSeedStr = getUtcDateString();
+let state = null;
+let undoStack = [];
+let selectedMechId = 0;
+let hoverCell = { x: 3, y: 3 };
+let animations = []; // visual beams/floats
+function cloneState(s) {
+return JSON.parse(JSON.stringify(s));
+}
+function addLog(msgEn, msgZh, level = "info") {
+if (!state) return;
+state.logs.unshift({ en: msgEn, zh: msgZh, level, turn: state.turn });
+if (state.logs.length > 30) state.logs.pop();
+renderLogs();
+}
+function initGame(seedStr, dailyFlag = true) {
+isDailyMode = dailyFlag;
+currentSeedStr = seedStr;
+const rng = createRng("CHRONOGRID_V1_" + seedStr);
+const grid = Array.from({ length: 8 }, () => Array(8).fill(T_FLOOR));
+const relayCandidates = [
+[2, 2], [5, 2], [2, 5], [5, 5],
+[3, 2], [4, 2], [2, 4], [5, 4], [3, 5], [4, 5]
+];
+for (let i = relayCandidates.length - 1; i > 0; i--) {
+const j = Math.floor(rng() * (i + 1));
+const tmp = relayCandidates[i];
+relayCandidates[i] = relayCandidates[j];
+relayCandidates[j] = tmp;
+}
+const relays = relayCandidates.slice(0, 4);
+relays.forEach(([rx, ry]) => { grid[ry][rx] = T_RELAY; });
+let placedMtn = 0, placedChasm = 0;
+for (let attempt = 0; attempt < 120 && (placedMtn < 4 || placedChasm < 5); attempt++) {
+const x = Math.floor(rng() * 8);
+const y = Math.floor(rng() * 8);
+if (grid[y][x] !== T_FLOOR) continue;
+if ((x === 3 && y === 4) || (x === 4 && y === 3)) continue;
+if (placedChasm < 5 && (x === 0 || x === 7 || y === 0 || y === 7 || rng() < 0.55)) {
+grid[y][x] = T_CHASM;
+placedChasm++;
+} else if (placedMtn < 4) {
+grid[y][x] = T_MTN;
+placedMtn++;
+}
+}
+const mechSpots = [];
+for (let y = 3; y <= 6; y++) {
+for (let x = 1; x <= 6; x++) {
+if (grid[y][x] === T_FLOOR) mechSpots.push([x, y]);
+}
+}
+const m0Pos = mechSpots[Math.floor(rng() * Math.min(4, mechSpots.length))] || [2, 4];
+let m1Pos = mechSpots[mechSpots.length - 1 - Math.floor(rng() * Math.min(4, mechSpots.length))] || [5, 4];
+if (m1Pos[0] === m0Pos[0] && m1Pos[1] === m0Pos[1]) m1Pos = [4, 4];
+const mechs = [
+{
+id: 0, type: "striker", nameEn: "Aegis Striker", nameZh: "神盾重装机甲",
+x: m0Pos[0], y: m0Pos[1], hp: 3, maxHp: 3, moveRange: 3,
+moved: false, acted: false, color: "#38bdf8"
+},
+{
+id: 1, type: "rail", nameEn: "Vector Rail", nameZh: "矢量磁轨机甲",
+x: m1Pos[0], y: m1Pos[1], hp: 3, maxHp: 3, moveRange: 3,
+moved: false, acted: false, color: "#f59e0b"
+}
+];
+state = {
+seed: seedStr,
+turn: 1,
+maxTurns: 3,
+gridPower: 4,
+maxGridPower: 4,
+grid,
+mechs,
+enemies: [],
+nextEnemyId: 1,
+kills: 0,
+chasmKills: 0,
+bumpKills: 0,
+totalMoves: 0,
+turnHistory: [], // records per-turn result for Wordle emoji
+status: "playing", // "playing" | "won" | "lost"
+logs: []
+};
+spawnEnemiesForTurn(rng, 3);
+planEnemyTelegraphs();
+undoStack = [];
+selectedMechId = 0;
+document.getElementById("result-modal").classList.add("hidden");
+addLog(
+`Mission initialized on UTC seed [${seedStr}]. Defend the 4 Power Relays for 3 turns!`,
+`已加载 UTC 种子 [${seedStr}] 战术残局。请操控 2 台机甲坚守 3 回合，保护 4 座能源中继塔！`,
+"good"
+);
+updateUI();
+}
+function isCellOccupied(x, y) {
+if (x < 0 || x >= 8 || y < 0 || y >= 8) return true;
+const t = state.grid[y][x];
+if (t === T_MTN || t === T_CHASM || t === T_RELAY) return true;
+if (state.mechs.some(m => m.hp > 0 && m.x === x && m.y === y)) return true;
+if (state.enemies.some(e => e.hp > 0 && e.x === x && e.y === y)) return true;
+return false;
+}
+function spawnEnemiesForTurn(rng, count) {
+const candidates = [];
+for (let y = 0; y < 8; y++) {
+for (let x = 0; x < 8; x++) {
+if (isCellOccupied(x, y)) continue;
+let score = 1;
+for (const [dx, dy] of DIRS) {
+const nx = x + dx, ny = y + dy;
+if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {
+if (state.grid[ny][nx] === T_RELAY) score += 6;
+if (state.mechs.some(m => m.x === nx && m.y === ny)) score += 3;
+}
+for (let step = 2; step <= 4; step++) {
+const rx = x + dx * step, ry = y + dy * step;
+if (rx < 0 || rx >= 8 || ry < 0 || ry >= 8) break;
+if (state.grid[ry][rx] === T_MTN) break;
+if (state.grid[ry][rx] === T_RELAY) { score += 4; break; }
+}
+}
+candidates.push({ x, y, score: score + rng() * 2.5 });
+}
+}
+candidates.sort((a, b) => b.score - a.score);
+for (let i = 0; i < count && i < candidates.length; i++) {
+const spot = candidates[i];
+const isSpitter = (i % 2 === 1);
+state.enemies.push({
+id: state.nextEnemyId++,
+kind: isSpitter ? "spitter" : "charger",
+nameEn: isSpitter ? "Acid Spitter" : "Vek Charger",
+nameZh: isSpitter ? "酸液射手" : "甲壳冲锋虫",
+x: spot.x,
+y: spot.y,
+hp: 2,
+maxHp: 2,
+dir: [0, 1],
+targetX: spot.x,
+targetY: spot.y
+});
+}
+}
+function planEnemyTelegraphs() {
+for (const e of state.enemies) {
+if (e.hp <= 0) continue;
+let bestAction = null;
+let bestPriority = -99;
+const evaluateDir = (ex, ey, dx, dy) => {
+const maxDist = e.kind === "spitter" ? 4 : 1;
+for (let step = 1; step <= maxDist; step++) {
+const tx = ex + dx * step, ty = ey + dy * step;
+if (tx < 0 || tx >= 8 || ty < 0 || ty >= 8) break;
+const terr = state.grid[ty][tx];
+if (terr === T_MTN) return { priority: -5, tx, ty };
+if (terr === T_RELAY) return { priority: 20 - step, tx, ty };
+const mech = state.mechs.find(m => m.hp > 0 && m.x === tx && m.y === ty);
+if (mech) return { priority: 14 - step, tx, ty };
+const ally = state.enemies.find(o => o.id !== e.id && o.hp > 0 && o.x === tx && o.y === ty);
+if (ally) return { priority: -10, tx, ty };
+}
+const fx = ex + dx, fy = ey + dy;
+return { priority: 0, tx: Math.max(0, Math.min(7, fx)), ty: Math.max(0, Math.min(7, fy)) };
+};
+for (const [dx, dy] of DIRS) {
+const res = evaluateDir(e.x, e.y, dx, dy);
+if (res.priority > bestPriority) {
+bestPriority = res.priority;
+bestAction = { dx, dy, tx: res.tx, ty: res.ty };
+}
+}
+if (bestAction) {
+e.dir = [bestAction.dx, bestAction.dy];
+e.targetX = bestAction.tx;
+e.targetY = bestAction.ty;
+}
+}
+}
+function refreshTelegraphRays() {
+for (const e of state.enemies) {
+if (e.hp <= 0) continue;
+const [dx, dy] = e.dir;
+const maxDist = e.kind === "spitter" ? 4 : 1;
+let finalX = e.x + dx;
+let finalY = e.y + dy;
+for (let step = 1; step <= maxDist; step++) {
+const tx = e.x + dx * step, ty = e.y + dy * step;
+if (tx < 0 || tx >= 8 || ty < 0 || ty >= 8) break;
+finalX = tx; finalY = ty;
+const terr = state.grid[ty][tx];
+if (terr === T_MTN || terr === T_RELAY) break;
+if (state.mechs.some(m => m.hp > 0 && m.x === tx && m.y === ty)) break;
+if (state.enemies.some(o => o.id !== e.id && o.hp > 0 && o.x === tx && o.y === ty)) break;
+}
+e.targetX = Math.max(0, Math.min(7, finalX));
+e.targetY = Math.max(0, Math.min(7, finalY));
+}
+}
+function getReachableMoveTiles(mech) {
+if (!mech || mech.hp <= 0 || mech.moved || state.status !== "playing") return [];
+const visited = new Map();
+const queue = [{ x: mech.x, y: mech.y, dist: 0 }];
+visited.set(`${mech.x},${mech.y}`, 0);
+const results = [];
+while (queue.length > 0) {
+const cur = queue.shift();
+if (cur.dist > 0) results.push({ x: cur.x, y: cur.y });
+if (cur.dist >= mech.moveRange) continue;
+for (const [dx, dy] of DIRS) {
+const nx = cur.x + dx, ny = cur.y + dy;
+const key = `${nx},${ny}`;
+if (visited.has(key)) continue;
+if (nx < 0 || nx >= 8 || ny < 0 || ny >= 8) continue;
+if (isCellOccupied(nx, ny)) continue;
+visited.set(key, cur.dist + 1);
+queue.push({ x: nx, y: ny, dist: cur.dist + 1 });
+}
+}
+return results;
+}
+function getAttackTargets(mech) {
+if (!mech || mech.hp <= 0 || mech.acted || state.status !== "playing") return [];
+const targets = [];
+const maxDist = mech.type === "striker" ? 1 : 4;
+for (const [dx, dy] of DIRS) {
+for (let step = 1; step <= maxDist; step++) {
+const tx = mech.x + dx * step, ty = mech.y + dy * step;
+if (tx < 0 || tx >= 8 || ty < 0 || ty >= 8) break;
+const terr = state.grid[ty][tx];
+if (terr === T_MTN) break;
+targets.push({ x: tx, y: ty, dx, dy });
+if (terr === T_RELAY ||
+state.mechs.some(m => m.hp > 0 && m.x === tx && m.y === ty) ||
+state.enemies.some(e => e.hp > 0 && e.x === tx && e.y === ty)) {
+break;
+}
+}
+}
+return targets;
+}
+function getUnitAt(x, y) {
+const m = state.mechs.find(u => u.hp > 0 && u.x === x && u.y === y);
+if (m) return { kind: "mech", unit: m };
+const e = state.enemies.find(u => u.hp > 0 && u.x === x && u.y === y);
+if (e) return { kind: "enemy", unit: e };
+return null;
+}
+function applyDamageToUnit(targetObj, dmg, reasonEn, reasonZh) {
+const u = targetObj.unit;
+u.hp = Math.max(0, u.hp - dmg);
+animations.push({ type: "float", x: u.x, y: u.y, text: `-${dmg}`, color: "#f43f5e", ttl: 34 });
+if (targetObj.kind === "enemy" && u.hp === 0) {
+state.kills++;
+addLog(`${u.nameEn} destroyed (${reasonEn})!`, `${u.nameZh} 被摧毁（${reasonZh}）！`, "good");
+}
+}
+function applyPush(targetObj, dx, dy) {
+const u = targetObj.unit;
+const nx = u.x + dx, ny = u.y + dy;
+if (nx < 0 || nx >= 8 || ny < 0 || ny >= 8) {
+state.bumpKills++;
+applyDamageToUnit(targetObj, 1, "Wall Impact", "边界撞击");
+return;
+}
+const terr = state.grid[ny][nx];
+if (terr === T_MTN || terr === T_RELAY) {
+state.bumpKills++;
+applyDamageToUnit(targetObj, 1, "Obstacle Collision", "撞击障碍物");
+if (terr === T_RELAY) {
+state.gridPower = Math.max(0, state.gridPower - 1);
+state.grid[ny][nx] = T_FLOOR;
+addLog(`Collision damaged Power Relay at (${nx},${ny})!`, `推撞波及了 (${nx},${ny}) 的能源中继塔！`, "warn");
+}
+return;
+}
+const blocker = getUnitAt(nx, ny);
+if (blocker) {
+state.bumpKills++;
+applyDamageToUnit(targetObj, 1, "Unit Collision", "单位连环相撞");
+applyDamageToUnit(blocker, 1, "Unit Collision", "单位连环相撞");
+return;
+}
+u.x = nx; u.y = ny;
+if (terr === T_CHASM) {
+u.hp = 0;
+if (targetObj.kind === "enemy") {
+state.kills++;
+state.chasmKills++;
+playSfx("fall");
+animations.push({ type: "float", x: nx, y: ny, text: "CHASM!", color: "#38bdf8", ttl: 40 });
+addLog(`${u.nameEn} plunged into a Chasm! Instant kill!`, `${u.nameZh} 被推入深渊裂谷，瞬间秒杀！`, "good");
+} else {
+addLog(`${u.nameEn} fell into a Chasm!`, `${u.nameZh} 坠入深渊损毁！`, "warn");
+}
+}
+}
+function executeMechAttack(mech, targetCell) {
+undoStack.push(cloneState(state));
+mech.acted = true;
+state.totalMoves++;
+animations.push({
+type: "beam",
+x1: mech.x, y1: mech.y,
+x2: targetCell.x, y2: targetCell.y,
+color: mech.color,
+ttl: 22
+});
+playSfx(mech.type === "striker" ? "push" : "laser");
+const hit = getUnitAt(targetCell.x, targetCell.y);
+if (hit) {
+applyDamageToUnit(hit, 1, mech.nameEn, mech.nameZh);
+if (hit.unit.hp > 0) {
+applyPush(hit, targetCell.dx, targetCell.dy);
+}
+} else {
+addLog(`${mech.nameEn} fired at (${targetCell.x},${targetCell.y}).`, `${mech.nameZh} 向 (${targetCell.x},${targetCell.y}) 发动射击。`);
+}
+state.enemies = state.enemies.filter(e => e.hp > 0);
+refreshTelegraphRays();
+checkWinCondition();
+updateUI();
+}
+function executeMechMove(mech, dest) {
+undoStack.push(cloneState(state));
+mech.x = dest.x;
+mech.y = dest.y;
+mech.moved = true;
+state.totalMoves++;
+playSfx("move");
+refreshTelegraphRays();
+updateUI();
+}
+function endPlayerTurn() {
+if (state.status !== "playing") return;
+undoStack.push(cloneState(state));
+let relayHitsThisTurn = 0;
+let killsBefore = state.kills;
+refreshTelegraphRays();
+for (const e of state.enemies) {
+if (e.hp <= 0) continue;
+const tx = e.targetX, ty = e.targetY;
+animations.push({
+type: "beam",
+x1: e.x, y1: e.y, x2: tx, y2: ty,
+color: "#f43f5e", ttl: 26
+});
+const terr = state.grid[ty][tx];
+if (terr === T_RELAY) {
+state.gridPower = Math.max(0, state.gridPower - 1);
+state.grid[ty][tx] = T_FLOOR;
+relayHitsThisTurn++;
+playSfx("hit");
+animations.push({ type: "float", x: tx, y: ty, text: "-1⚡", color: "#f43f5e", ttl: 40 });
+addLog(`${e.nameEn} blasted Power Relay at (${tx},${ty})!`, `${e.nameZh} 轰击了 (${tx},${ty}) 的能源中继塔！电网 -1⚡`, "warn");
+} else {
+const hitUnit = getUnitAt(tx, ty);
+if (hitUnit) {
+playSfx("hit");
+applyDamageToUnit(hitUnit, 1, `${e.nameEn} Attack`, `${e.nameZh} 攻击`);
+}
+}
+}
+state.enemies = state.enemies.filter(e => e.hp > 0);
+state.turnHistory.push({
+turn: state.turn,
+relayHits: relayHitsThisTurn,
+gridLeft: state.gridPower,
+kills: state.kills
+});
+if (state.gridPower <= 0 || state.mechs.every(m => m.hp <= 0)) {
+state.status = "lost";
+addLog("Grid Defense collapsed! Mission failed.", "电网护盾归零！防御任务失败。", "warn");
+showResultModal();
+updateUI();
+return;
+}
+if (state.turn >= state.maxTurns || state.enemies.length === 0) {
+if (state.turn >= state.maxTurns) {
+state.status = "won";
+playSfx("win");
+addLog("All 3 turns survived! Sector secured!", "成功坚守 3 个回合！战区威胁解除！", "good");
+showResultModal();
+updateUI();
+return;
+}
+}
+state.turn++;
+state.mechs.forEach(m => { m.moved = false; m.acted = false; });
+const rng = createRng(`TURN_${state.seed}_${state.turn}`);
+const needed = Math.max(1, 3 - state.enemies.length);
+spawnEnemiesForTurn(rng, needed);
+planEnemyTelegraphs();
+addLog(`Turn ${state.turn}/3 started. Enemy telegraphs updated.`, `第 ${state.turn}/3 回合开始，虫群已锁定新攻击方向。`);
+updateUI();
+}
+function checkWinCondition() {
+if (state.status !== "playing") return;
+if (state.enemies.length === 0 && state.turn === state.maxTurns) {
+state.turnHistory.push({
+turn: state.turn,
+relayHits: 0,
+gridLeft: state.gridPower,
+kills: state.kills
+});
+state.status = "won";
+playSfx("win");
+addLog("All Vek eliminated on final turn! Flawless Victory!", "决胜回合全歼虫群！完美通关！", "good");
+showResultModal();
+} else if (state.enemies.length === 0 && state.turn < state.maxTurns) {
+addLog("Wave cleared early! Press End Turn to face next wave.", "本波虫群已全歼！点击「结束回合」迎击下一波。", "good");
+}
+}
+function buildWordleShareText() {
+const dayTag = isDailyMode ? `UTC ${state.seed} (#${getDayNumber(state.seed)})` : `Skirmish ${state.seed}`;
+const statusHeader = state.status === "won"
+? (state.gridPower === 4 ? "🏆 FLAWLESS DEFENSE" : "✅ TACTICAL VICTORY")
+: "💥 GRID BREACHED";
+const bolts = "⚡".repeat(state.gridPower) + "⬛".repeat(4 - state.gridPower);
+const turnLines = [];
+for (let t = 1; t <= 3; t++) {
+const h = state.turnHistory[t - 1];
+if (!h) {
+turnLines.push(`T${t}: 🟦🟦⬜⬜ (Active)`);
+} else {
+const shieldEmoji = h.relayHits === 0 ? "🛡️🛡️" : "🔥".repeat(h.relayHits);
+const killEmoji = "👾".repeat(Math.min(3, Math.max(1, h.kills)));
+turnLines.push(`T${t}: ${shieldEmoji}${killEmoji} (${h.gridLeft}/4⚡)`);
+}
+}
+return [
+`ChronoGrid · ${dayTag}`,
+`${statusHeader} | Grid: ${bolts}`,
+...turnLines,
+`Mechs: 🟦${state.mechs[0].hp}/3 🟧${state.mechs[1].hp}/3 | Kills: ${state.kills} (🕳️${state.chasmKills} 💥${state.bumpKills})`,
+`https://onehtmlapp.com/work/daily-grid-tactics`
+].join("\n");
+}
+function showResultModal() {
+const t = I18N[lang];
+const modal = document.getElementById("result-modal");
+const titleEl = document.getElementById("res-title");
+const subEl = document.getElementById("res-sub");
+const preEl = document.getElementById("res-share-text");
+const won = state.status === "won";
+titleEl.textContent = won ? t.victory : t.defeat;
+titleEl.style.color = won ? "var(--cyan)" : "var(--crimson)";
+subEl.textContent = won ? t.vicSub : t.defSub;
+preEl.textContent = buildWordleShareText();
+modal.classList.remove("hidden");
+}
+function showToast(msg) {
+const el = document.getElementById("toast");
+el.textContent = msg;
+el.classList.add("show");
+setTimeout(() => el.classList.remove("show"), 2400);
+}
+function exportSharePosterPng() {
+const off = document.createElement("canvas");
+off.width = 1200;
+off.height = 630;
+const g = off.getContext("2d");
+const bgGrad = g.createLinearGradient(0, 0, 1200, 630);
+bgGrad.addColorStop(0, "#060913");
+bgGrad.addColorStop(0.55, "#0d1529");
+bgGrad.addColorStop(1, "#080d1a");
+g.fillStyle = bgGrad;
+g.fillRect(0, 0, 1200, 630);
+g.strokeStyle = "rgba(56, 189, 248, 0.07)";
+g.lineWidth = 1;
+for (let x = 0; x <= 1200; x += 40) {
+g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 630); g.stroke();
+}
+for (let y = 0; y <= 630; y += 40) {
+g.beginPath(); g.moveTo(0, y); g.lineTo(1200, y); g.stroke();
+}
+g.strokeStyle = "rgba(56, 189, 248, 0.45)";
+g.lineWidth = 3;
+g.strokeRect(24, 24, 1152, 582);
+const boardCanvas = document.getElementById("board");
+g.save();
+g.fillStyle = "#050811";
+g.strokeStyle = "#38bdf8";
+g.lineWidth = 3;
+g.fillRect(670, 65, 460, 460);
+g.drawImage(boardCanvas, 670, 65, 460, 460);
+g.strokeRect(670, 65, 460, 460);
+g.restore();
+g.fillStyle = "#38bdf8";
+g.font = "900 18px ui-monospace, SFMono-Regular, Menlo, monospace";
+g.fillText("CHRONOGRID // DAILY MICRO MECH TACTICS", 64, 82);
+g.fillStyle = "#f1f5f9";
+g.font = "900 44px -apple-system, BlinkMacSystemFont, sans-serif";
+const headline = state.status === "won" ? "TACTICAL VICTORY" : state.status === "lost" ? "GRID BREACHED" : "TACTICAL SNAPSHOT";
+g.fillText(headline, 64, 138);
+g.fillStyle = "#f59e0b";
+g.font = "700 22px ui-monospace, SFMono-Regular, Menlo, monospace";
+const seedLine = isDailyMode
+? `UTC DAILY SEED: ${state.seed} (DAY #${getDayNumber(state.seed)})`
+: `SKIRMISH SEED: ${state.seed}`;
+g.fillText(seedLine, 64, 178);
+const stats = [
+{ label: "GRID POWER", val: `${state.gridPower} / 4 ⚡`, color: "#10b981" },
+{ label: "TURNS", val: `${state.turn} / 3`, color: "#38bdf8" },
+{ label: "SWARM KILLS", val: `${state.kills} BUGS`, color: "#f43f5e" },
+{ label: "PHYSICS KILLS", val: `${state.chasmKills} PIT · ${state.bumpKills} BUMP`, color: "#f59e0b" }
+];
+stats.forEach((st, idx) => {
+const bx = 64 + (idx % 2) * 275;
+const by = 212 + Math.floor(idx / 2) * 96;
+g.fillStyle = "rgba(21, 30, 52, 0.9)";
+g.strokeStyle = "rgba(56, 189, 248, 0.3)";
+g.lineWidth = 2;
+g.fillRect(bx, by, 255, 80);
+g.strokeRect(bx, by, 255, 80);
+g.fillStyle = "#94a3b8";
+g.font = "700 13px ui-monospace, monospace";
+g.fillText(st.label, bx + 16, by + 28);
+g.fillStyle = st.color;
+g.font = "900 24px ui-monospace, monospace";
+g.fillText(st.val, bx + 16, by + 62);
+});
+g.fillStyle = "rgba(14, 20, 36, 0.95)";
+g.strokeStyle = "#263456";
+g.fillRect(64, 420, 530, 105);
+g.strokeRect(64, 420, 530, 105);
+g.fillStyle = "#e2e8f0";
+g.font = "600 15px ui-monospace, monospace";
+const shareLines = buildWordleShareText().split("\n");
+shareLines.slice(0, 4).forEach((ln, i) => {
+g.fillText(ln, 82, 448 + i * 22);
+});
+g.fillStyle = "#38bdf8";
+g.font = "800 18px ui-monospace, monospace";
+g.fillText("PLAY TODAY'S UTC SEED → https://onehtmlapp.com/work/daily-grid-tactics", 64, 574);
+g.fillStyle = "#94a3b8";
+g.font = "700 16px ui-monospace, monospace";
+g.fillText("onehtmlapp.com", 985, 574);
+const url = off.toDataURL("image/png");
+const a = document.createElement("a");
+a.href = url;
+a.download = `chronogrid-${state.seed}.png`;
+a.click();
+showToast(I18N[lang].posterSaved);
+}
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+function drawBoard() {
+if (!state) return;
+ctx.clearRect(0, 0, 640, 640);
+const cell = 80;
+const activeMech = state.mechs[selectedMechId];
+const moveTiles = getReachableMoveTiles(activeMech);
+const atkTiles = getAttackTargets(activeMech);
+for (let y = 0; y < 8; y++) {
+for (let x = 0; x < 8; x++) {
+const px = x * cell, py = y * cell;
+const terr = state.grid[y][x];
+ctx.fillStyle = (x + y) % 2 === 0 ? "#0b1120" : "#0e1629";
+ctx.fillRect(px + 2, py + 2, cell - 4, cell - 4);
+if (terr === T_CHASM) {
+ctx.fillStyle = "#03050a";
+ctx.fillRect(px + 5, py + 5, cell - 10, cell - 10);
+ctx.strokeStyle = "#1e293b";
+ctx.lineWidth = 2;
+ctx.strokeRect(px + 10, py + 10, cell - 20, cell - 20);
+ctx.fillStyle = "#334155";
+ctx.font = "700 10px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.fillText("CHASM", px + 40, py + 44);
+} else if (terr === T_MTN) {
+ctx.fillStyle = "#1e293b";
+ctx.beginPath();
+ctx.moveTo(px + 14, py + 64);
+ctx.lineTo(px + 34, py + 18);
+ctx.lineTo(px + 48, py + 36);
+ctx.lineTo(px + 56, py + 24);
+ctx.lineTo(px + 68, py + 64);
+ctx.closePath();
+ctx.fill();
+ctx.strokeStyle = "#475569";
+ctx.lineWidth = 2;
+ctx.stroke();
+} else if (terr === T_RELAY) {
+ctx.fillStyle = "rgba(16, 185, 129, 0.16)";
+ctx.fillRect(px + 6, py + 6, cell - 12, cell - 12);
+ctx.strokeStyle = "#10b981";
+ctx.lineWidth = 2;
+ctx.strokeRect(px + 12, py + 12, cell - 24, cell - 24);
+ctx.fillStyle = "#34d399";
+ctx.fillRect(px + 26, py + 20, 28, 40);
+ctx.fillStyle = "#052e16";
+ctx.font = "900 15px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.fillText("⚡", px + 40, py + 46);
+}
+if (moveTiles.some(t => t.x === x && t.y === y)) {
+ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
+ctx.fillRect(px + 4, py + 4, cell - 8, cell - 8);
+ctx.strokeStyle = "rgba(56, 189, 248, 0.7)";
+ctx.lineWidth = 2;
+ctx.strokeRect(px + 5, py + 5, cell - 10, cell - 10);
+}
+const atk = atkTiles.find(t => t.x === x && t.y === y);
+if (atk) {
+const hasUnit = getUnitAt(x, y) !== null;
+ctx.fillStyle = hasUnit ? "rgba(244, 63, 94, 0.28)" : "rgba(245, 158, 11, 0.12)";
+ctx.fillRect(px + 4, py + 4, cell - 8, cell - 8);
+if (hasUnit) {
+ctx.strokeStyle = "#f43f5e";
+ctx.lineWidth = 2.5;
+ctx.strokeRect(px + 5, py + 5, cell - 10, cell - 10);
+const pushArrow = atk.dx === 1 ? "→" : atk.dx === -1 ? "←" : atk.dy === 1 ? "↓" : "↑";
+ctx.fillStyle = "#fbbf24";
+ctx.font = "900 16px sans-serif";
+ctx.textAlign = "right";
+ctx.fillText("PUSH " + pushArrow, px + 74, py + 20);
+}
+}
+if (hoverCell.x === x && hoverCell.y === y) {
+ctx.strokeStyle = "#f8fafc";
+ctx.lineWidth = 2;
+ctx.strokeRect(px + 3, py + 3, cell - 6, cell - 6);
+}
+}
+}
+for (const e of state.enemies) {
+if (e.hp <= 0) continue;
+const sx = e.x * cell + 40, sy = e.y * cell + 40;
+const tx = e.targetX * cell + 40, ty = e.targetY * cell + 40;
+ctx.save();
+ctx.strokeStyle = "rgba(244, 63, 94, 0.85)";
+ctx.lineWidth = 3;
+ctx.setLineDash([7, 5]);
+ctx.beginPath();
+ctx.moveTo(sx, sy);
+ctx.lineTo(tx, ty);
+ctx.stroke();
+ctx.setLineDash([]);
+const bx = e.targetX * cell, by = e.targetY * cell;
+ctx.strokeStyle = "#f43f5e";
+ctx.lineWidth = 2;
+ctx.strokeRect(bx + 9, by + 9, cell - 18, cell - 18);
+ctx.fillStyle = "#f43f5e";
+ctx.font = "900 11px ui-monospace, monospace";
+ctx.textAlign = "left";
+ctx.fillText("⚠1", bx + 12, by + 22);
+ctx.restore();
+}
+for (const m of state.mechs) {
+if (m.hp <= 0) continue;
+const cx = m.x * cell + 40, cy = m.y * cell + 40;
+const isSel = m.id === selectedMechId;
+if (isSel) {
+ctx.strokeStyle = m.color;
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.arc(cx, cy, 31, 0, Math.PI * 2);
+ctx.stroke();
+}
+ctx.fillStyle = "#0f172a";
+ctx.strokeStyle = m.color;
+ctx.lineWidth = 3;
+ctx.beginPath();
+if (m.type === "striker") {
+ctx.roundRect(cx - 22, cy - 22, 44, 44, 8);
+} else {
+ctx.moveTo(cx, cy - 25);
+ctx.lineTo(cx + 24, cy + 18);
+ctx.lineTo(cx - 24, cy + 18);
+ctx.closePath();
+}
+ctx.fill();
+ctx.stroke();
+ctx.fillStyle = m.color;
+ctx.font = "900 16px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.fillText(m.id === 0 ? "M1" : "M2", cx, cy + 5);
+drawHpBar(cx, cy + 28, m.hp, m.maxHp, m.color);
+}
+for (const e of state.enemies) {
+if (e.hp <= 0) continue;
+const cx = e.x * cell + 40, cy = e.y * cell + 40;
+ctx.fillStyle = "#310b19";
+ctx.strokeStyle = e.kind === "spitter" ? "#a855f7" : "#f43f5e";
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(cx, cy - 23);
+ctx.lineTo(cx + 23, cy);
+ctx.lineTo(cx, cy + 23);
+ctx.lineTo(cx - 23, cy);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+ctx.fillStyle = "#fda4af";
+ctx.font = "900 13px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.fillText(e.kind === "spitter" ? "SPT" : "VEK", cx, cy + 4);
+drawHpBar(cx, cy + 28, e.hp, e.maxHp, "#f43f5e");
+}
+for (let i = animations.length - 1; i >= 0; i--) {
+const a = animations[i];
+a.ttl--;
+if (a.type === "beam") {
+ctx.strokeStyle = a.color;
+ctx.lineWidth = 5;
+ctx.beginPath();
+ctx.moveTo(a.x1 * cell + 40, a.y1 * cell + 40);
+ctx.lineTo(a.x2 * cell + 40, a.y2 * cell + 40);
+ctx.stroke();
+} else if (a.type === "float") {
+ctx.fillStyle = a.color;
+ctx.font = "900 18px ui-monospace, monospace";
+ctx.textAlign = "center";
+ctx.fillText(a.text, a.x * cell + 40, a.y * cell + 35 - (40 - a.ttl) * 0.6);
+}
+if (a.ttl <= 0) animations.splice(i, 1);
+}
+}
+function drawHpBar(cx, y, hp, maxHp, color) {
+const w = 36, pipW = (w - (maxHp - 1) * 3) / maxHp;
+const startX = cx - w / 2;
+for (let i = 0; i < maxHp; i++) {
+ctx.fillStyle = i < hp ? color : "#1e293b";
+ctx.fillRect(startX + i * (pipW + 3), y, pipW, 5);
+}
+}
+function updateUI() {
+const t = I18N[lang];
+document.getElementById("ui-brand").textContent = t.brand;
+const dayTag = isDailyMode
+? `UTC DAILY SEED: ${state.seed} (#${getDayNumber(state.seed)})`
+: `RANDOM SKIRMISH SEED: ${state.seed}`;
+document.getElementById("ui-seed-label").textContent = dayTag;
+document.getElementById("lbl-turn").textContent = t.turn;
+document.getElementById("val-turn").textContent = `${state.turn} / ${state.maxTurns}`;
+document.getElementById("lbl-grid").textContent = t.gridDef;
+document.getElementById("val-grid").textContent = "⚡".repeat(state.gridPower) + "⬛".repeat(4 - state.gridPower);
+document.getElementById("lbl-kills").textContent = t.swarm;
+document.getElementById("val-kills").textContent = `${state.kills} ${t.killed}`;
+document.getElementById("btn-daily").classList.toggle("active-mode", isDailyMode);
+document.getElementById("btn-random").classList.toggle("active-mode", !isDailyMode);
+document.getElementById("lbl-squad").textContent = t.squad;
+document.getElementById("m0-name").textContent = t.m0Name;
+document.getElementById("m0-desc").textContent = t.m0Desc;
+document.getElementById("m1-name").textContent = t.m1Name;
+document.getElementById("m1-desc").textContent = t.m1Desc;
+state.mechs.forEach((m, idx) => {
+const card = document.getElementById(`card-mech-${idx}`);
+card.classList.toggle("selected", idx === selectedMechId);
+document.getElementById(`m${idx}-hp`).textContent = `${m.hp}/${m.maxHp} HP`;
+const mvEl = document.getElementById(`m${idx}-move`);
+const akEl = document.getElementById(`m${idx}-atk`);
+mvEl.textContent = m.moved ? t.moveSpent : t.moveReady;
+mvEl.className = "dot-badge " + (m.moved ? "spent" : "ready");
+akEl.textContent = m.acted ? t.atkSpent : t.atkReady;
+akEl.className = "dot-badge " + (m.acted ? "spent" : "ready");
+});
+document.getElementById("lbl-rules").textContent = t.rulesTitle;
+const rulesContainer = document.getElementById("ui-rules-list");
+const swatches = ["var(--crimson)", "var(--cyan)", "var(--emerald)"];
+rulesContainer.innerHTML = t.rules.map((r, i) =>
+`<div class="legend-item"><span class="swatch" style="background:${swatches[i]}"></span><span>${r}</span></div>`
+).join("");
+document.getElementById("ui-prompt").textContent = t.promptSelect;
+document.getElementById("lbl-inspect").textContent = t.inspectTitle;
+document.getElementById("lbl-log").textContent = t.combatLog;
+document.getElementById("btn-undo").textContent = t.undo;
+document.getElementById("btn-undo").disabled = undoStack.length === 0;
+document.getElementById("btn-reset").textContent = t.reset;
+document.getElementById("btn-share-open").textContent = t.shareCard;
+document.getElementById("btn-end-turn").textContent = t.endTurn;
+document.getElementById("btn-copy-emoji").textContent = t.copyBtn;
+document.getElementById("btn-dl-poster").textContent = t.posterBtn;
+document.getElementById("btn-modal-retry").textContent = t.retryBtn;
+document.getElementById("btn-modal-random").textContent = t.nextBtn;
+updateInspector(hoverCell.x, hoverCell.y);
+renderLogs();
+}
+function renderLogs() {
+const box = document.getElementById("log-list");
+if (!state) return;
+box.innerHTML = state.logs.map(l => {
+const cls = l.level === "warn" ? "warn" : l.level === "good" ? "good" : "";
+const txt = lang === "zh" ? l.zh : l.en;
+return `<div class="log-entry ${cls}">[T${l.turn}] ${txt}</div>`;
+}).join("");
+}
+function updateInspector(x, y) {
+if (!state || x < 0 || x >= 8 || y < 0 || y >= 8) return;
+document.getElementById("ins-coords").textContent = `(${x}, ${y})`;
+const titleEl = document.getElementById("ins-title");
+const descEl = document.getElementById("ins-desc");
+const unitObj = getUnitAt(x, y);
+if (unitObj) {
+const u = unitObj.unit;
+if (unitObj.kind === "mech") {
+titleEl.textContent = `${lang === "zh" ? u.nameZh : u.nameEn} (${u.hp}/${u.maxHp} HP)`;
+descEl.textContent = lang === "zh"
+? (u.id === 0 ? "近战重拳：造成 1 点伤害并推撞 1 格。" : "矢量磁轨：直线 4 格激光，造成 1 点伤害并击退 1 格。")
+: (u.id === 0 ? "Kinetic Fist: 1 melee damage + pushes target 1 tile." : "Rail Beam: Range 4 line laser, 1 dmg + 1 tile knockback.");
+} else {
+titleEl.textContent = `${lang === "zh" ? u.nameZh : u.nameEn} (${u.hp}/${u.maxHp} HP)`;
+descEl.textContent = lang === "zh"
+? `已锁定目标 (${u.targetX}, ${u.targetY})，将在回合结束时造成 1 点伤害。可通过推撞改变其弹道！`
+: `Telegraphing attack on (${u.targetX}, ${u.targetY}) for 1 damage. Push it to disrupt its line of fire!`;
+}
+return;
+}
+const terr = state.grid[y][x];
+if (terr === T_RELAY) {
+titleEl.textContent = lang === "zh" ? "⚡ 能源中继塔 (Power Relay)" : "⚡ Power Relay Building";
+descEl.textContent = lang === "zh" ? "核心保护目标！一旦被虫群攻击或被推撞波及，电网护盾 -1⚡。" : "Critical objective! Taking damage reduces Grid Power by 1⚡.";
+} else if (terr === T_CHASM) {
+titleEl.textContent = lang === "zh" ? "🕳️ 深渊裂谷 (Tactical Chasm)" : "🕳️ Tactical Chasm Pit";
+descEl.textContent = lang === "zh" ? "任何被推撞落入深渊的地面虫群将直接秒杀！" : "Pushing any ground unit into a Chasm results in an instant kill!";
+} else if (terr === T_MTN) {
+titleEl.textContent = lang === "zh" ? "⛰️ 坚固岩山 (Mountain)" : "⛰️ Mountain Obstacle";
+descEl.textContent = lang === "zh" ? "阻挡激光弹道。将敌人推撞至山体上会触发 +1 碰撞伤害。" : "Blocks laser lines of sight. Pushing units into mountains deals +1 collision damage.";
+} else {
+titleEl.textContent = lang === "zh" ? "战术地面网格 (Open Sector)" : "Open Tactical Sector";
+descEl.textContent = lang === "zh" ? "安全通行网格，机甲可在此部署并发动推撞或激光射击。" : "Clear terrain tile for mech deployment and line-of-sight firing.";
+}
+}
+function getCellFromEvent(evt) {
+const rect = canvas.getBoundingClientRect();
+const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+const x = Math.floor(((clientX - rect.left) / rect.width) * 8);
+const y = Math.floor(((clientY - rect.top) / rect.height) * 8);
+return { x: Math.max(0, Math.min(7, x)), y: Math.max(0, Math.min(7, y)) };
+}
+canvas.addEventListener("mousemove", (e) => {
+const c = getCellFromEvent(e);
+if (c.x !== hoverCell.x || c.y !== hoverCell.y) {
+hoverCell = c;
+updateInspector(c.x, c.y);
+}
+});
+canvas.addEventListener("click", (e) => {
+const c = getCellFromEvent(e);
+hoverCell = c;
+updateInspector(c.x, c.y);
+if (!state || state.status !== "playing") return;
+const clickedMech = state.mechs.find(m => m.hp > 0 && m.x === c.x && m.y === c.y);
+if (clickedMech) {
+selectedMechId = clickedMech.id;
+playSfx("select");
+updateUI();
+return;
+}
+const activeMech = state.mechs[selectedMechId];
+if (!activeMech || activeMech.hp <= 0) return;
+const atkTiles = getAttackTargets(activeMech);
+const atkMatch = atkTiles.find(t => t.x === c.x && t.y === c.y);
+const unitOnTile = getUnitAt(c.x, c.y);
+if (atkMatch && unitOnTile && unitOnTile.kind === "enemy") {
+executeMechAttack(activeMech, atkMatch);
+return;
+}
+const moveTiles = getReachableMoveTiles(activeMech);
+const moveMatch = moveTiles.find(t => t.x === c.x && t.y === c.y);
+if (moveMatch) {
+executeMechMove(activeMech, moveMatch);
+return;
+}
+if (atkMatch) {
+executeMechAttack(activeMech, atkMatch);
+}
+});
+document.getElementById("card-mech-0").addEventListener("click", () => {
+selectedMechId = 0; playSfx("select"); updateUI();
+});
+document.getElementById("card-mech-1").addEventListener("click", () => {
+selectedMechId = 1; playSfx("select"); updateUI();
+});
+document.getElementById("btn-undo").addEventListener("click", () => {
+if (undoStack.length > 0) {
+state = undoStack.pop();
+playSfx("select");
+document.getElementById("result-modal").classList.add("hidden");
+updateUI();
+}
+});
+document.getElementById("btn-reset").addEventListener("click", () => {
+playSfx("select");
+initGame(currentSeedStr, isDailyMode);
+});
+document.getElementById("btn-daily").addEventListener("click", () => {
+playSfx("select");
+initGame(getUtcDateString(), true);
+});
+document.getElementById("btn-random").addEventListener("click", () => {
+playSfx("select");
+const randCode = "SK-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+initGame(randCode, false);
+});
+document.getElementById("btn-end-turn").addEventListener("click", () => {
+endPlayerTurn();
+});
+document.getElementById("btn-share-open").addEventListener("click", () => {
+playSfx("select");
+showResultModal();
+});
+document.getElementById("btn-copy-emoji").addEventListener("click", async () => {
+const text = buildWordleShareText();
+try {
+await navigator.clipboard.writeText(text);
+} catch (_) {
+const ta = document.createElement("textarea");
+ta.value = text; document.body.appendChild(ta);
+ta.select(); document.execCommand("copy"); ta.remove();
+}
+showToast(I18N[lang].copied);
+});
+document.getElementById("btn-dl-poster").addEventListener("click", () => {
+exportSharePosterPng();
+});
+document.getElementById("btn-modal-retry").addEventListener("click", () => {
+initGame(currentSeedStr, isDailyMode);
+});
+document.getElementById("btn-modal-random").addEventListener("click", () => {
+const randCode = "SK-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+initGame(randCode, false);
+});
+document.getElementById("btn-sfx").addEventListener("click", (e) => {
+sfxEnabled = !sfxEnabled;
+e.currentTarget.textContent = sfxEnabled ? "🔊 SFX" : "🔇 Mute";
+});
+document.getElementById("btn-lang").addEventListener("click", () => {
+lang = lang === "en" ? "zh" : "en";
+updateUI();
+if (!document.getElementById("result-modal").classList.contains("hidden")) {
+showResultModal();
+}
+});
+window.addEventListener("keydown", (e) => {
+if (e.key === "1") { selectedMechId = 0; playSfx("select"); updateUI(); }
+else if (e.key === "2") { selectedMechId = 1; playSfx("select"); updateUI(); }
+else if (e.key === "z" || e.key === "Z") { document.getElementById("btn-undo").click(); }
+else if (e.key === "r" || e.key === "R") { document.getElementById("btn-reset").click(); }
+else if (e.key === " ") {
+e.preventDefault();
+if (state && state.status === "playing") endPlayerTurn();
+} else if (e.key === "Escape") {
+document.getElementById("result-modal").classList.add("hidden");
+}
+});
+function loop() {
+drawBoard();
+requestAnimationFrame(loop);
+}
+initGame(getUtcDateString(), true);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

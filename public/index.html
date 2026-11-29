@@ -11,9 +11,9 @@
     <title>OneHTML - Run, Host & Share Single-File HTML5 & AI Web Apps Online</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title="OneHTML RSS Feed" href="/feed.xml" />
-    <link rel="stylesheet" href="/styles.css?v=20261125a" />
-    <link rel="stylesheet" href="/layout.css?v=20261125a" />
-    <script type="module" src="/app.js?v=20261125a"></script>
+    <link rel="stylesheet" href="/styles.css?v=20261127a" />
+    <link rel="stylesheet" href="/layout.css?v=20261127a" />
+    <script type="module" src="/app.js?v=20261127a"></script>
   </head>
   <body>
     <a class="skip-link" href="#collection">Skip to collection</a>
@@ -23,7 +23,12 @@
           ><span class="brand-mark">✳</span
           ><span>onehtml<span class="brand-dot">.</span></span></a
         >
-        <nav id="main-nav" aria-label="Main navigation"></nav>
+        <nav id="main-nav" aria-label="Main navigation">
+          <a class="nav-link active" href="/" data-view="discover">Discover</a>
+          <a class="nav-link" href="/leaderboard" data-view="leaderboard">Leaderboard</a>
+          <a class="nav-link" href="/preview" data-view="preview">HTML Preview</a>
+          <a class="nav-link" href="/#saved" data-view="saved">My space</a>
+        </nav>
         <div class="header-actions" id="header-actions"></div>
       </div>
     </header>
@@ -41,7 +46,23 @@
         aria-labelledby="collection-title"
       >
         <div class="collection-heading" id="collection-heading"></div>
-        <div class="collection-toolbar" id="toolbar"></div>
+        <div class="collection-toolbar" id="toolbar">
+          <div class="toolbar-main">
+            <div class="category-tabs">
+              <a class="category-tab active" href="/" data-category="all">Everything</a>
+              <a class="category-tab" href="/games" data-category="game">Games</a>
+              <a class="category-tab" href="/experiments" data-category="visual">Experiments</a>
+              <a class="category-tab" href="/tools" data-category="tool">Little tools</a>
+            </div>
+          </div>
+          <div class="topic-pills" role="group" aria-label="Curated topics">
+            <a class="topic-pill" href="/topics/ai-artifacts" data-topic="ai-artifacts">✨ Claude &amp; AI Artifacts</a>
+            <a class="topic-pill" href="/topics/13kb-demoscene" data-topic="13kb-demoscene">⚡ 13KB &amp; Demoscene Gems</a>
+            <a class="topic-pill" href="/topics/physics-simulation" data-topic="physics-simulation">🎛️ Physics &amp; Simulation</a>
+            <a class="topic-pill" href="/topics/webaudio-synth" data-topic="webaudio-synth">🎹 Web Audio &amp; Synth</a>
+            <a class="topic-pill" href="/topics/dev-productivity" data-topic="dev-productivity">🛠️ Dev &amp; Productivity Tools</a>
+          </div>
+        </div>
         <div id="works" class="works-grid" aria-live="polite">
           <div class="loading-state">Loading the good stuff…</div>
         </div>
@@ -49,7 +70,7 @@
       </section>
       <section class="closing-note container" id="closing-note"></section>
     </main>
-    <footer class="site-footer container" id="footer"><a href="/" class="footer-brand">onehtml<span class="brand-dot">.</span></a><span class="footer-copy">A small corner of the internet, made for discovery.</span><div class="footer-links"><a href="https://reap.onehtmlapp.com/" target="_blank" rel="noopener">Reap · AI Process Cleaner ↗</a><a href="/work/reap">Reap Showcase</a><a href="/tools">Tools</a><a href="/leaderboard">Leaderboard</a></div></footer>
+    <footer class="site-footer container" id="footer"><a href="/" class="footer-brand">onehtml<span class="brand-dot">.</span></a><span class="footer-copy">A small corner of the internet, made for discovery.</span><div class="footer-links"><a href="https://reap.onehtmlapp.com/" target="_blank" rel="noopener">Reap · AI Process Cleaner ↗</a><a href="/work/reap" data-work="reap">Reap Showcase</a><a href="/games" data-category="game">Games</a><a href="/experiments" data-category="visual">Experiments</a><a href="/tools" data-category="tool">Tools</a><a href="/leaderboard" data-view="leaderboard">Leaderboard</a><a href="/preview" data-view="preview">HTML Preview</a><a href="/feed.xml">RSS Feed</a></div></footer>
     <dialog id="app-modal" aria-label="OneHTML dialog">
       <div id="modal-content"></div>
     </dialog>

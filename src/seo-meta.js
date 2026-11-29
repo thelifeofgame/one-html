@@ -729,6 +729,33 @@ export const CURATED_WORK_METADATA = {
       "支持 Temperature 温度与 Top-P 核采样动态调节及一键导出高清 PNG",
     ],
   },
+  "daily-grid-tactics": {
+    tags: ["#Canvas", "#HTML5Game", "#TacticalRPG", "#DailyPuzzle", "#WebAudio", "#SingleFileHTML"],
+    sentences: [
+      "ChronoGrid is a daily 8x8 micro mech tactics puzzle inspired by Into the Breach and Wordle, engineered entirely inside a single zero-dependency HTML file.",
+      "Using the global UTC date (YYYY-MM-DD) as a deterministic PRNG seed, players worldwide command two specialized mechs—Aegis Striker and Vector Rail—across the exact same 3-turn tactical endgame each day.",
+      "Every turn displays enemy attack telegraphs in advance, challenging you to neutralize the Vek swarm through kinetic knockback pushes, instant-kill chasm drops, friendly-fire collisions, and line-of-sight blocking.",
+      "It includes unlimited turn undo, a Random Skirmish generator, procedural Web Audio API synthesizer sound effects, and responsive desktop keyboard plus mobile touch controls.",
+      "Upon victory, players can copy a spoiler-free Wordle-style emoji tactical battle log or export a 1200x630 high-resolution PNG share poster directly from OneHTML's isolated sandbox.",
+    ],
+    sentences_zh: [
+      "ChronoGrid（每日同种子微缩战棋）是一款融合《陷阵之志（Into the Breach）》空间位移博弈与《Wordle》每日同题挑战的单文件 8×8 像素机甲战棋游戏。",
+      "作品严格采用全球 UTC 日期（YYYY-MM-DD）作为确定性伪随机种子，确保全球玩家每天面对同一盘高密度 3 回合残局，操控「神盾重装机甲」与「矢量磁轨机甲」守护 4 座能源中继塔。",
+      "虫群在每回合开始前会明牌锁定红色攻击预警线，玩家需通过动能重拳推撞、深渊裂谷地形秒杀、山体/友军连环碰撞伤害以及弹道阻断来化解危机。",
+      "内置无限次单步悔棋（Undo）、本局重置、随机遭遇战（Skirmish）模式与 Web Audio API 实时程序化合成音效，完美适配桌面键鼠与手机端触屏点选。",
+      "通关结算后支持一键复制无剧透的 Wordle 风格 Emoji 战术战报（附带作品挑战链接）以及纯本地渲染导出 1200×630 高清战绩分享海报 PNG。",
+    ],
+    highlights: [
+      "Deterministic Global UTC Date Seed (YYYY-MM-DD) & Random Skirmish Mode",
+      "8x8 Knockback Push Physics, Chasm Drops & Telegraphed Enemy Sightlines",
+      "One-Click Wordle Emoji Battle Log & 1200x630 Canvas Share Poster Export",
+    ],
+    highlights_zh: [
+      "全球统一 UTC 日期（YYYY-MM-DD）每日同种子残局与随机遭遇战双模式",
+      "8×8 网格明牌预警线博弈：动能推撞位移、深渊秒杀与连环碰撞物理机制",
+      "内置一键复制 Wordle 风格 Emoji 战术战报与导出 1200×630 战绩分享海报",
+    ],
+  },
 };
 
 export function getWorkEnrichedDetails(work) {

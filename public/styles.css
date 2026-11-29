@@ -2216,3 +2216,60 @@ h2 {
 .pg-editor-pane.drag-over .pg-drop-hint {
   display: flex;
 }
+
+/* ============================================================
+   Day 8: Sort Select, KB Size Pill, Crawlable Links & Showcase Comments
+   ============================================================ */
+.sort-select {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fffefa;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  outline: none;
+  min-width: 116px;
+}
+
+.sort-select:hover {
+  border-color: #d0cfc4;
+}
+
+.kb-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  background: #f3f2ea;
+  border: 1px solid #e2e0d4;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.card-title {
+  display: inline-block;
+}
+
+.card-title:hover {
+  color: var(--orange-dark);
+}
+
+.work-comments-section {
+  margin-top: 24px;
+  padding: 22px 26px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.work-comments-section h4 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  color: var(--ink);
+}

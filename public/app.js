@@ -2,7 +2,7 @@ import {
   createPlaygroundUI,
   loadWorkIntoPlayground,
   loadSharedCodeFromHash,
-} from "./playground.js?v=20261125a";
+} from "./playground.js?v=20261127a";
 import { art } from "./art.js";
 import { createPlayer } from "./player.js";
 
@@ -47,6 +47,41 @@ const icons = {
 const icon = (name) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.visual}</svg>`;
 
+const GUEST_LIKES_STORAGE_KEY = "onehtml.guest_likes";
+
+function readGuestLikes() {
+  try {
+    const raw = localStorage.getItem(GUEST_LIKES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeGuestLike(workId, active) {
+  try {
+    const current = readGuestLikes();
+    if (active) {
+      current[workId] = true;
+    } else {
+      delete current[workId];
+    }
+    localStorage.setItem(GUEST_LIKES_STORAGE_KEY, JSON.stringify(current));
+  } catch {}
+}
+
+function isSimpleLeftClick(event) {
+  return (
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    (event.button === undefined || event.button === 0)
+  );
+}
+
 const PATH_TO_CATEGORY = {
   "/games": "game",
   "/experiments": "visual",
@@ -88,6 +123,7 @@ export const TOPIC_PILLS = [
       "cellular-automata-sandbox",
       "suika-merge-drop",
       "micro-transformer-viz",
+      "daily-grid-tactics",
     ],
     pattern: /claude|gpt|openai|\bai\b|gemini|artifact/i,
   },
@@ -105,8 +141,9 @@ export const TOPIC_PILLS = [
       "dungeon-rogue-13k",
       "canvas-tetris",
       "gravity-particle-constellation",
+      "daily-grid-tactics",
     ],
-    pattern: /13k|js13k|demoscene|rogue/i,
+    pattern: /13k|js13k|demoscene|rogue|tactics/i,
   },
   {
     id: "physics-simulation",
@@ -144,6 +181,7 @@ export const TOPIC_PILLS = [
       "neon-pinball-physics",
       "dungeon-rogue-13k",
       "suika-merge-drop",
+      "daily-grid-tactics",
     ],
     pattern: /audio|synth|sound|music|piano|chiptune/i,
   },
@@ -186,6 +224,7 @@ function parseTopicFromLocation(pathname = location.pathname, search = location.
 function parseViewFromLocation(pathname = location.pathname, hash = location.hash) {
   if (pathname === "/preview" || hash === "#preview" || hash.startsWith("#code=")) return "preview";
   if (pathname === "/leaderboard" || hash === "#leaderboard") return "leaderboard";
+  if (hash === "#saved") return "saved";
   return "discover";
 }
 
@@ -208,6 +247,7 @@ const state = {
   topic: parseTopicFromLocation(),
   author: "",
   search: "",
+  sort: "featured",
   view: parseViewFromLocation(),
   spaceTab: "favorites",
   submissions: [],
@@ -370,6 +410,12 @@ function field(label, input, help = "") {
 const button = (text, action, className = "button-primary", glyph = "") =>
   `<button class="button ${className}" data-action="${action}">${glyph ? icon(glyph) : ""}${text}</button>`;
 
+function formatKb(bytes) {
+  const num = Number(bytes) || 0;
+  if (num <= 0) return t("Single-file HTML", "单文件 HTML");
+  return `${(num / 1024).toFixed(1)} KB`;
+}
+
 function computeDocumentTitle() {
   const pathWorkMatch = location.pathname.match(/^\/work\/([a-z0-9-]+)$/);
   if (state.work) {
@@ -490,11 +536,19 @@ async function refreshSpaceData() {
   state.sponsorRequests = sub.sponsors || [];
   state.spaceLoadedUser = state.user.id;
 }
+function applyGuestLikesToWorks(worksList) {
+  if (state.user) return worksList;
+  const guestLikes = readGuestLikes();
+  return (worksList || []).map((w) => ({
+    ...w,
+    liked: Boolean(w.liked || guestLikes[w.id]),
+  }));
+}
 async function load() {
   const [account, collection] = await Promise.all([api("/me"), api("/works")]);
   state.user = account.user;
   state.authProviders = account.auth || { google: false };
-  state.works = collection.works;
+  state.works = applyGuestLikesToWorks(collection.works);
   state.sandboxOrigin = collection.sandbox_origin;
   if (collection.visits) state.visits = collection.visits;
   if (state.user) {
@@ -519,15 +573,16 @@ async function load() {
 function render() {
   document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
   document.title = computeDocumentTitle();
-  $("#main-nav").innerHTML = [
-    ["discover", t("Discover", "发现")],
-    ["leaderboard", t("Leaderboard", "排行榜")],
-    ["preview", t("HTML Preview", "HTML 预览")],
-    ["saved", t("My space", "我的空间")],
-  ]
+  const navItems = [
+    ["discover", "/", t("Discover", "发现")],
+    ["leaderboard", "/leaderboard", t("Leaderboard", "排行榜")],
+    ["preview", "/preview", t("HTML Preview", "HTML 预览")],
+    ["saved", "/#saved", t("My space", "我的空间")],
+  ];
+  $("#main-nav").innerHTML = navItems
     .map(
-      ([view, label]) =>
-        `<button class="nav-link ${state.view === view ? "active" : ""}" data-view="${view}">${label}</button>`,
+      ([view, href, label]) =>
+        `<a class="nav-link ${state.view === view ? "active" : ""}" href="${href}" data-view="${view}">${label}</a>`,
     )
     .join("");
   const vTotal = Number(state.visits?.total || 20000).toLocaleString();
@@ -570,7 +625,7 @@ function render() {
     state.works.find((work) => work.id === "tiny-sail") ||
     state.works[0];
   if ($("#hero")) $("#hero").innerHTML =
-    `<div class="hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span>${t("A playground for curious minds", "为好奇心留一片游乐场")}</span><h1>${t("Small files.<br><em>Big possibilities.</em>", "一个 HTML，<br><em>一整个新世界。</em>")}</h1><p class="hero-description">${t("Little games, playful experiments, and surprisingly useful tools. Discover what a single HTML can do.", "小游戏、交互实验，还有意想不到的实用工具。<br>看看一个小小的 HTML，能装下多少奇思妙想。")}</p><div class="hero-cta">${button(t("Find your next favorite", "发现有趣的作品"), "explore", "button-primary", "arrow")}<button class="text-button" data-action="about">${t("What is OneHTML?", "认识 OneHTML")}${icon("arrow")}</button></div><div class="hero-small"><span>${t("No installs. Just play.", "无需安装，点开即玩")}</span><span>${t("Made to be shared.", "好作品，值得被看见")}</span></div></div><div class="hero-feature"><button class="featured" data-work="${esc(featured?.id || "tiny-sail")}"><div class="featured-art">${featured ? artwork(featured) : art.sail}</div><div class="featured-caption"><div><strong>${featured?.id === "saltline" ? t("A whole harbor. In 1.4 MB.", "1.4 MB，一个雨夜港口。") : featured ? esc(title(featured)) : t("A little escape, in your browser.", "给自己一场海上的小逃离。")}</strong><small>${featured ? esc(featured.credit) : "OneHTML Lab"}</small></div><span class="round-play">${icon("play")}</span></div><span class="featured-sticker">${icon("visual")}${t("PRESS", "点开")}<br>${t("PLAY", "看看")}</span></button></div>`;
+    `<div class="hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span>${t("A playground for curious minds", "为好奇心留一片游乐场")}</span><h1>${t("Small files.<br><em>Big possibilities.</em>", "一个 HTML，<br><em>一整个新世界。</em>")}</h1><p class="hero-description">${t("Little games, playful experiments, and surprisingly useful tools. Discover what a single HTML can do.", "小游戏、交互实验，还有意想不到的实用工具。<br>看看一个小小的 HTML，能装下多少奇思妙想。")}</p><div class="hero-cta">${button(t("Find your next favorite", "发现有趣的作品"), "explore", "button-primary", "arrow")}<button class="text-button" data-action="about">${t("What is OneHTML?", "认识 OneHTML")}${icon("arrow")}</button></div><div class="hero-small"><span>${t("No installs. Just play.", "无需安装，点开即玩")}</span><span>${t("Made to be shared.", "好作品，值得被看见")}</span></div></div><div class="hero-feature"><a class="featured" href="/work/${esc(featured?.id || "tiny-sail")}" data-work="${esc(featured?.id || "tiny-sail")}"><div class="featured-art">${featured ? artwork(featured) : art.sail}</div><div class="featured-caption"><div><strong>${featured?.id === "saltline" ? t("A whole harbor. In 1.4 MB.", "1.4 MB，一个雨夜港口。") : featured ? esc(title(featured)) : t("A little escape, in your browser.", "给自己一场海上的小逃离。")}</strong><small>${featured ? esc(featured.credit) : "OneHTML Lab"}</small></div><span class="round-play">${icon("play")}</span></div><span class="featured-sticker">${icon("visual")}${t("PRESS", "点开")}<br>${t("PLAY", "看看")}</span></a></div>`;
   const savedCount = state.works.filter((work) => work.saved).length;
   const spaceCount = !state.user
     ? 0
@@ -590,24 +645,46 @@ function render() {
     ["submissions", "code", t("My submissions", "我的投稿"), state.submissions.length],
     ["sponsors", "visual", t("Spotlights", "赞助申请"), state.sponsorRequests.length],
   ];
-  const topicPillsBar = `<div class="topic-pills" role="group" aria-label="${t("Curated topics", "精选主题标签")}">${TOPIC_PILLS.map((pill) => `<button type="button" class="topic-pill ${state.topic === pill.id ? "active" : ""}" data-topic="${pill.id}" aria-pressed="${state.topic === pill.id}">${esc(state.lang === "zh" ? pill.label_zh : pill.label)}</button>`).join("")}</div>`;
+  const topicPillsBar = `<div class="topic-pills" role="group" aria-label="${t("Curated topics", "精选主题标签")}">${TOPIC_PILLS.map((pill) => `<a class="topic-pill ${state.topic === pill.id ? "active" : ""}" href="${pill.path}" data-topic="${pill.id}" aria-pressed="${state.topic === pill.id}">${esc(state.lang === "zh" ? pill.label_zh : pill.label)}</a>`).join("")}</div>`;
   const authorFilterBar = state.author
     ? `<div class="author-filter-bar" role="status"><span class="author-filter-label">${t("Creator filter:", "当前筛选创作者：")} <strong>${esc(state.author)}</strong></span><button type="button" class="author-filter-clear" data-action="clear-author" aria-label="${t("Clear creator filter", "清除创作者筛选")}">${icon("close")}<span>${t("Show all creators", "显示全部创作者")}</span></button></div>`
     : "";
+  const sortOptions = [
+    ["featured", t("Sort: Featured", "排序：精选推荐")],
+    ["plays", t("Sort: Most Played", "排序：最多试玩")],
+    ["likes", t("Sort: Most Liked", "排序：最多点赞")],
+    ["newest", t("Sort: Newest", "排序：最新上架")],
+    ["smallest", t("Sort: Smallest KB", "排序：体积最小")],
+  ];
+  const sortSelectHtml = `<select id="sort-select" class="sort-select" aria-label="${t("Sort creations", "作品排序")}">${sortOptions.map(([val, label]) => `<option value="${val}"${state.sort === val ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
   $("#toolbar").innerHTML = state.view === "saved"
     ? `<div class="toolbar-main"><div class="category-tabs">${spaceTabs.map(([tab, glyph, label, count]) => `<button class="category-tab ${state.spaceTab === tab ? "active" : ""}" data-space-tab="${tab}">${icon(glyph)}${label}${state.user ? ` <span class="tab-count">${count}</span>` : ""}</button>`).join("")}</div><div class="search-sort"><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="${t("Filter your space…", "筛选我的空间…")}" aria-label="${t("Filter my space", "筛选我的空间")}" value="${esc(state.search)}"></label></div></div>`
-    : `<div class="toolbar-main"><div class="category-tabs">${["all", "game", "visual", "tool"].map((category) => `<button class="category-tab ${state.category === category ? "active" : ""}" data-category="${category}">${icon(category === "all" ? "grid" : category)}${categoryName(category)}</button>`).join("")}</div><div class="search-sort"><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="${t("Find something fun…", "搜点有趣的…")}" aria-label="${t("Search creations", "搜索作品")}" value="${esc(state.search)}"></label></div></div>${topicPillsBar}${authorFilterBar}`;
+    : `<div class="toolbar-main"><div class="category-tabs">${["all", "game", "visual", "tool"].map((category) => `<a class="category-tab ${state.category === category ? "active" : ""}" href="${getCategoryPath(category)}" data-category="${category}">${icon(category === "all" ? "grid" : category)}${categoryName(category)}</a>`).join("")}</div><div class="search-sort">${sortSelectHtml}<label class="search-box">${icon("search")}<input id="search" type="search" placeholder="${t("Find something fun…", "搜点有趣的…")}" aria-label="${t("Search creations", "搜索作品")}" value="${esc(state.search)}"></label></div></div>${topicPillsBar}${authorFilterBar}`;
   $("#sponsor-banner").innerHTML =
     `<aside class="sponsor-banner"><span class="sponsor-icon">✳</span><div><h3>${t("Launch Week: Claim a 7-Day Homepage & Leaderboard Spotlight", "首发月福利：申请首页与排行榜 7 天置顶展示")}</h3><p>${t("Limited-time Launch Week free claim or $5 / 7d Featured Sponsor spotlight. No payment collected on submission · reviewed by a human admin.", "支持首发月限时免费认领或 $5 / 7 天 Featured Sponsor 置顶支持。提交申请暂不扣款，由管理员人工审核。")}</p></div>${button(t("Claim 7-Day Spotlight", "申请 7 天置顶展示"), "sponsor", "button-outline", "arrow")}</aside>`;
   $("#closing-note").innerHTML =
     `<span class="little-star">✳</span><p>${t("The internet could use a little more play.", "互联网，还可以再有趣一点。")}</p><small>${t("Made something delightful? There’s a little place for it here.", "如果你也做了点有意思的东西，这里给它留了一个位置。")}</small>`;
   $("#footer").innerHTML =
-    `<a href="/" class="footer-brand">onehtml<span class="brand-dot">.</span></a><span class="footer-copy">${t("A small corner of the internet, made for discovery.", "互联网的一个小角落，留给发现与创造。")}</span><div class="footer-links"><a href="https://reap.onehtmlapp.com/" target="_blank" rel="noopener">${t("Reap · Process Cleaner ↗", "Reap 进程清理工具 ↗")}</a><button data-action="about">${t("About", "关于")}</button><button data-action="guidelines">${t("Submission guide", "投稿指南")}</button><button data-action="sponsor">${t("Sponsor a spot", "赞助展示")}</button><button data-action="contact">${t("Contact Us", "联系我们")}</button></div>`;
+    `<a href="/" class="footer-brand">onehtml<span class="brand-dot">.</span></a><span class="footer-copy">${t("A small corner of the internet, made for discovery.", "互联网的一个小角落，留给发现与创造。")}</span><div class="footer-links"><a href="https://reap.onehtmlapp.com/" target="_blank" rel="noopener">${t("Reap · Process Cleaner ↗", "Reap 进程清理工具 ↗")}</a><a href="/games" data-category="game">${t("Games", "小游戏")}</a><a href="/experiments" data-category="visual">${t("Experiments", "交互实验")}</a><a href="/tools" data-category="tool">${t("Tools", "小工具")}</a><a href="/leaderboard" data-view="leaderboard">${t("Leaderboard", "排行榜")}</a><a href="/preview" data-view="preview">${t("Preview", "预览台")}</a><a href="/feed.xml">${t("RSS", "RSS 订阅")}</a><button data-action="about">${t("About", "关于")}</button><button data-action="guidelines">${t("Submission guide", "投稿指南")}</button><button data-action="sponsor">${t("Sponsor a spot", "赞助展示")}</button><button data-action="contact">${t("Contact Us", "联系我们")}</button></div>`;
   if (!isPreview) {
     renderWorks();
   }
 }
 function compareWorks(a, b) {
+  if (state.sort === "plays") {
+    const playsDiff = (b.plays || 0) - (a.plays || 0);
+    if (playsDiff !== 0) return playsDiff;
+  } else if (state.sort === "likes") {
+    const likesDiff = (b.likes || 0) - (a.likes || 0);
+    if (likesDiff !== 0) return likesDiff;
+  } else if (state.sort === "newest") {
+    const createdDiff = (b.created_at || 0) - (a.created_at || 0);
+    if (createdDiff !== 0) return createdDiff;
+  } else if (state.sort === "smallest") {
+    const aBytes = Number(a.content_bytes) > 0 ? Number(a.content_bytes) : Number.MAX_SAFE_INTEGER;
+    const bBytes = Number(b.content_bytes) > 0 ? Number(b.content_bytes) : Number.MAX_SAFE_INTEGER;
+    if (aBytes !== bBytes) return aBytes - bBytes;
+  }
   const sponsorDiff = (b.sponsor_amount_cents || 0) - (a.sponsor_amount_cents || 0);
   if (sponsorDiff !== 0) return sponsorDiff;
   const likesDiff = (b.likes || 0) - (a.likes || 0);
@@ -640,6 +717,15 @@ function filteredWorks() {
     )
     .sort(compareWorks);
 }
+function getAdjacentWork(currentWorkId, delta = 1) {
+  const list = filteredWorks();
+  const pool = list.length >= 2 ? list : [...state.works].sort(compareWorks);
+  if (!pool.length) return null;
+  const idx = pool.findIndex((w) => w.id === currentWorkId);
+  if (idx === -1) return pool[0];
+  const nextIdx = (idx + delta + pool.length) % pool.length;
+  return pool[nextIdx] || null;
+}
 function getRelatedWorks(currentWork, limit = 6) {
   return state.works
     .filter((item) => item.id !== currentWork.id)
@@ -657,7 +743,7 @@ function renderRelatedWorksHtml(currentWork) {
   const cards = related
     .map(
       (item) =>
-        `<a class="related-work-card" href="/work/${esc(item.id)}" data-work="${esc(item.id)}"><div class="related-work-art">${artwork(item)}</div><div class="related-work-body"><span class="related-work-category">${icon(item.category)}${esc(categoryName(item.category))}</span><h4 class="related-work-title">${esc(title(item))}</h4><p class="related-work-desc">${esc(description(item))}</p><span class="related-work-credit">${esc(item.credit)} · ▶ ${Number(item.plays) || 0}</span></div></a>`,
+        `<a class="related-work-card" href="/work/${esc(item.id)}" data-work="${esc(item.id)}"><div class="related-work-art">${artwork(item)}</div><div class="related-work-body"><span class="related-work-category">${icon(item.category)}${esc(categoryName(item.category))} · ${esc(formatKb(item.content_bytes))}</span><h4 class="related-work-title">${esc(title(item))}</h4><p class="related-work-desc">${esc(description(item))}</p><span class="related-work-credit">${esc(item.credit)} · ▶ ${Number(item.plays) || 0} · ♥ ${Number(item.likes) || 0}</span></div></a>`,
     )
     .join("");
   return `<section class="related-works-section modal-related-works" aria-label="${t("Related Creations", "相关作品推荐")}"><div class="related-works-header"><h3>${t("Related Creations", "相关作品推荐")}</h3><span class="related-works-sub">${t("Same category prioritized · click to switch", "同分类优先推荐 · 点击无缝切换")}</span></div><div class="related-works-grid">${cards}</div></section>`;
@@ -739,6 +825,10 @@ function syncShowcaseBilingualDetails(work) {
   if (highlightsHeading) {
     highlightsHeading.textContent = isZh ? "核心亮点" : "Key Highlights";
   }
+  const commentsHeading = $("#showcase-comments-heading");
+  if (commentsHeading) {
+    commentsHeading.textContent = isZh ? "聊聊这个作品" : "A little conversation";
+  }
   const enDesc = $("#showcase-description-full");
   const zhDesc = $("#showcase-description-zh");
   if (enDesc && zhDesc) {
@@ -758,6 +848,12 @@ function syncShowcaseBilingualDetails(work) {
     if (cEn || cZh) {
       controlsValue.textContent = isZh ? (cZh || cEn) : (cEn || cZh);
     }
+  }
+  const commentHost = $("#showcase-comment-form-host");
+  if (commentHost && work) {
+    commentHost.innerHTML = state.user
+      ? `<form id="showcase-comment-form" class="comment-form" data-work="${esc(work.id)}"><textarea name="body" maxlength="2000" placeholder="${t("What do you think?", "你觉得怎么样？")}" aria-label="${t("Your comment", "你的评论")}" required></textarea><button class="button button-dark" type="submit">${t("Post", "发送")}</button></form>`
+      : `<p class="modal-copy"><button class="text-button" data-action="login">${t("Sign in to join the conversation →", "登录，加入讨论 →")}</button></p>`;
   }
 }
 
@@ -781,6 +877,12 @@ function syncShowcaseActionButtons(work) {
   syncShowcaseBilingualDetails(work);
   const showcaseActions = $("#showcase-player-actions");
   if (!showcaseActions) return;
+  const prevBtn = showcaseActions.querySelector('[data-action="prev-work"] span');
+  if (prevBtn) prevBtn.textContent = t("Prev", "上一个");
+  const nextBtn = showcaseActions.querySelector('[data-action="next-work"] span');
+  if (nextBtn) nextBtn.textContent = t("Next", "下一个");
+  const reloadBtn = showcaseActions.querySelector('[data-action="showcase-reload-player"] span');
+  if (reloadBtn) reloadBtn.textContent = t("Reload", "重载");
   const likeBtn = showcaseActions.querySelector(`[data-like="${work.id}"]`);
   if (likeBtn) {
     likeBtn.classList.toggle("active", Boolean(work.liked));
@@ -846,7 +948,7 @@ function renderSpaceTab(element) {
     element.innerHTML = `<div class="space-list">${items
       .map((work) => {
         const isPublished = work.status === "published" && state.works.some((w) => w.id === work.id);
-        return `<article class="space-card"><div class="space-card-head"><div class="space-card-title-group">${isPublished ? `<button class="space-card-title" data-work="${work.id}">${esc(title(work))}</button>` : `<h3 class="space-card-heading">${esc(title(work))}</h3>`}<span class="status-badge status-${work.status}">${statusName(work.status)}</span>${work.category ? `<span class="space-chip">${categoryName(work.category)}</span>` : ""}${work.pending_versions ? `<span class="status-badge status-pending">${t("Pending version", "待审新版本")} (${work.pending_versions})</span>` : ""}</div><span class="space-card-date">${t("Submitted", "提交于")} ${new Date(work.created_at).toLocaleDateString(locale)}</span></div>${description(work) ? `<p class="space-card-desc">${esc(description(work))}</p>` : ""}${work.review_note ? `<div class="space-feedback"><strong>${t("Review feedback:", "审核反馈：")}</strong>${esc(work.review_note)}</div>` : ""}<div class="review-buttons">${isPublished ? `<button class="button button-outline" data-work="${work.id}">${t("Open", "打开体验")}</button>` : ""}<button class="button button-outline" data-versions="${work.id}">${t("Version history", "版本历史")}</button><button class="button button-primary" data-version-upload="${work.id}">${t("Submit new version", "提交新版本")}</button>${isPublished ? `<button class="button button-soft" data-sponsor-work="${work.id}">✳ ${t("Claim 7d Spotlight", "申请 7 天置顶")}</button>` : ""}</div></article>`;
+        return `<article class="space-card"><div class="space-card-head"><div class="space-card-title-group">${isPublished ? `<a class="space-card-title" href="/work/${esc(work.id)}" data-work="${work.id}">${esc(title(work))}</a>` : `<h3 class="space-card-heading">${esc(title(work))}</h3>`}<span class="status-badge status-${work.status}">${statusName(work.status)}</span>${work.category ? `<span class="space-chip">${categoryName(work.category)}</span>` : ""}${work.pending_versions ? `<span class="status-badge status-pending">${t("Pending version", "待审新版本")} (${work.pending_versions})</span>` : ""}</div><span class="space-card-date">${t("Submitted", "提交于")} ${new Date(work.created_at).toLocaleDateString(locale)}</span></div>${description(work) ? `<p class="space-card-desc">${esc(description(work))}</p>` : ""}${work.review_note ? `<div class="space-feedback"><strong>${t("Review feedback:", "审核反馈：")}</strong>${esc(work.review_note)}</div>` : ""}<div class="review-buttons">${isPublished ? `<a class="button button-outline" href="/work/${esc(work.id)}" data-work="${work.id}">${t("Open", "打开体验")}</a>` : ""}<button class="button button-outline" data-versions="${work.id}">${t("Version history", "版本历史")}</button><button class="button button-primary" data-version-upload="${work.id}">${t("Submit new version", "提交新版本")}</button>${isPublished ? `<button class="button button-soft" data-sponsor-work="${work.id}">✳ ${t("Claim 7d Spotlight", "申请 7 天置顶")}</button>` : ""}</div></article>`;
       })
       .join("")}<div class="space-footer-cta">${button(t("Submit another creation", "投稿新作品"), "upload", "button-dark", "plus")}</div></div>`;
     return;
@@ -873,7 +975,7 @@ function renderSpaceTab(element) {
       .map((req) => {
         const workTitle = state.lang === "zh" && req.work_title_zh ? req.work_title_zh : req.work_title;
         const canOpen = req.work_status === "published" && state.works.some((w) => w.id === req.work_id);
-        return `<article class="space-card"><div class="space-card-head"><div class="space-card-title-group">${canOpen ? `<button class="space-card-title" data-work="${req.work_id}">${esc(workTitle)}</button>` : `<h3 class="space-card-heading">${esc(workTitle)}</h3>`}<span class="status-badge status-${req.status}">${statusName(req.status)}</span><span class="space-chip">$${(req.amount_cents / 100).toFixed(2)} / 7 ${t("days", "天")}</span></div><span class="space-card-date">${t("Applied", "申请于")} ${new Date(req.created_at).toLocaleString(locale)}</span></div><p class="space-card-desc">${t("Contact email:", "联系邮箱：")}${esc(req.email)}${req.note ? ` · ${t("Note:", "说明：")}${esc(req.note)}` : ""}</p><div class="space-feedback">${hintText(req.status)}</div></article>`;
+        return `<article class="space-card"><div class="space-card-head"><div class="space-card-title-group">${canOpen ? `<a class="space-card-title" href="/work/${esc(req.work_id)}" data-work="${req.work_id}">${esc(workTitle)}</a>` : `<h3 class="space-card-heading">${esc(workTitle)}</h3>`}<span class="status-badge status-${req.status}">${statusName(req.status)}</span><span class="space-chip">$${(req.amount_cents / 100).toFixed(2)} / 7 ${t("days", "天")}</span></div><span class="space-card-date">${t("Applied", "申请于")} ${new Date(req.created_at).toLocaleString(locale)}</span></div><p class="space-card-desc">${t("Contact email:", "联系邮箱：")}${esc(req.email)}${req.note ? ` · ${t("Note:", "说明：")}${esc(req.note)}` : ""}</p><div class="space-feedback">${hintText(req.status)}</div></article>`;
       })
       .join("")}<div class="space-footer-cta">${button(t("Apply for another spotlight", "发起新的展示位申请"), "sponsor", "button-outline", "arrow")}</div></div>`;
     return;
@@ -895,13 +997,13 @@ function renderWorks() {
     return;
   }
   if (state.view === "leaderboard") {
-    element.innerHTML = `<div class="leader-list">${works.map((work, index) => `<article class="leader-row${work.sponsored ? " is-sponsored" : ""}"><span class="rank">${String(index + 1).padStart(2, "0")}</span><button class="leader-cover" data-work="${work.id}" aria-label="${esc(title(work))}">${artwork(work)}</button><div class="leader-copy"><div class="leader-title-line"><button class="card-title" data-work="${work.id}">${esc(title(work))}</button>${work.sponsored ? `<span class="leader-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}<button type="button" class="author-chip" data-author="${esc(work.credit)}" title="${t("Filter by creator", "按该创作者筛选")}">${esc(work.credit)}</button><span class="plays-badge" title="${t("Total plays", "累计试玩")}">▶ <span data-work-plays="${work.id}">${Number(work.plays) || 0}</span></span></div><p>${esc(description(work))}</p></div><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button></article>`).join("")}</div>`;
+    element.innerHTML = `<div class="leader-list">${works.map((work, index) => `<article class="leader-row${work.sponsored ? " is-sponsored" : ""}"><span class="rank">${String(index + 1).padStart(2, "0")}</span><a class="leader-cover" href="/work/${esc(work.id)}" data-work="${work.id}" aria-label="${esc(title(work))}">${artwork(work)}</a><div class="leader-copy"><div class="leader-title-line"><a class="card-title" href="/work/${esc(work.id)}" data-work="${work.id}">${esc(title(work))}</a>${work.sponsored ? `<span class="leader-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}<button type="button" class="author-chip" data-author="${esc(work.credit)}" title="${t("Filter by creator", "按该创作者筛选")}">${esc(work.credit)}</button><span class="kb-pill">${esc(formatKb(work.content_bytes))}</span><span class="plays-badge" title="${t("Total plays", "累计试玩")}">▶ <span data-work-plays="${work.id}">${Number(work.plays) || 0}</span></span></div><p>${esc(description(work))}</p></div><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button></article>`).join("")}</div>`;
     return;
   }
   element.innerHTML = works
     .map(
       (work) =>
-        `<article class="work-card${work.sponsored ? " is-sponsored" : ""}"><button class="cover-button" data-work="${work.id}" aria-label="${t("Open", "打开")} ${esc(title(work))}">${artwork(work)}<span class="cover-tag">${icon(work.category)}${categoryName(work.category)}</span>${work.sponsored ? `<span class="cover-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}<span class="cover-play"><span>${icon("play")}</span></span></button><div class="card-content"><div class="card-title-row"><button class="card-title" data-work="${work.id}">${esc(title(work))}</button><button class="bookmark ${work.saved ? "active" : ""}" data-save="${work.id}" aria-label="${work.saved ? t("Unsave", "取消收藏") : t("Save", "收藏")} ${esc(title(work))}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}</button></div><p class="card-description">${esc(description(work))}</p><div class="card-footer"><button type="button" class="author author-filter-btn ${state.author === work.credit ? "active" : ""}" data-author="${esc(work.credit)}" title="${t("Filter by creator", "点击筛选该创作者的全部作品")}"><span class="avatar">${work.original ? "✳" : esc(work.credit[0].toUpperCase())}</span><span>${esc(work.credit)}</span></button><div class="card-interactions"><span class="mini-button plays-pill" title="${t("Plays", "试玩次数")}">▶ <span data-work-plays="${work.id}">${Number(work.plays) || 0}</span></span><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><button class="mini-button" data-work="${work.id}" aria-label="${t("Comments", "评论")} ${esc(title(work))}">${icon("chat")}<span>${work.comment_count}</span></button></div></div></div></article>`,
+        `<article class="work-card${work.sponsored ? " is-sponsored" : ""}"><a class="cover-button" href="/work/${esc(work.id)}" data-work="${work.id}" aria-label="${t("Open", "打开")} ${esc(title(work))}">${artwork(work)}<span class="cover-tag">${icon(work.category)}${categoryName(work.category)}</span>${work.sponsored ? `<span class="cover-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}<span class="cover-play"><span>${icon("play")}</span></span></a><div class="card-content"><div class="card-title-row"><a class="card-title" href="/work/${esc(work.id)}" data-work="${work.id}">${esc(title(work))}</a><button class="bookmark ${work.saved ? "active" : ""}" data-save="${work.id}" aria-label="${work.saved ? t("Unsave", "取消收藏") : t("Save", "收藏")} ${esc(title(work))}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}</button></div><p class="card-description">${esc(description(work))}</p><div class="card-footer"><button type="button" class="author author-filter-btn ${state.author === work.credit ? "active" : ""}" data-author="${esc(work.credit)}" title="${t("Filter by creator", "点击筛选该创作者的全部作品")}"><span class="avatar">${work.original ? "✳" : esc((work.credit || "O")[0].toUpperCase())}</span><span>${esc(work.credit)}</span></button><div class="card-interactions"><span class="mini-button kb-pill" title="${t("File size", "文件体积")}">${esc(formatKb(work.content_bytes))}</span><span class="mini-button plays-pill" title="${t("Plays", "试玩次数")}">▶ <span data-work-plays="${work.id}">${Number(work.plays) || 0}</span></span><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><a class="mini-button" href="/work/${esc(work.id)}" data-work="${work.id}" aria-label="${t("Comments", "评论")} ${esc(title(work))}">${icon("chat")}<span>${work.comment_count}</span></a></div></div></div></article>`,
     )
     .join("");
 }
@@ -1089,6 +1191,7 @@ const WORK_TAGS_MAP = {
   "jwt-diff-cron-swissknife": ["#WebTool", "#DevTools", "#JWT", "#Diff", "#Cron", "#SingleFileHTML"],
   reap: ["#WebTool", "#DevTools", "#AIWebApps", "#OpenSource", "#ProcessCleaner", "#SingleFileHTML"],
   "micro-transformer-viz": ["#Canvas", "#AIWebApps", "#Transformer", "#MachineLearning", "#DataViz", "#SingleFileHTML"],
+  "daily-grid-tactics": ["#Canvas", "#HTML5Game", "#Tactics", "#Roguelike", "#WebAudio", "#SingleFileHTML"],
 };
 
 function getWorkTechTags(work) {
@@ -1219,10 +1322,10 @@ async function openWork(workId, { fromPopState = false } = {}) {
   const tags = getWorkTechTags(work);
   const relatedHtml = renderRelatedWorksHtml(work);
   const { controls, highlights } = getClientWorkBilingualDetails(work);
-  const sizeKb = work.content_bytes ? `${(work.content_bytes / 1024).toFixed(1)} KB` : t("Single-File HTML", "单文件 HTML");
+  const sizeKb = formatKb(work.content_bytes);
   const playsCount = Number(work.plays) || 0;
   openModal(
-    `<div class="player-header"><div class="player-heading"><span class="player-badge">${artwork(work)}</span><div><h2>${esc(title(work))}</h2><p><button type="button" class="author-inline-filter" data-author="${esc(work.credit)}" title="${t("Filter by creator", "点击查看该创作者全部作品")}">${esc(work.credit)}</button> · ${categoryName(work.category)} · ${esc(sizeKb)} · ▶ <span data-work-plays="${esc(work.id)}">${playsCount}</span> ${t("plays", "次试玩")}${work.original ? " · " + t("Original demo", "本站原创示例") : ""}</p></div></div>${closeButton()}</div><div class="player-stage" id="player-stage" data-work-id="${esc(work.id)}"><div class="launch-overlay"><span class="button button-outline">${t("Loading sandbox…", "正在启动隔离沙箱…")}</span></div></div><div class="player-actions"><button class="button button-outline ${work.liked ? "active" : ""}" data-like="${work.id}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><button class="button button-outline ${work.saved ? "active" : ""}" data-save="${work.id}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}<span>${work.saved ? t("Saved", "已收藏") : t("Save", "收藏")}</span></button><button class="button button-outline" data-action="reload-player" title="${t("Reload sandbox", "重载沙箱")}">${icon("reload")}<span>${t("Reload", "重载")}</span></button>${button(t("Fullscreen", "全屏"), "fullscreen", "button-outline", "fullscreen")}<button class="button button-outline" data-action="random-work" title="${t("Play a random creation", "随机切换下一个作品")}"><span>🎲 ${t("Random", "随机试玩")}</span></button><button class="button button-outline" data-open-preview="${work.id}">${icon("code")}${t("Open in Preview", "在预览台打开调试")}</button><a class="button button-outline" href="/api/works/${esc(work.id)}/download" download="${esc(work.id)}.html" data-download-work="${esc(work.id)}">${t("⬇ Download .html", "⬇ 下载 .html")}</a><button class="button button-outline" type="button" data-copy-prompt="${esc(work.id)}">${t("✨ Copy AI Prompt", "✨ 复制 AI 提示词")}</button>${button(t("Share", "分享"), "share", "button-outline", "share")}<button class="button button-soft" data-sponsor-work="${work.id}">✳ ${t("Claim 7d Spotlight", "申请置顶")}</button><button class="report-button" data-action="report">${t("Report an issue", "举报问题")}</button></div>${renderSharePanelHtml(work)}<div class="detail-columns"><div><p class="detail-description">${esc(description(work))}</p><div class="work-highlights-section modal-highlights"><h4>${t("Key Highlights", "核心亮点")}</h4><ul class="work-highlights-list">${highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul></div><div class="work-tech-tags" style="margin-bottom:16px;">${tags.map((t) => `<span class="tech-tag">${esc(t)}</span>`).join(" ")}</div><div class="detail-label">${t("A little conversation", "聊聊这个作品")}</div>${state.user ? `<form id="comment-form" class="comment-form"><textarea name="body" maxlength="2000" placeholder="${t("What do you think?", "你觉得怎么样？")}" aria-label="${t("Your comment", "你的评论")}" required></textarea><button class="button button-dark" type="submit">${t("Post", "发送")}</button></form>` : `<p class="modal-copy"><button class="text-button" data-action="login">${t("Sign in to join the conversation →", "登录，加入讨论 →")}</button></p>`}<div id="comments"><p class="no-comments">${t("Loading comments…", "正在加载评论…")}</p></div></div><aside class="detail-meta"><dl><div><dt>${t("Created by", "创作者")}</dt><dd><button type="button" class="author-inline-filter" data-author="${esc(work.credit)}">${esc(work.credit)}</button></dd></div><div><dt>${t("File Size", "文件体积")}</dt><dd>${esc(sizeKb)}</dd></div><div><dt>${t("Controls", "交互控制")}</dt><dd>${esc(controls)}</dd></div><div><dt>${t("Community Proof", "社区热度")}</dt><dd>▶ <strong data-work-plays="${esc(work.id)}">${playsCount}</strong> ${t("plays", "次试玩")} · ♥ <strong>${work.likes || 0}</strong></dd></div><div><dt>${t("License", "作品许可")}</dt><dd>${esc(work.license || t("Not specified", "未填写"))}</dd></div>${work.id === "reap" ? `<div><dt>${t("Official Website", "官方网站")}</dt><dd><a href="https://reap.onehtmlapp.com/" target="_blank" rel="noopener">https://reap.onehtmlapp.com/ ↗</a></dd></div>` : ""}<div><dt>${t("Source", "作品来源")}</dt><dd>${work.source_url ? `<a href="${esc(work.source_url)}" target="_blank" rel="noopener noreferrer">${t("Visit original source ↗", "查看原始来源 ↗")}</a>` : work.original ? t("OneHTML original example", "OneHTML 本站原创示例") : t("Submitted by creator", "创作者投稿")}</dd></div><div><dt>${t("Format", "作品格式")}</dt><dd>${t("One HTML · Runs in your browser", "单个 HTML · 浏览器运行")}</dd></div></dl><div class="detail-promote-box"><button class="button button-outline form-full" data-sponsor-work="${esc(work.id)}">✳ ${t("Claim 7-Day Spotlight · Free Launch / $5", "申请首页 7 天置顶（首发免费 / $5）")}</button></div></aside></div>${relatedHtml}`,
+    `<div class="player-header"><div class="player-heading"><span class="player-badge">${artwork(work)}</span><div><h2>${esc(title(work))}</h2><p><button type="button" class="author-inline-filter" data-author="${esc(work.credit)}" title="${t("Filter by creator", "点击查看该创作者全部作品")}">${esc(work.credit)}</button> · ${categoryName(work.category)} · ${esc(sizeKb)} · ▶ <span data-work-plays="${esc(work.id)}">${playsCount}</span> ${t("plays", "次试玩")}${work.original ? " · " + t("Original demo", "本站原创示例") : ""}</p></div></div>${closeButton()}</div><div class="player-stage" id="player-stage" data-work-id="${esc(work.id)}"><div class="launch-overlay"><span class="button button-outline">${t("Loading sandbox…", "正在启动隔离沙箱…")}</span></div></div><div class="player-actions"><button class="button button-outline" type="button" data-action="prev-work" title="${t("Previous creation (←)", "上一个作品 (←)")}">← <span>${t("Prev", "上一个")}</span></button><button class="button button-outline" type="button" data-action="next-work" title="${t("Next creation (→)", "下一个作品 (→)")}"><span>${t("Next", "下一个")}</span> →</button><button class="button button-outline ${work.liked ? "active" : ""}" data-like="${work.id}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><button class="button button-outline ${work.saved ? "active" : ""}" data-save="${work.id}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}<span>${work.saved ? t("Saved", "已收藏") : t("Save", "收藏")}</span></button><button class="button button-outline" data-action="reload-player" title="${t("Reload sandbox", "重载沙箱")}">${icon("reload")}<span>${t("Reload", "重载")}</span></button>${button(t("Fullscreen", "全屏"), "fullscreen", "button-outline", "fullscreen")}<button class="button button-outline" data-action="random-work" title="${t("Play a random creation", "随机切换下一个作品")}"><span>🎲 ${t("Random", "随机试玩")}</span></button><a class="button button-outline" href="/preview?work=${encodeURIComponent(work.id)}" data-open-preview="${work.id}">${icon("code")}${t("Open in Preview", "在预览台打开调试")}</a><a class="button button-outline" href="/api/works/${esc(work.id)}/download" download="${esc(work.id)}.html" data-download-work="${esc(work.id)}">${t("⬇ Download .html", "⬇ 下载 .html")}</a><button class="button button-outline" type="button" data-copy-prompt="${esc(work.id)}">${t("✨ Copy AI Prompt", "✨ 复制 AI 提示词")}</button>${button(t("Share", "分享"), "share", "button-outline", "share")}<button class="button button-soft" data-sponsor-work="${work.id}">✳ ${t("Claim 7d Spotlight", "申请置顶")}</button><button class="report-button" data-action="report">${t("Report an issue", "举报问题")}</button></div>${renderSharePanelHtml(work)}<div class="detail-columns"><div><p class="detail-description">${esc(description(work))}</p><div class="work-highlights-section modal-highlights"><h4>${t("Key Highlights", "核心亮点")}</h4><ul class="work-highlights-list">${highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul></div><div class="work-tech-tags" style="margin-bottom:16px;">${tags.map((t) => `<span class="tech-tag">${esc(t)}</span>`).join(" ")}</div><div class="detail-label">${t("A little conversation", "聊聊这个作品")}</div>${state.user ? `<form id="comment-form" class="comment-form"><textarea name="body" maxlength="2000" placeholder="${t("What do you think?", "你觉得怎么样？")}" aria-label="${t("Your comment", "你的评论")}" required></textarea><button class="button button-dark" type="submit">${t("Post", "发送")}</button></form>` : `<p class="modal-copy"><button class="text-button" data-action="login">${t("Sign in to join the conversation →", "登录，加入讨论 →")}</button></p>`}<div id="comments"><p class="no-comments">${t("Loading comments…", "正在加载评论…")}</p></div></div><aside class="detail-meta"><dl><div><dt>${t("Created by", "创作者")}</dt><dd><button type="button" class="author-inline-filter" data-author="${esc(work.credit)}">${esc(work.credit)}</button></dd></div><div><dt>${t("File Size", "文件体积")}</dt><dd>${esc(sizeKb)}</dd></div><div><dt>${t("Controls", "交互控制")}</dt><dd>${esc(controls)}</dd></div><div><dt>${t("Community Proof", "社区热度")}</dt><dd>▶ <strong data-work-plays="${esc(work.id)}">${playsCount}</strong> ${t("plays", "次试玩")} · ♥ <strong>${work.likes || 0}</strong></dd></div><div><dt>${t("License", "作品许可")}</dt><dd>${esc(work.license || t("Not specified", "未填写"))}</dd></div>${work.id === "reap" ? `<div><dt>${t("Official Website", "官方网站")}</dt><dd><a href="https://reap.onehtmlapp.com/" target="_blank" rel="noopener">https://reap.onehtmlapp.com/ ↗</a></dd></div>` : ""}<div><dt>${t("Source", "作品来源")}</dt><dd>${work.source_url ? `<a href="${esc(work.source_url)}" target="_blank" rel="noopener noreferrer">${t("Visit original source ↗", "查看原始来源 ↗")}</a>` : work.original ? t("OneHTML original example", "OneHTML 本站原创示例") : t("Submitted by creator", "创作者投稿")}</dd></div><div><dt>${t("Format", "作品格式")}</dt><dd>${t("One HTML · Runs in your browser", "单个 HTML · 浏览器运行")}</dd></div></dl><div class="detail-promote-box"><button class="button button-outline form-full" data-sponsor-work="${esc(work.id)}">✳ ${t("Claim 7-Day Spotlight · Free Launch / $5", "申请首页 7 天置顶（首发免费 / $5）")}</button></div></aside></div>${relatedHtml}`,
     "wide",
     "work",
   );
@@ -1244,8 +1347,7 @@ async function openWork(workId, { fromPopState = false } = {}) {
 }
 async function renderComments(workId) {
   const { comments } = await api(`/works/${workId}/comments`);
-  if (state.work?.id !== workId || !$("#comments")) return;
-  $("#comments").innerHTML = comments.length
+  const html = comments.length
     ? comments
         .map(
           (comment) =>
@@ -1253,6 +1355,12 @@ async function renderComments(workId) {
         )
         .join("")
     : `<p class="no-comments">${t("Be the first to leave a little thought.", "还没有评论，来留下第一条想法吧。")}</p>`;
+  if (state.work?.id === workId && $("#comments")) {
+    $("#comments").innerHTML = html;
+  }
+  if ($("#work-showcase")?.dataset.workId === workId && $("#showcase-comments")) {
+    $("#showcase-comments").innerHTML = html;
+  }
 }
 async function launch(targetStage = null, targetWork = null, { countPlay = true } = {}) {
   const stage =
@@ -1282,7 +1390,6 @@ async function launch(targetStage = null, targetWork = null, { countPlay = true 
 
   const stateWork = state.works.find((item) => item.id === work.id);
   if (countPlay) {
-    // Optimistically increment plays counter on initial launch
     const prevPlays = Number(stateWork?.plays ?? work.plays ?? 0);
     const nextPlays = prevPlays + 1;
     if (stateWork) stateWork.plays = nextPlays;
@@ -1337,17 +1444,17 @@ async function launch(targetStage = null, targetWork = null, { countPlay = true 
   return player.start();
 }
 async function interact(workId, operation) {
-  if (!requireUser()) return;
+  if (operation !== "like" && !requireUser()) return;
   const work = state.works.find((item) => item.id === workId);
   if (!work) return;
   const property = operation === "like" ? "liked" : "saved";
   const nextActive = !work[property];
-  // Optimistic UI update for immediate feedback
   const prevActive = Boolean(work[property]);
   const prevLikes = Number(work.likes) || 0;
   work[property] = nextActive;
   if (operation === "like") {
     work.likes = Math.max(0, prevLikes + (nextActive ? 1 : -1));
+    if (!state.user) writeGuestLike(workId, nextActive);
   }
   syncShowcaseActionButtons(work);
   document
@@ -1371,6 +1478,9 @@ async function interact(workId, operation) {
     });
     work[property] = result.active;
     work.likes = result.likes;
+    if (operation === "like" && !state.user) {
+      writeGuestLike(workId, result.active);
+    }
     render();
     syncShowcaseActionButtons(work);
     document
@@ -1396,6 +1506,9 @@ async function interact(workId, operation) {
   } catch (err) {
     work[property] = prevActive;
     work.likes = prevLikes;
+    if (operation === "like" && !state.user) {
+      writeGuestLike(workId, prevActive);
+    }
     syncShowcaseActionButtons(work);
     render();
     throw err;
@@ -1614,8 +1727,45 @@ async function openAdmin() {
   );
 }
 
+async function navigateAdjacentWork(delta = 1) {
+  const currentId =
+    state.work?.id ||
+    $("#work-showcase")?.dataset.workId ||
+    location.pathname.match(/^\/work\/([a-z0-9-]+)$/)?.[1];
+  if (!currentId) return;
+  const target = getAdjacentWork(currentId, delta);
+  if (!target || target.id === currentId) return;
+  await openWork(target.id);
+}
+
+document.addEventListener("keydown", (event) => {
+  if (
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    ["INPUT", "TEXTAREA", "SELECT"].includes(event.target?.tagName) ||
+    event.target?.isContentEditable
+  ) {
+    return;
+  }
+  const isWorkActive =
+    ($("#app-modal")?.open && state.modal === "work") ||
+    location.pathname.startsWith("/work/");
+  if (!isWorkActive) return;
+  if (event.key === "ArrowLeft" && event.shiftKey) {
+    event.preventDefault();
+    navigateAdjacentWork(-1).catch(() => {});
+  } else if (event.key === "ArrowRight" && event.shiftKey) {
+    event.preventDefault();
+    navigateAdjacentWork(1).catch(() => {});
+  }
+});
+
 document.addEventListener("click", async (event) => {
-  if (event.target.closest(".brand")) {
+  const brandLink = event.target.closest(".brand, .footer-brand");
+  if (brandLink) {
+    if (!isSimpleLeftClick(event)) return;
     event.preventDefault();
     releasePlayer();
     state.view = "discover";
@@ -1642,9 +1792,12 @@ document.addEventListener("click", async (event) => {
     return await openWork(launchBtn.dataset.launch);
   }
   const element = event.target.closest(
-    "button,[data-view],[data-work],[data-open-preview],[data-sponsor-work],[data-topic],[data-author],[data-copy-share],[data-copy-prompt]",
+    "button,[data-view],[data-category],[data-work],[data-open-preview],[data-sponsor-work],[data-topic],[data-author],[data-copy-share],[data-copy-prompt],[data-action]",
   );
   if (!element) return;
+  if (element.tagName === "A" && !isSimpleLeftClick(event)) {
+    return;
+  }
   try {
     if (element.dataset.author) {
       event.preventDefault();
@@ -1716,6 +1869,7 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (element.dataset.topic) {
+      event.preventDefault();
       const clickedTopic = element.dataset.topic;
       const nextTopic = state.topic === clickedTopic ? "" : clickedTopic;
       state.topic = nextTopic;
@@ -1750,7 +1904,7 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (element.dataset.work) {
-      if (element.tagName === "A") event.preventDefault();
+      event.preventDefault();
       return await openWork(element.dataset.work);
     }
     if (element.dataset.versions)
@@ -1793,9 +1947,13 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (element.dataset.category) {
+      event.preventDefault();
       releasePlayer();
       state.category = element.dataset.category;
       state.topic = "";
+      if (state.view !== "discover" && state.view !== "leaderboard") {
+        state.view = "discover";
+      }
       const nextPath = state.view === "leaderboard" && state.category === "all"
         ? "/leaderboard"
         : getCategoryPath(state.category);
@@ -1809,6 +1967,7 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (element.dataset.view) {
+      event.preventDefault();
       releasePlayer();
       if (element.dataset.view === "saved" && state.user) {
         refreshSpaceData().then(() => render()).catch(() => {});
@@ -1831,8 +1990,12 @@ document.addEventListener("click", async (event) => {
         }
         render();
         $("#collection")?.scrollIntoView({ behavior: "smooth" });
+      } else if (state.view === "saved") {
+        try { history.pushState(null, "", "/#saved"); } catch(_) {}
+        render();
+        $("#collection")?.scrollIntoView({ behavior: "smooth" });
       } else {
-        if (location.pathname !== "/" || location.search) {
+        if (location.pathname !== "/" || location.search || location.hash) {
           try { history.pushState(null, "", "/"); } catch(_) {}
         }
         render();
@@ -1841,12 +2004,17 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (element.dataset.deleteComment) {
+      const targetWork =
+        state.work ||
+        state.works.find((w) => w.id === $("#work-showcase")?.dataset.workId);
       await api(`/comments/${element.dataset.deleteComment}`, {
         method: "DELETE",
       });
-      state.work.comment_count = Math.max(0, state.work.comment_count - 1);
-      syncShowcaseActionButtons(state.work);
-      await renderComments(state.work.id);
+      if (targetWork) {
+        targetWork.comment_count = Math.max(0, (targetWork.comment_count || 1) - 1);
+        syncShowcaseActionButtons(targetWork);
+        await renderComments(targetWork.id);
+      }
       renderWorks();
       return;
     }
@@ -2004,6 +2172,7 @@ document.addEventListener("click", async (event) => {
         state.topic = "";
         state.author = "";
         state.search = "";
+        state.sort = "featured";
         try {
           if (location.pathname !== "/") history.pushState(null, "", "/");
         } catch (_) {}
@@ -2012,9 +2181,23 @@ document.addEventListener("click", async (event) => {
       case "launch":
         await launch();
         break;
+      case "prev-work":
+        await navigateAdjacentWork(-1);
+        break;
+      case "next-work":
+        await navigateAdjacentWork(1);
+        break;
       case "reload-player": {
         const modalStage = $("#modal-content #player-stage") || $("#player-stage");
         await launch(modalStage, state.work, { countPlay: false });
+        break;
+      }
+      case "showcase-reload-player": {
+        const showcaseStage = $("#showcase-player-stage");
+        if (!showcaseStage) break;
+        const workId = element.dataset.targetWork || showcaseStage.dataset.workId;
+        const workObj = state.works.find((w) => w.id === workId);
+        await launch(showcaseStage, workObj, { countPlay: false });
         break;
       }
       case "random-work": {
@@ -2133,6 +2316,10 @@ document.addEventListener("input", (event) => {
 document.addEventListener("change", (event) => {
   if (event.target.id === "html-file")
     readUpload(event.target.files[0]).catch((error) => toast(error.message));
+  if (event.target.id === "sort-select") {
+    state.sort = event.target.value || "featured";
+    renderWorks();
+  }
 });
 document.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -2185,16 +2372,27 @@ document.addEventListener("submit", async (event) => {
         toast(t("New version saved for review.", "新版本已存档，等待审核。"));
         break;
       case "comment-form":
-        await api(`/works/${state.work.id}/comments`, {
+      case "showcase-comment-form": {
+        const targetWorkId =
+          form.dataset.work ||
+          state.work?.id ||
+          $("#work-showcase")?.dataset.workId;
+        const targetWork =
+          state.works.find((w) => w.id === targetWorkId) || state.work;
+        if (!targetWorkId) break;
+        await api(`/works/${targetWorkId}/comments`, {
           method: "POST",
           body: { body: data.body },
         });
         form.reset();
-        state.work.comment_count++;
-        syncShowcaseActionButtons(state.work);
-        await renderComments(state.work.id);
+        if (targetWork) {
+          targetWork.comment_count = (targetWork.comment_count || 0) + 1;
+          syncShowcaseActionButtons(targetWork);
+        }
+        await renderComments(targetWorkId);
         renderWorks();
         break;
+      }
       case "sponsor-form":
         await api("/sponsors", {
           method: "POST",
@@ -2370,7 +2568,19 @@ load()
       $("#hero").innerHTML = "";
       $("#hero").hidden = true;
       const showcaseWork = state.works.find((w) => w.id === pathMatch[1]);
-      if (showcaseWork) syncShowcaseActionButtons(showcaseWork);
+      if (showcaseWork) {
+        syncShowcaseActionButtons(showcaseWork);
+        const showcaseStage = $("#showcase-player-stage");
+        if (
+          state.sandboxOrigin &&
+          showcaseStage &&
+          !showcaseStage.dataset.autoLaunched
+        ) {
+          showcaseStage.dataset.autoLaunched = "1";
+          launch(showcaseStage, showcaseWork, { countPlay: true }).catch(() => {});
+        }
+        renderComments(showcaseWork.id).catch(() => {});
+      }
     }
   })
   .catch((error) => {

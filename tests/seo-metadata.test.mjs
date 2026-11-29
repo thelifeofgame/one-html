@@ -74,7 +74,7 @@ async function fixture(t) {
   return { env, store, request, directory };
 }
 
-test("Homepage TDK & metadata optimization conforms to specification", async (t) => {
+test("Homepage TDK & metadata optimization conforms to specification and renders visible SSR work cards directly inside #works", async (t) => {
   const f = await fixture(t);
   const response = await f.request("/");
   assert.equal(response.status, 200);
@@ -120,6 +120,23 @@ test("Homepage TDK & metadata optimization conforms to specification", async (t)
   assert.match(html, /<meta\s+name=["']twitter:title["']/);
   assert.match(html, /<meta\s+name=["']twitter:description["']/);
   assert.match(html, /<meta\s+name=["']twitter:image["']/);
+
+  // 6. Day 8 Proposal 1: SSR visible work cards inside #works without <noscript> or .loading-state
+  assert.doesNotMatch(html, /<noscript>/i, "Homepage SSR must not use <noscript> fallback");
+  assert.doesNotMatch(html, /class="loading-state"/, "Homepage SSR must replace .loading-state with visible work cards");
+  const catalogCount = await readCatalogCount();
+  const ssrCardMatches = [...html.matchAll(/<article class="work-card(?:\s+is-sponsored)?"\s+data-ssr-work="([a-z0-9-]+)"/g)];
+  assert.equal(ssrCardMatches.length, catalogCount, `Homepage #works must contain all ${catalogCount} visible SSR work cards`);
+  assert.match(html, /class="mini-button kb-pill"[^>]*>\d+(?:\.\d+)?\s*KB<\/span>/, "SSR work cards must display KB pill");
+
+  // 7. Crawlable <a href="..."> links in #main-nav, .category-tabs, .topic-pills, and #footer
+  assert.match(html, /<a\s+class="nav-link[^"]*"\s+href="\/leaderboard"\s+data-view="leaderboard">/);
+  assert.match(html, /<a\s+class="nav-link[^"]*"\s+href="\/preview"\s+data-view="preview">/);
+  assert.match(html, /<a\s+class="category-tab[^"]*"\s+href="\/games"\s+data-category="game">/);
+  assert.match(html, /<a\s+class="category-tab[^"]*"\s+href="\/experiments"\s+data-category="visual">/);
+  assert.match(html, /<a\s+class="category-tab[^"]*"\s+href="\/tools"\s+data-category="tool">/);
+  assert.match(html, /<a\s+class="topic-pill"\s+href="\/topics\/ai-artifacts"\s+data-topic="ai-artifacts">/);
+  assert.match(html, /<a\s+class="topic-pill"\s+href="\/topics\/13kb-demoscene"\s+data-topic="13kb-demoscene">/);
 });
 
 test("Sandbox domain strictly enforces X-Robots-Tag: noindex, nofollow across all endpoints", async (t) => {
@@ -254,6 +271,10 @@ test("Curated work page contains crawler-readable static text, 3~5 sentence desc
   assert.match(html, /data-download-work=["']q1k3["']/);
   assert.match(html, /data-copy-prompt=["']q1k3["']/);
   assert.match(html, /id=["']showcase-player-actions["']/);
+  assert.match(html, /data-action=["']prev-work["']/);
+  assert.match(html, /data-action=["']next-work["']/);
+  assert.match(html, /id=["']showcase-comments["']/);
+  assert.match(html, /id=["']showcase-comment-form-host["']/);
 
   // JSON-LD interactionStatistic (PlayAction, LikeAction, CommentAction), featureList and fileSize
   assert.match(html, /"interactionStatistic":\[/);
@@ -298,14 +319,15 @@ test("Curated work page contains crawler-readable static text, 3~5 sentence desc
   }
 });
 
-test("User-submitted work dynamically gets 3~5 sentence description, tech tags, and SEO tags", async (t) => {
+test("User-submitted work dynamically gets 3~5 sentence description, tech tags, SEO tags, and accurate content_bytes fallback from work_versions", async (t) => {
   const f = await fixture(t);
 
-  // Create an author and a custom user submission
+  // Create an author and a custom user submission where works.content_bytes = 0 but work_versions.content_bytes = 4096
   const userId = "user-" + crypto.randomUUID();
   const workId = "custom-canvas-game-" + crypto.randomUUID().slice(0, 8);
   const versionId = "ver-" + crypto.randomUUID();
   const now = Date.now();
+  const objectKey = "archive/" + workId + "/code.html";
 
   await f.store.DB.prepare(
     "INSERT INTO users (id, handle, display_name, password_hash, password_salt, role, created_at) VALUES (?, ?, ?, ?, ?, 'member', ?)",
@@ -314,8 +336,8 @@ test("User-submitted work dynamically gets 3~5 sentence description, tech tags, 
     .run();
 
   await f.store.DB.prepare(
-    `INSERT INTO works (id, title, description, category, author_id, credit, source_url, license, status, object_key, current_version_id, sha256, cover, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, 'custom', ?)`,
+    `INSERT INTO works (id, title, description, category, author_id, credit, source_url, license, status, object_key, current_version_id, sha256, cover, created_at, content_bytes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, 'custom', ?, 0)`,
   )
     .bind(
       workId,
@@ -326,9 +348,24 @@ test("User-submitted work dynamically gets 3~5 sentence description, tech tags, 
       "Indie Creator",
       "https://github.com/example/runner",
       "MIT",
-      "archive/" + workId + "/code.html",
+      objectKey,
       versionId,
       "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      now,
+    )
+    .run();
+
+  await f.store.DB.prepare(
+    `INSERT INTO work_versions (id, work_id, sha256, content_bytes, object_key, original_filename, source_url, source_revision, source_note, license, variant, adaptation_note, base_version_id, created_by, created_at, reviewed_at, status, review_note)
+     VALUES (?, ?, ?, 4096, ?, 'runner.html', '', '', '', 'MIT', 'original', '', NULL, ?, ?, ?, 'published', '')`,
+  )
+    .bind(
+      versionId,
+      workId,
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      objectKey,
+      userId,
+      now,
       now,
     )
     .run();
@@ -343,6 +380,12 @@ test("User-submitted work dynamically gets 3~5 sentence description, tech tags, 
   // Author & Title check
   assert.match(html, /Super Orbital Canvas Runner/);
   assert.match(html, /Indie Creator/);
+
+  // Content_bytes fallback check: 4096 bytes -> 4.0 KB in SSR and API
+  assert.match(html, /Size:\s*<strong>4\.0 KB<\/strong>/);
+  assert.match(html, /"fileSize":"4\.0 KB"/);
+  const apiWork = await (await f.request(`/api/works/${workId}`)).json();
+  assert.equal(apiWork.work.content_bytes, 4096);
 
   // Technical tags automatically generated from keywords
   assert.match(html, /#ThreeJS/);
@@ -388,7 +431,7 @@ test("/preview serves independent SSR TDK, canonical, WebApplication JSON-LD, an
   assert.match(html, /<noscript>[\s\S]*OneHTML Online HTML5/i);
 });
 
-test("/games, /experiments, and /tools serve SSR category landing pages with CollectionPage + ItemList JSON-LD and canonical tags", async (t) => {
+test("/games, /experiments, and /tools serve SSR category landing pages with CollectionPage + ItemList JSON-LD, canonical tags, and visible SSR cards in #works", async (t) => {
   const f = await fixture(t);
 
   const cases = [
@@ -434,6 +477,8 @@ test("/games, /experiments, and /tools serve SSR category landing pages with Col
     assert.match(html, new RegExp(`${origin}/work/${c.expectedWork}`));
     assert.doesNotMatch(html, new RegExp(`${origin}/work/${c.excludedWork}`));
     assert.match(html, /class="category-seo-intro container"/);
+    assert.doesNotMatch(html, /class="loading-state"/);
+    assert.match(html, new RegExp(`data-ssr-work="${c.expectedWork}"`));
   }
 });
 
@@ -451,6 +496,8 @@ test("/topics/:slug and /leaderboard serve independent SSR landing pages with Co
     assert.match(html, /"@type":"CollectionPage"/);
     assert.match(html, /"@type":"ItemList"/);
     assert.match(html, /class="related-work-card topic-work-card"/);
+    assert.doesNotMatch(html, /class="loading-state"/);
+    assert.match(html, /<article class="work-card/);
   }
 
   const unknownTopic = await f.request("/topics/unknown-nonexistent-topic");
@@ -466,6 +513,8 @@ test("/topics/:slug and /leaderboard serve independent SSR landing pages with Co
   assert.match(lbHtml, /"@type":"CollectionPage"/);
   assert.match(lbHtml, /"@type":"ItemList"/);
   assert.match(lbHtml, /class="related-work-card leaderboard-work-card"/);
+  assert.doesNotMatch(lbHtml, /class="loading-state"/);
+  assert.match(lbHtml, /<article class="work-card/);
 });
 
 test("GET /llms.txt returns structured Markdown index with core entrances, /leaderboard, /topics/*, /feed.xml, and all published works", async (t) => {
@@ -499,6 +548,7 @@ test("GET /llms.txt returns structured Markdown index with core entrances, /lead
     "web-audio-synth-studio",
     "svg-path-bezier-editor",
     "gravity-particle-constellation",
+    "daily-grid-tactics",
   ]) {
     assert.match(text, new RegExp(`${origin}/work/${id}`));
   }
@@ -584,6 +634,7 @@ test("/sitemap.xml includes /leaderboard, /preview, /games, /experiments, /tools
     "web-audio-synth-studio",
     "svg-path-bezier-editor",
     "gravity-particle-constellation",
+    "daily-grid-tactics",
   ]) {
     assert.match(xml, new RegExp(`<loc>${origin}/work/${id}</loc>`));
   }
@@ -968,16 +1019,23 @@ test("Reap showcase and footer link expose crawlable internal and subdomain link
   assert.match(workHtml, /#ProcessCleaner/);
 });
 
-test("NanoGPT Attention Lens (micro-transformer-viz) serves 200 SSR detail page with bilingual metadata and is indexed in sitemap & llms.txt", async (t) => {
+test("NanoGPT Attention Lens (micro-transformer-viz) and ChronoGrid (daily-grid-tactics) serve 200 SSR detail pages with bilingual metadata and are indexed in sitemap & llms.txt", async (t) => {
   const f = await fixture(t);
-  const res = await f.request("/work/micro-transformer-viz");
-  assert.equal(res.status, 200);
-  const html = await res.text();
-  assert.match(html, /NanoGPT Attention Lens/);
-  assert.match(html, /#Transformer/);
-  assert.match(html, new RegExp(`<link rel="canonical" href="${origin}/work/micro-transformer-viz" \\/>`));
+  for (const [id, titlePattern, tagPattern] of [
+    ["micro-transformer-viz", /NanoGPT Attention Lens/, /#Transformer/],
+    ["daily-grid-tactics", /ChronoGrid — Daily Micro Mech Tactics/, /#DailyPuzzle/],
+  ]) {
+    const res = await f.request(`/work/${id}`);
+    assert.equal(res.status, 200, `/work/${id} must return 200`);
+    const html = await res.text();
+    assert.match(html, titlePattern);
+    assert.match(html, tagPattern);
+    assert.match(html, new RegExp(`<link rel="canonical" href="${origin}/work/${id}" \\/>`));
+  }
   const sitemap = await (await f.request("/sitemap.xml")).text();
   assert.match(sitemap, new RegExp(`<loc>${origin}/work/micro-transformer-viz</loc>`));
+  assert.match(sitemap, new RegExp(`<loc>${origin}/work/daily-grid-tactics</loc>`));
   const llms = await (await f.request("/llms.txt")).text();
   assert.match(llms, new RegExp(`${origin}/work/micro-transformer-viz`));
+  assert.match(llms, new RegExp(`${origin}/work/daily-grid-tactics`));
 });

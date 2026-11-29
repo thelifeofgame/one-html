@@ -60,6 +60,7 @@ async function fixture(t) {
       cookie,
       requestOrigin = origin,
       sandbox = false,
+      headers = {},
     } = {},
   ) {
     return worker.fetch(
@@ -69,6 +70,7 @@ async function fixture(t) {
           "Content-Type": "application/json",
           ...(requestOrigin !== null ? { Origin: requestOrigin } : {}),
           ...(cookie ? { Cookie: cookie } : {}),
+          ...headers,
         },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       }),
@@ -780,7 +782,7 @@ test("login rejects wrong passwords and logout invalidates the server session", 
     null,
   );
 });
-test("mutations reject cross-site and opaque-origin requests", async (t) => {
+test("mutations reject cross-site and opaque-origin requests and member-only endpoints reject unauthenticated calls", async (t) => {
   const f = await fixture(t);
   const user = await f.account();
   for (const requestOrigin of ["https://evil.test", "null", null])
@@ -795,15 +797,16 @@ test("mutations reject cross-site and opaque-origin requests", async (t) => {
       ).status,
       403,
     );
-  assert.equal(
-    (
-      await f.request("/api/works/tiny-sail/like", {
-        method: "POST",
-        body: { active: true },
-      })
-    ).status,
-    401,
-  );
+  for (const [path, body] of [
+    ["/api/works/tiny-sail/save", { active: true }],
+    ["/api/works/tiny-sail/comments", { body: "Guest comment attempt" }],
+    ["/api/works/tiny-sail/report", { reason: "Guest report attempt" }],
+  ]) {
+    assert.equal(
+      (await f.request(path, { method: "POST", body })).status,
+      401,
+    );
+  }
 });
 test("likes are idempotent per account and favorites persist in SQLite", async (t) => {
   const f = await fixture(t);
@@ -851,6 +854,75 @@ test("likes are idempotent per account and favorites persist in SQLite", async (
     await f.request("/api/works", { cookie: user.cookie })
   ).json();
   assert.equal(catalog.works.find((work) => work.id === "tiny-sail").likes, 0);
+});
+test("guest likes work without login, prevent negative counts, aggregate with member votes, and enforce per-IP+work rate limit", async (t) => {
+  const f = await fixture(t);
+  const user = await f.account("member_liker");
+
+  // 1. Unlike when guest_like is 0 must clamp at 0 (no negative counts)
+  const unlikeZero = await f.request("/api/works/tiny-sail/like", {
+    method: "POST",
+    headers: { "x-forwarded-for": "203.0.113.10" },
+    body: { active: false },
+  });
+  assert.equal(unlikeZero.status, 200);
+  const unlikeZeroData = await unlikeZero.json();
+  assert.equal(unlikeZeroData.guest, true);
+  assert.equal(unlikeZeroData.likes, 0);
+
+  // 2. Guest like increments count to 1
+  const like1 = await f.request("/api/works/tiny-sail/like", {
+    method: "POST",
+    headers: { "x-forwarded-for": "203.0.113.10" },
+    body: { active: true },
+  });
+  assert.equal(like1.status, 200);
+  const like1Data = await like1.json();
+  assert.equal(like1Data.guest, true);
+  assert.equal(like1Data.likes, 1);
+
+  // 3. Member like adds 1 vote -> total likes = 2 (1 member vote + 1 guest like)
+  const memberLike = await f.request("/api/works/tiny-sail/like", {
+    method: "POST",
+    cookie: user.cookie,
+    body: { active: true },
+  });
+  assert.equal(memberLike.status, 200);
+  const memberLikeData = await memberLike.json();
+  assert.equal(memberLikeData.guest, false);
+  assert.equal(memberLikeData.likes, 2);
+
+  // Verify /api/works and /api/works/:id reflect combined likes = 2
+  const catalog = await (await f.request("/api/works")).json();
+  assert.equal(catalog.works.find((w) => w.id === "tiny-sail").likes, 2);
+  const detail = await (await f.request("/api/works/tiny-sail")).json();
+  assert.equal(detail.work.likes, 2);
+
+  // 4. Exhaust remaining 4 guest like actions for IP 203.0.113.10 on tiny-sail (total 6 allowed per 24h)
+  for (let i = 0; i < 4; i++) {
+    const res = await f.request("/api/works/tiny-sail/like", {
+      method: "POST",
+      headers: { "x-forwarded-for": "203.0.113.10" },
+      body: { active: i % 2 === 0 },
+    });
+    assert.equal(res.status, 200);
+  }
+
+  // 7th guest like action from same IP on same work within 24h -> 429
+  const rateLimited = await f.request("/api/works/tiny-sail/like", {
+    method: "POST",
+    headers: { "x-forwarded-for": "203.0.113.10" },
+    body: { active: true },
+  });
+  assert.equal(rateLimited.status, 429);
+
+  // Different work from same IP is still allowed
+  const otherWorkLike = await f.request("/api/works/bloom/like", {
+    method: "POST",
+    headers: { "x-forwarded-for": "203.0.113.10" },
+    body: { active: true },
+  });
+  assert.equal(otherWorkLike.status, 200);
 });
 test("HTML submissions stay private until an administrator approves them", async (t) => {
   const f = await fixture(t);
@@ -1098,7 +1170,7 @@ test("isolated playground preview runner executes on sandbox origin with strict 
   );
 });
 
-test("works sort by approved sponsor amount desc, then likes desc, then created_at asc without user sort toggle", async (t) => {
+test("works sort by approved sponsor amount desc, then likes desc, then created_at asc by default, and frontend exposes multi-sort select", async (t) => {
   const f = await fixture(t);
   const admin = await f.account("admin_sort");
   const user2 = await f.account("voter_two");
@@ -1169,10 +1241,15 @@ test("works sort by approved sponsor amount desc, then likes desc, then created_
   assert.equal(catalog.works[8].sponsored, false);
   assert.equal(catalog.works[9].sponsored, false);
 
-  // Verify frontend app.js no longer renders user sort dropdown
+  // Verify frontend app.js renders multi-dimensional sort dropdown (#sort-select) and KB pill
   const appSource = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
-  assert.doesNotMatch(appSource, /id="sort"/);
-  assert.doesNotMatch(appSource, /sort-select/);
+  assert.match(appSource, /id="sort-select"/);
+  assert.match(appSource, /\["featured",/);
+  assert.match(appSource, /\["plays",/);
+  assert.match(appSource, /\["likes",/);
+  assert.match(appSource, /\["newest",/);
+  assert.match(appSource, /\["smallest",/);
+  assert.match(appSource, /kb-pill/);
 });
 
 test("GET /api/submissions returns user's submissions and spotlight requests, and leaderboard shares homepage sort order", async (t) => {
@@ -1230,7 +1307,7 @@ test("GET /api/submissions returns user's submissions and spotlight requests, an
   assert.match(appSource, /"sponsors"/);
 });
 
-test("frontend app.js and playground.js implement canonical /work/:id navigation, embed/share snippets, topic pills, in-place showcase play, and remix prefill", async () => {
+test("frontend app.js and playground.js implement canonical /work/:id navigation, embed/share snippets, topic pills, in-place showcase play, prev/next, and remix prefill", async () => {
   const appSource = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(appSource, /parseCategoryFromPathname/);
   assert.match(appSource, /"\/games":\s*"game"/);
@@ -1243,7 +1320,11 @@ test("frontend app.js and playground.js implement canonical /work/:id navigation
   assert.match(appSource, /neon-pinball-physics/);
   assert.match(appSource, /dungeon-rogue-13k/);
   assert.match(appSource, /suika-merge-drop/);
+  assert.match(appSource, /daily-grid-tactics/);
   assert.match(appSource, /showcase-player-stage/);
+  assert.match(appSource, /showcase-comments/);
+  assert.match(appSource, /navigateAdjacentWork/);
+  assert.match(appSource, /onehtml\.guest_likes/);
   assert.match(appSource, /data-sponsor-work/);
 
   const pgSource = await readFile(new URL("../public/playground.js", import.meta.url), "utf8");
