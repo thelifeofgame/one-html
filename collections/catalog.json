@@ -1434,5 +1434,104 @@
       "战报分享",
       "单文件游戏"
     ]
+  },
+  {
+    "id": "glsl-raymarching-studio",
+    "title": "ShaderToy Studio — GLSL Audio-Reactive Raymarching Workbench",
+    "title_zh": "ShaderToy Studio · 实时 GLSL 音频响应光线步进工作台",
+    "description": "A zero-dependency WebGL2/WebGL1 SDF raymarching shader IDE and procedural Web Audio FFT visualizer in one HTML file (<40KB). Features 6 iconic 3D mathematical scenes (Cyberpunk Mandelbulb, Singularity Black Hole gravitational lens, Infinite Synthwave Canyon, Liquid Chrome Metaballs, Quantum Octahedron Matrix, Bioluminescent Gyroid Reef), live GLSL editing with error diagnostics, 4 uniform sliders, and sandbox-safe 4KB HTML live wallpaper & PNG frame export.",
+    "description_zh": "纯单文件零外部依赖的 WebGL2/WebGL1 距离场光线步进（SDF Raymarching）实时着色器工作台与内置 Web Audio 合成器 FFT 频谱驱动实验室（<40KB）。内置 6 套殿堂级 3D 程序化数学场景（赛博曼德球分形、奇点黑洞引力透镜、无尽合成波霓虹峡谷、液态金属融球、量子八面体空间晶格、深海生物发光陀螺珊瑚），支持 GLSL Fragment Shader 实时热编辑与语法报错定位、4 维 Uniform 参数滑块调校，以及完美兼容无 allow-downloads 严格沙箱的「4KB 独立 HTML 动态壁纸源码一键复制 + PNG 渲染帧预览导出」双保险方案。",
+    "category": "visual",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Pick 6 SDF Presets · Drag to Orbit 3D Camera · Live Edit GLSL (Ctrl+Enter) · Toggle Web Audio FFT Synth · Export 4KB HTML Wallpaper / PNG",
+    "controls_zh": "切换 6 套 SDF 3D 预设 · 拖拽旋转视角与滚轮缩放 · 右侧实时热编辑 GLSL 代码 · 开启内置合成器 FFT 音频律动 · 导出 4KB 动态壁纸 HTML 或 PNG 渲染帧",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/glsl-raymarching-studio.png",
+    "source_file": "collections/sources/glsl-raymarching-studio.html",
+    "original_filename": "glsl-raymarching-studio.html",
+    "versions": [
+      {
+        "file": "glsl-raymarching-studio.html",
+        "original_filename": "glsl-raymarching-studio.html",
+        "sha256": "bc2aaa882a6c6819d0ef0ac47f43c00f3b2f7b9e62f7adeb37dc3e7aeeb23cdb",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file HTML5 WebGL2/WebGL1 SDF raymarching shader IDE with procedural Web Audio API FFT synthesizer and 4KB standalone wallpaper exporter built for OneHTML Visual Experiments collection."
+      }
+    ],
+    "collections": [
+      "ai-physics-lens",
+      "geek-miracles",
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 3,
+    "related_ids": [
+      "webgl-fluid",
+      "micro-transformer-viz",
+      "web-audio-synth-studio"
+    ],
+    "tags_en": [
+      "GLSL Raymarching",
+      "SDF Fractals",
+      "Audio Reactive",
+      "Live Shader IDE",
+      "4KB Wallpaper Export"
+    ],
+    "tags_zh": [
+      "光线步进着色器",
+      "3D数学分形",
+      "FFT音频律动",
+      "GLSL实时编程",
+      "4KB动态壁纸导出"
+    ]
+  },
+  {
+    "id": "oklch-wcag-palette-lab",
+    "title": "OKLCH & WCAG Palette Lab — Perceptual Color Scale Workbench",
+    "title_zh": "OKLCH & WCAG 调色板实验室 · 感知均匀色阶与对比度审计台",
+    "description": "Zero-dependency single-file OKLCH perceptual 11-step color scale generator (50–950) with sRGB gamut binary clamping, real-time WCAG 2.1 AA/AAA & APCA contrast matrix, color-blindness (CVD) simulation, live light/dark UI preview, and sandbox-safe Tailwind v4 @theme / CSS / JSON token export.",
+    "description_zh": "纯单文件零外部依赖的 OKLCH 感知均匀 11 阶色板生成器（50–950），内置 Oklab/OKLCH 精确色域映射与 sRGB 二分钳位、WCAG 2.1 AA/AAA 与 APCA Lc 实时对比度矩阵、色盲视觉模拟（CVD）、明暗主题 UI 实时预览，以及完美适配严格沙箱的 Tailwind v4 @theme / CSS Variables / JSON Token 一键复制导出。",
+    "category": "tool",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Adjust Hue/Chroma/Drift Sliders · Paste Hex Seed · Click Swatches to Copy Hex (Shift+Click for oklch) · Inspect WCAG/APCA Contrast · Copy Tailwind v4 / CSS / JSON Tokens",
+    "controls_zh": "拖动色相/彩度/色相偏移滑块 · 输入品牌 Hex 色值 · 点击色块复制 Hex（Shift+点击复制 oklch） · 核查 WCAG/APCA 对比度 · 一键复制 Tailwind v4 / CSS / JSON 令牌",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/oklch-wcag-palette-lab.png",
+    "source_file": "collections/sources/oklch-wcag-palette-lab.html",
+    "original_filename": "oklch-wcag-palette-lab.html",
+    "versions": [
+      {
+        "file": "oklch-wcag-palette-lab.html",
+        "original_filename": "oklch-wcag-palette-lab.html",
+        "sha256": "4fc8c95e78091a4b710231b0b945d677ec760aaa8892dacf88a3b7587c6947a8",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file HTML5 OKLCH perceptual color scale generator, WCAG 2.1/APCA contrast auditor, CVD simulator, and Tailwind v4/CSS/JSON exporter built for OneHTML Developer Tools collection."
+      }
+    ],
+    "collections": [
+      "dev-productivity",
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 4,
+    "related_ids": [
+      "css-gradient-studio",
+      "svg-path-bezier-editor",
+      "json-regex-lab"
+    ],
+    "tags_en": [
+      "OKLCH Color Scale",
+      "WCAG 2.1 & APCA",
+      "Tailwind v4 Tokens",
+      "Color Blindness CVD",
+      "Zero-Upload Tool"
+    ],
+    "tags_zh": [
+      "OKLCH感知色阶",
+      "WCAG对比度审计",
+      "Tailwind v4令牌",
+      "色盲无障碍模拟",
+      "零上传开发工具"
+    ]
   }
 ]

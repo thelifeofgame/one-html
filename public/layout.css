@@ -6,6 +6,7 @@ dialog {
   background: #fffefa;
   width: min(530px, calc(100% - 32px));
   max-height: calc(100dvh - 48px);
+  overflow-x: hidden;
   box-shadow: 0 20px 100px #17201630;
 }
 dialog::backdrop {
@@ -198,11 +199,15 @@ dialog.medium {
   color: #777a70;
   margin: 0;
 }
+.player-heading > div {
+  min-width: 0;
+}
 .player-badge {
   width: 44px;
   height: 44px;
   border-radius: 12px;
   overflow: hidden;
+  flex-shrink: 0;
 }
 .player-badge .work-art {
   height: 100%;
@@ -320,10 +325,11 @@ dialog.medium {
   color: #556758;
 }
 .player-actions {
-  padding: 17px 28px;
+  padding: 15px 24px;
   border-bottom: 1px solid #e5e5dd;
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
 }
 .player-actions .button {
@@ -333,8 +339,10 @@ dialog.medium {
 }
 .player-actions .report-button {
   margin-left: auto;
-  font-size: 10px;
+  font-size: 11px;
   color: #777a70;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .detail-columns {
   padding: 26px 28px;
@@ -1217,4 +1225,84 @@ dialog.medium {
   .header-stats {
     display: none;
   }
+}
+
+.upload-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: #f6f6ee;
+  border: 1px solid #e5e5dd;
+  border-radius: 10px;
+}
+.upload-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.upload-toolbar .button {
+  min-height: 32px;
+  padding: 6px 11px;
+  font-size: 11px;
+}
+.upload-size-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: #556758;
+  background: #fffefa;
+  border: 1px solid #dedfd3;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.upload-size-pill.is-over {
+  color: #b14428;
+  border-color: #e4a999;
+  background: #fdf2ee;
+}
+.upload-zone.is-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  text-align: left;
+  margin-bottom: 12px;
+}
+.upload-zone.is-compact p {
+  margin: 0;
+}
+.upload-zone.is-compact input {
+  width: auto;
+  max-width: 100%;
+}
+.form-field .code-input.is-edit {
+  min-height: 290px;
+  max-height: 50vh;
+  tab-size: 2;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.upload-csp-warning {
+  margin: -6px 0 14px;
+  padding: 10px 13px;
+  border-radius: 8px;
+  border: 1px solid #f0cfa0;
+  background: #fff7e6;
+  color: #8a5614;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.modal-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
 }

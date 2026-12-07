@@ -1,0 +1,126 @@
+{
+  "date": "2026-11-29",
+  "day": "Day 9",
+  "proposal": "Proposal 3 — Add 29th single-file work `glsl-raymarching-studio` (ShaderToy Studio — GLSL Audio-Reactive Raymarching Workbench) to bring `visual` category inventory to 10",
+  "catalog_entry": {
+    "id": "glsl-raymarching-studio",
+    "title": "ShaderToy Studio — GLSL Audio-Reactive Raymarching Workbench",
+    "title_zh": "ShaderToy Studio · 实时 GLSL 音频响应光线步进工作台",
+    "description": "A zero-dependency WebGL2/WebGL1 SDF raymarching shader IDE and procedural Web Audio FFT visualizer in one HTML file (<40KB). Features 6 iconic 3D mathematical scenes (Cyberpunk Mandelbulb, Singularity Black Hole gravitational lens, Infinite Synthwave Canyon, Liquid Chrome Metaballs, Quantum Octahedron Matrix, Bioluminescent Gyroid Reef), live GLSL editing with error diagnostics, 4 uniform sliders, and sandbox-safe 4KB HTML live wallpaper & PNG frame export.",
+    "description_zh": "纯单文件零外部依赖的 WebGL2/WebGL1 距离场光线步进（SDF Raymarching）实时着色器工作台与内置 Web Audio 合成器 FFT 频谱驱动实验室（<40KB）。内置 6 套殿堂级 3D 程序化数学场景（赛博曼德球分形、奇点黑洞引力透镜、无尽合成波霓虹峡谷、液态金属融球、量子八面体空间晶格、深海生物发光陀螺珊瑚），支持 GLSL Fragment Shader 实时热编辑与语法报错定位、4 维 Uniform 参数滑块调校，以及完美兼容无 allow-downloads 严格沙箱的「4KB 独立 HTML 动态壁纸源码一键复制 + PNG 渲染帧预览导出」双保险方案。",
+    "category": "visual",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Pick 6 SDF Presets · Drag to Orbit 3D Camera · Live Edit GLSL (Ctrl+Enter) · Toggle Web Audio FFT Synth · Export 4KB HTML Wallpaper / PNG",
+    "controls_zh": "切换 6 套 SDF 3D 预设 · 拖拽旋转视角与滚轮缩放 · 右侧实时热编辑 GLSL 代码 · 开启内置合成器 FFT 音频律动 · 导出 4KB 动态壁纸 HTML 或 PNG 渲染帧",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/glsl-raymarching-studio.png",
+    "source_file": "collections/sources/glsl-raymarching-studio.html",
+    "original_filename": "glsl-raymarching-studio.html",
+    "versions": [
+      {
+        "file": "glsl-raymarching-studio.html",
+        "original_filename": "glsl-raymarching-studio.html",
+        "sha256": "bc2aaa882a6c6819d0ef0ac47f43c00f3b2f7b9e62f7adeb37dc3e7aeeb23cdb",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file HTML5 WebGL2/WebGL1 SDF raymarching shader IDE with procedural Web Audio API FFT synthesizer and 4KB standalone wallpaper exporter built for OneHTML Visual Experiments collection."
+      }
+    ],
+    "collections": [
+      "ai-physics-lens",
+      "geek-miracles",
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 3,
+    "related_ids": [
+      "webgl-fluid",
+      "micro-transformer-viz",
+      "web-audio-synth-studio"
+    ],
+    "tags_en": [
+      "GLSL Raymarching",
+      "SDF Fractals",
+      "Audio Reactive",
+      "Live Shader IDE",
+      "4KB Wallpaper Export"
+    ],
+    "tags_zh": [
+      "光线步进着色器",
+      "3D数学分形",
+      "FFT音频律动",
+      "GLSL实时编程",
+      "4KB动态壁纸导出"
+    ]
+  },
+  "seo_metadata": {
+    "glsl-raymarching-studio": {
+      "tags": [
+        "#WebGL",
+        "#GLSL",
+        "#Raymarching",
+        "#GenerativeArt",
+        "#WebAudio",
+        "#SingleFileHTML"
+      ],
+      "sentences": [
+        "ShaderToy Studio is a zero-dependency WebGL2 and WebGL1 signed distance field (SDF) raymarching workbench and audio-reactive visualizer packed into a single HTML file under 40KB.",
+        "It comes preloaded with six mathematical 3D shader scenes—Cyberpunk Mandelbulb Fractal, Singularity Black Hole Gravitational Lensing, Infinite Synthwave Canyon, Liquid Chrome Metaballs, Quantum Octahedron Matrix, and Bioluminescent Gyroid Coral Reef.",
+        "A built-in procedural Web Audio API bass and arpeggio synthesizer feeds a real-time AnalyserNode FFT spectrum directly into u_bass and u_treble shader uniforms without requiring microphone permissions or external audio files.",
+        "Developers and digital artists can hot-edit GLSL fragment shaders with instant compilation diagnostics, tweak four live uniform sliders (speed, FOV, bloom, color phase), and orbit the 3D camera via mouse or touch.",
+        "With one click, users can export their customized creation as a standalone ~3.2KB single-file HTML5 live wallpaper or capture high-contrast PNG snapshots with full clipboard and Data URL fallbacks inside OneHTML's strict zero-trust sandbox."
+      ],
+      "sentences_zh": [
+        "ShaderToy Studio 是一款完整封装在不足 40KB 单文件 HTML 中的零依赖 WebGL2/WebGL1 距离场光线步进（SDF Raymarching）实时着色器工作台与音频响应视觉实验室。",
+        "作品内置 6 套纯数学公式驱动的 3D 殿堂级场景：赛博曼德球三维分形、奇点黑洞相对论引力透镜与吸积盘、无尽合成波霓虹峡谷、平滑布尔液态金属融球、量子八面体无限折叠晶格，以及深海生物发光三周期极小曲面珊瑚。",
+        "针对零信任沙箱禁用麦克风与外网的安全边界，工作台内置基于原生 Web Audio API 的程序化合成器与 AnalyserNode 实时 FFT 频谱分析器，点击即可将低音脉冲（u_bass）与高频泛音（u_treble）注入三维着色器。",
+        "极客与创作者可在右侧编辑器实时热修改 GLSL 片段着色器源码并获得编译报错反馈，同时通过 4 个核心 Uniform 滑块（时间流速、镜头焦距、辉光强度、色彩相位）实时重塑光影。",
+        "内置沙箱双保险导出引擎：支持一键生成并复制约 3.2KB 的独立自包含 HTML 动态壁纸源码，或导出高清 PNG 渲染帧预览图，在无下载权限的严格隔离沙箱中依然实现零报错创作闭环。"
+      ],
+      "highlights": [
+        "6 Procedural 3D SDF Raymarching Scenes & Live GLSL Editor",
+        "Built-in Web Audio API Synth & Real-Time FFT Uniforms (u_bass / u_treble)",
+        "One-Click ~3.2KB Standalone HTML Live Wallpaper & PNG Frame Exporter"
+      ],
+      "highlights_zh": [
+        "内置 6 套纯数学 3D SDF 光线步进预设与 GLSL 实时热编译编辑器",
+        "纯内置 Web Audio 合成器 + AnalyserNode FFT 实时高低频着色器律动驱动",
+        "支持一键导出 ~3.2KB 独立 HTML 动态壁纸源码与 PNG 渲染帧（沙箱双保险零报错）"
+      ]
+    }
+  },
+  "recommended_collections": [
+    "ai-physics-lens",
+    "geek-miracles",
+    "zero-upload-devkit"
+  ],
+  "recommended_topics": [
+    {
+      "topic_id": "13kb-demoscene",
+      "reason": "Showcases procedural 3D demoscene SDF raymarching and exports standalone ~3.2KB single-file WebGL live wallpapers."
+    },
+    {
+      "topic_id": "physics-simulation",
+      "reason": "Simulates relativistic Schwarzschild black hole gravitational lensing, polynomial smooth-minimum metaball fluid surfaces, and minimal surface gyroids."
+    },
+    {
+      "topic_id": "webaudio-synth",
+      "reason": "Features a 100% built-in Web Audio API procedural bass/arpeggio synthesizer coupled to an AnalyserNode real-time FFT spectrum driving GLSL shader uniforms."
+    },
+    {
+      "topic_id": "dev-productivity",
+      "reason": "Functions as an offline zero-upload GLSL Fragment Shader IDE with live syntax error diagnostics and standalone HTML wallpaper code generation."
+    }
+  ],
+  "verification": {
+    "html_file": "collections/sources/glsl-raymarching-studio.html",
+    "html_bytes": 39896,
+    "html_max_bytes_limit": 40960,
+    "html_sha256": "bc2aaa882a6c6819d0ef0ac47f43c00f3b2f7b9e62f7adeb37dc3e7aeeb23cdb",
+    "external_urls_count": 0,
+    "microphone_or_network_calls": 0,
+    "cover_file": "public/covers/glsl-raymarching-studio.png",
+    "cover_dimensions": "1200x630",
+    "cover_bytes": 684257,
+    "cover_sha256": "9e9ce01d236e4b5a49e6cc603915868857751954b00225b2da3e042631e95c69"
+  }
+}

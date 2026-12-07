@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-07",
+  "day": "Day 10",
+  "proposal": "Proposal 1 — Add 30th single-file work `oklch-wcag-palette-lab` (OKLCH & WCAG Palette Lab) to reach the balanced 10/10/10 category milestone",
+  "catalog_entry": {
+    "id": "oklch-wcag-palette-lab",
+    "title": "OKLCH & WCAG Palette Lab — Perceptual Color Scale Workbench",
+    "title_zh": "OKLCH & WCAG 调色板实验室 · 感知均匀色阶与对比度审计台",
+    "description": "Zero-dependency single-file OKLCH perceptual 11-step color scale generator (50–950) with sRGB gamut binary clamping, real-time WCAG 2.1 AA/AAA & APCA contrast matrix, color-blindness (CVD) simulation, live light/dark UI preview, and sandbox-safe Tailwind v4 @theme / CSS / JSON token export.",
+    "description_zh": "纯单文件零外部依赖的 OKLCH 感知均匀 11 阶色板生成器（50–950），内置 Oklab/OKLCH 精确色域映射与 sRGB 二分钳位、WCAG 2.1 AA/AAA 与 APCA Lc 实时对比度矩阵、色盲视觉模拟（CVD）、明暗主题 UI 实时预览，以及完美适配严格沙箱的 Tailwind v4 @theme / CSS Variables / JSON Token 一键复制导出。",
+    "category": "tool",
+    "credit": "OneHTML Lab",
+    "license": "MIT",
+    "controls": "Adjust Hue/Chroma/Drift Sliders · Paste Hex Seed · Click Swatches to Copy Hex (Shift+Click for oklch) · Inspect WCAG/APCA Contrast · Copy Tailwind v4 / CSS / JSON Tokens",
+    "controls_zh": "拖动色相/彩度/色相偏移滑块 · 输入品牌 Hex 色值 · 点击色块复制 Hex（Shift+点击复制 oklch） · 核查 WCAG/APCA 对比度 · 一键复制 Tailwind v4 / CSS / JSON 令牌",
+    "source_url": "https://github.com/thelifeofgame/one-html",
+    "cover": "/covers/oklch-wcag-palette-lab.png",
+    "source_file": "collections/sources/oklch-wcag-palette-lab.html",
+    "original_filename": "oklch-wcag-palette-lab.html",
+    "versions": [
+      {
+        "file": "oklch-wcag-palette-lab.html",
+        "original_filename": "oklch-wcag-palette-lab.html",
+        "sha256": "4fc8c95e78091a4b710231b0b945d677ec760aaa8892dacf88a3b7587c6947a8",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file HTML5 OKLCH perceptual color scale generator, WCAG 2.1/APCA contrast auditor, CVD simulator, and Tailwind v4/CSS/JSON exporter built for OneHTML Developer Tools collection."
+      }
+    ],
+    "collections": [
+      "dev-productivity",
+      "zero-upload-devkit"
+    ],
+    "featured_rank": 4,
+    "related_ids": [
+      "css-gradient-studio",
+      "svg-path-bezier-editor",
+      "json-regex-lab"
+    ],
+    "tags_en": [
+      "OKLCH Color Scale",
+      "WCAG 2.1 & APCA",
+      "Tailwind v4 Tokens",
+      "Color Blindness CVD",
+      "Zero-Upload Tool"
+    ],
+    "tags_zh": [
+      "OKLCH感知色阶",
+      "WCAG对比度审计",
+      "Tailwind v4令牌",
+      "色盲无障碍模拟",
+      "零上传开发工具"
+    ]
+  },
+  "seo_metadata": {
+    "oklch-wcag-palette-lab": {
+      "metaDescription": "Generate perceptual 11-step OKLCH color scales with WCAG 2.1 AA/AAA & APCA contrast checks, CVD simulation, and Tailwind v4 export in one offline HTML.",
+      "tags": [
+        "#OKLCH",
+        "#WCAG",
+        "#TailwindCSS",
+        "#DesignTokens",
+        "#Accessibility",
+        "#SingleFileHTML"
+      ],
+      "sentences": [
+        "OKLCH & WCAG Palette Lab is a zero-dependency single-file perceptual color scale generator and accessibility contrast workbench engineered for modern UI teams.",
+        "Powered by native Oklab and OKLCH color-space mathematics with 18-step binary sRGB gamut clamping, it derives balanced 50–950 scales from any brand Hex color or Hue/Chroma/Drift curve.",
+        "An interactive WCAG 2.1 AA/AAA and APCA Lc contrast inspector audits every tint and shade against light, dark, and custom surfaces in real time.",
+        "Built-in SVG color-vision deficiency (Protanopia, Deuteranopia, Tritanopia, and Grayscale) filters let designers verify cards, buttons, and focus rings across light and dark modes.",
+        "Export production-ready Tailwind v4 @theme blocks, CSS custom properties, Tailwind v3 configs, or JSON design tokens via sandbox-safe in-page copy with zero external network calls."
+      ],
+      "sentences_zh": [
+        "OKLCH & WCAG 调色板实验室是一款专为前端工程师与设计系统团队打造的零依赖单文件感知色阶与无障碍对比度工作台。",
+        "内置纯原生 Oklab/OKLCH 色彩空间算法与 18 步二分 sRGB 色域钳位，支持从任意品牌 Hex 主色或色相/彩度/温度偏移曲线实时生成 50–950 均匀色阶。",
+        "实时提供 WCAG 2.1 AA/AAA 与 APCA Lc 对比度矩阵审计，直观核验每个色阶在纯白与深暗背景上的文字可读性与合规等级。",
+        "集成纯内联 SVG 色盲视觉模拟器（红/绿/蓝盲与灰度模式），并可在明暗双主题 UI 组件预览台同步验证按钮、卡片与输入框焦点态。",
+        "支持一键复制 Tailwind v4 @theme、CSS Variables、Tailwind v3 配置与 JSON Design Tokens，全程零网络请求并在严格隔离沙箱中稳定运行。"
+      ],
+      "highlights": [
+        "True Oklab/OKLCH 50–950 Perceptual Scale with sRGB Gamut Clamping",
+        "Live WCAG 2.1 AA/AAA + APCA Lc Contrast Matrix & CVD Vision Simulator",
+        "Sandbox-Safe Tailwind v4 @theme, CSS Variables & JSON Token Export"
+      ],
+      "highlights_zh": [
+        "纯原生 Oklab/OKLCH 50–950 感知均匀色阶与 sRGB 二分色域钳位",
+        "实时 WCAG 2.1 AA/AAA + APCA Lc 对比度审计与 4 种色盲视觉模拟",
+        "沙箱安全一键复制 Tailwind v4 @theme、CSS 变量与 JSON 设计令牌"
+      ]
+    }
+  },
+  "recommended_collections": [
+    "dev-productivity",
+    "zero-upload-devkit"
+  ],
+  "verification": {
+    "html_file": "collections/sources/oklch-wcag-palette-lab.html",
+    "html_bytes": 48546,
+    "html_sha256": "4fc8c95e78091a4b710231b0b945d677ec760aaa8892dacf88a3b7587c6947a8",
+    "external_urls_count": 0,
+    "cover_file": "public/covers/oklch-wcag-palette-lab.png",
+    "cover_dimensions": "1200x630",
+    "cover_bytes": 987604,
+    "cover_sha256": "b1b1d633aee1910d8e5740335d9a966eb0d20a2dafc910a8ece0ef559e768571"
+  }
+}

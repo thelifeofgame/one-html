@@ -2,10 +2,13 @@ import { createPlayer } from "./player.js";
 
 const stage = document.getElementById("embed-stage");
 const btn = document.getElementById("embed-play-btn");
-if (stage && btn) {
+const copyBtn = document.getElementById("embed-copy-iframe-btn");
+
+if (stage) {
   const workId = stage.dataset.workId;
   const title = stage.dataset.workTitle || "OneHTML Sandbox";
   const sandboxOrigin = stage.dataset.sandboxOrigin;
+  const siteOrigin = stage.dataset.siteOrigin || location.origin;
   const coverHtml = stage.innerHTML;
   let activePlayer = null;
 
@@ -46,5 +49,21 @@ if (stage && btn) {
     player.start();
   }
 
-  btn.addEventListener("click", launchEmbed);
+  btn?.addEventListener("click", launchEmbed);
+
+  copyBtn?.addEventListener("click", async () => {
+    const embedUrl = `${siteOrigin}/embed/${workId}`;
+    const canonicalUrl = `${siteOrigin}/work/${workId}?utm_source=embed&utm_medium=iframe_bar&utm_campaign=${encodeURIComponent(workId)}`;
+    const snippet = `<iframe src="${embedUrl}" width="100%" height="520" style="border:0;border-radius:12px;overflow:hidden;" allow="fullscreen; autoplay" loading="lazy" title="${title.replace(/"/g, "&quot;")} — OneHTML"></iframe>\n<p>Play <a href="${canonicalUrl}">${title}</a> on <a href="${siteOrigin}/?utm_source=embed">OneHTML</a></p>`;
+    const origText = copyBtn.textContent;
+    try {
+      await navigator.clipboard.writeText(snippet);
+      copyBtn.textContent = "✓ Copied <iframe>";
+    } catch {
+      copyBtn.textContent = "✓ Ready";
+    }
+    setTimeout(() => {
+      copyBtn.textContent = origText;
+    }, 2000);
+  });
 }

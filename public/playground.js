@@ -1,4 +1,40 @@
 // OneHTML Playground & Live Sandbox Preview Module
+import { unwrapAiHtmlArtifact, extractWorkMetaFromHtml, detectExternalNetworkUrls } from "./ai-unwrap.js?v=20261207a";
+
+const PENDING_SUBMIT_DRAFT_KEY = "onehtml.pending_submit_draft";
+const MAX_PENDING_SUBMIT_BYTES = 512 * 1024;
+
+export function savePendingSubmitDraft(code, preset = null) {
+  try {
+    const payload = JSON.stringify({ code, preset, savedAt: Date.now() });
+    if (new TextEncoder().encode(payload).length > MAX_PENDING_SUBMIT_BYTES) {
+      return false;
+    }
+    localStorage.setItem(PENDING_SUBMIT_DRAFT_KEY, payload);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function consumePendingSubmitDraft() {
+  try {
+    const raw = localStorage.getItem(PENDING_SUBMIT_DRAFT_KEY);
+    if (!raw) return null;
+    localStorage.removeItem(PENDING_SUBMIT_DRAFT_KEY);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.code !== "string" || !parsed.code.trim()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingSubmitDraft() {
+  try {
+    localStorage.removeItem(PENDING_SUBMIT_DRAFT_KEY);
+  } catch {}
+}
 export const PLAYGROUND_TEMPLATES = {
   particles: `<!DOCTYPE html>
 <html>
@@ -443,7 +479,7 @@ export function initPlaygroundState(state) {
   }
 }
 
-export function createPlaygroundUI({ state, t, icon, toast, openUpload }) {
+export function createPlaygroundUI({ state, t, icon, toast, openUpload, openVersionUpload }) {
   initPlaygroundState(state);
 
   const container = document.getElementById("preview-playground");
@@ -489,12 +525,14 @@ export function createPlaygroundUI({ state, t, icon, toast, openUpload }) {
               ${icon("download")}<span>${t("Import .html", "导入 .html")}</span>
               <input type="file" id="pg-file-input" accept=".html,.htm,text/html" hidden>
             </label>
+            <button class="playground-icon-btn" id="pg-btn-ai-paste" title="${t("Paste & unwrap Claude/GPT HTML (strips markdown fences & warns on external links)", "智能粘贴并清洗 Claude/GPT 代码（自动剥离 Markdown 围栏并检测外链）")}"><span>✨ ${t("Paste AI Code", "粘贴 AI 代码")}</span></button>
             <button class="playground-icon-btn" id="pg-btn-share" title="${t("Compress HTML into a shareable /preview#code=... snapshot link", "将当前 HTML 压缩为可分享的 /preview#code=... 快照链接")}">${icon("share")}<span>${t("Share Link", "分享链接")}</span></button>
             <button class="playground-icon-btn" id="pg-btn-copy" title="${t("Copy code", "复制代码")}">${icon("copy")}<span>${t("Copy", "复制")}</span></button>
             <button class="playground-icon-btn" id="pg-btn-clear" title="${t("Clear", "清空")}">${icon("close")}<span>${t("Clear", "清空")}</span></button>
           </div>
         </div>
 
+        <div class="pg-ai-notice" id="pg-ai-notice" hidden role="status"></div>
         <div class="editor-wrapper" id="pg-editor-dropzone">
           <textarea
             id="playground-textarea"
@@ -550,24 +588,55 @@ export function createPlaygroundUI({ state, t, icon, toast, openUpload }) {
         </div>
       </section>
     </div>
+    <details class="pg-faq-details">
+      <summary>${t("How to host Claude Artifacts, ChatGPT & Cursor HTML in OneHTML Preview", "如何将 Claude Artifacts / ChatGPT / Cursor 生成的 HTML 一键预览与托管？")}</summary>
+      <div class="pg-faq-grid">
+        <div>
+          <h4>${t("1. Smart AI Fence Unwrapping", "1. AI 代码围栏自动清洗")}</h4>
+          <p>${t("Paste directly from Claude or ChatGPT — OneHTML automatically strips ```html fences, explanatory prose, and wraps bare fragments into a valid HTML5 document.", "直接从对话窗口复制粘贴即可，系统会自动剥离 ```html 代码围栏与多余文字，并为局部片段补全标准 HTML5 外壳。")}</p>
+        </div>
+        <div>
+          <h4>${t("2. Zero-Trust Sandbox Execution", "2. 双域零信任安全沙箱")}</h4>
+          <p>${t("Your preview runs on an isolated sandbox domain with strict CSP (connect-src 'none'). External CDN scripts are blocked for privacy and offline portability.", "预览代码运行在独立沙箱域名下并启用严格 CSP（禁用外网请求），保障隐私与单文件离线可移植性。")}</p>
+        </div>
+        <div>
+          <h4>${t("3. Instant Snapshot vs Permanent /work Link", "3. 即时快照链接 vs 永久托管页")}</h4>
+          <p>${t("Click Share Link for an instant /preview#code= URL, or click Submit to auto-fill title & category and publish a permanent /work/:slug & /embed/:id page.", "点击「分享链接」生成免登录代码快照，或点击「一键投稿」自动提取标题与分类发布永久 /work/:slug 与可嵌入 /embed/:id 页面。")}</p>
+        </div>
+      </div>
+    </details>
   `;
 
-  bindPlaygroundEvents({ state, t, icon, toast, openUpload });
+  bindPlaygroundEvents({ state, t, icon, toast, openUpload, openVersionUpload });
   renderWorkBanner({ state, t, icon });
   executeRender({ state, t });
 }
 
+function isWorkEditableByUser(w, state) {
+  if (!w) return false;
+  if (w.canEdit) return true;
+  if (!state?.user) return false;
+  return state.user.role === "admin" || (w.author_id && state.user.id === w.author_id);
+}
+
 export function renderWorkBanner({ state, t, icon }) {
   const banner = document.getElementById("pg-work-banner");
-  if (!banner) return;
+  const submitSpan = document.querySelector("#pg-btn-submit span");
   const w = state.playground?.activeWork;
+  const editable = isWorkEditableByUser(w, state);
+  if (submitSpan) {
+    submitSpan.textContent = editable
+      ? t("Save update", "保存修改")
+      : t("Submit", "一键投稿");
+  }
+  if (!banner) return;
   if (!w) {
     banner.hidden = true;
     banner.innerHTML = "";
     return;
   }
   banner.hidden = false;
-  banner.innerHTML = `<div class="pg-work-banner-copy">${icon("code")}<span>${t("Debugging work:", "正在调试作品：")} <strong>${escapeHtml(w.title)}</strong></span></div><a class="playground-icon-btn" href="/work/${encodeURIComponent(w.id)}">${t("Back to work page", "返回作品详情页")}</a>`;
+  banner.innerHTML = `<div class="pg-work-banner-copy">${icon("code")}<span>${editable ? t("Editing work:", "正在编辑作品：") : t("Debugging work:", "正在调试作品：")} <strong>${escapeHtml(w.title)}</strong></span></div><div class="pg-draft-actions">${editable ? `<button type="button" class="button button-primary" id="pg-btn-save-edit">${icon("code")}<span>${t("Save changes to work", "保存修改到原作品")}</span></button><button type="button" class="button button-outline" id="pg-btn-remix-edit">${t("Save as new Remix", "另存为新作品 (Remix)")}</button>` : ""}<a class="playground-icon-btn" href="/work/${encodeURIComponent(w.id)}">${t("Back to work page", "返回作品详情页")}</a></div>`;
 }
 
 export async function loadSharedCodeFromHash({ hash = location.hash, state, t, icon, toast }) {
@@ -665,12 +734,14 @@ export async function loadWorkIntoPlayground({ workId, workObj, state, t, icon, 
       state.playground.dirtyDraft = false;
       state.playground.activeWork = {
         id: workId,
+        author_id: workObj?.author_id ?? versionsData.author_id ?? null,
+        canEdit: Boolean(versionsData.can_submit),
         title: displayTitle,
         origTitle,
-        category: workObj?.category || "game",
-        credit: workObj?.credit || "",
-        license: workObj?.license || targetVersion?.license || "",
-        source_url: workObj?.source_url || targetVersion?.source_url || "",
+        category: workObj?.category || versionsData.category || "game",
+        credit: workObj?.credit || versionsData.credit || "",
+        license: workObj?.license || targetVersion?.license || versionsData.license || "",
+        source_url: workObj?.source_url || targetVersion?.source_url || versionsData.source_url || "",
       };
       savePlaygroundDraft("");
       const textarea = document.getElementById("playground-textarea");
@@ -755,6 +826,21 @@ export function executeRender({ state, t }) {
   }
 
   const code = (state.playground.code || "").trim();
+  const aiNotice = document.getElementById("pg-ai-notice");
+  if (aiNotice) {
+    const extUrls = code ? detectExternalNetworkUrls(code) : [];
+    if (extUrls.length) {
+      aiNotice.hidden = false;
+      aiNotice.className = "pg-ai-notice is-warning";
+      aiNotice.textContent = t(
+        `Detected ${extUrls.length} external URL(s) (e.g. ${extUrls[0]}) — sandbox blocks network calls (connect-src none), so external CDN scripts will fail or render a blank screen. Inline them instead.`,
+        `检测到 ${extUrls.length} 个外链资源（如 ${extUrls[0]}）— 零信任沙箱禁用外网请求，外部 CDN 脚本会加载失败导致黑屏，请改为内联代码。`
+      );
+    } else if (!aiNotice.dataset.keepMsg) {
+      aiNotice.hidden = true;
+      aiNotice.textContent = "";
+    }
+  }
   if (!code) {
     container.innerHTML = `
       <div class="pg-standby-placeholder">
@@ -843,12 +929,14 @@ export function executeRender({ state, t }) {
   container.appendChild(frame);
 }
 
-function bindPlaygroundEvents({ state, t, icon, toast, openUpload }) {
+function bindPlaygroundEvents({ state, t, icon, toast, openUpload, openVersionUpload }) {
   const textarea = document.getElementById("playground-textarea");
   const dropzone = document.getElementById("pg-editor-dropzone");
   const fileInput = document.getElementById("pg-file-input");
   const templateSelect = document.getElementById("playground-template-select");
   const btnRun = document.getElementById("pg-btn-run");
+  const btnAiPaste = document.getElementById("pg-btn-ai-paste");
+  const aiNotice = document.getElementById("pg-ai-notice");
   const btnShare = document.getElementById("pg-btn-share");
   const btnCopy = document.getElementById("pg-btn-copy");
   const btnClear = document.getElementById("pg-btn-clear");
@@ -928,6 +1016,77 @@ function bindPlaygroundEvents({ state, t, icon, toast, openUpload }) {
       }, 400);
     }
   }
+
+  function showAiNotice(result) {
+    if (!aiNotice) return;
+    const msgs = [];
+    if (result.strippedFence) {
+      msgs.push(t("Stripped Markdown fences/prose from AI output.", "已自动剥离 AI 回复中的 Markdown 代码围栏与说明文字。"));
+    }
+    if (result.wrappedShell) {
+      msgs.push(t("Wrapped partial snippet in a responsive HTML5 shell.", "已为局部片段自动补全响应式 HTML5 文档外壳。"));
+    }
+    if (result.hasExternalNetwork) {
+      msgs.push(t(`Detected ${result.externalUrls.length} external URL(s) — sandbox blocks network calls (connect-src 'none').`, `检测到 ${result.externalUrls.length} 个外链资源 — 零信任沙箱已禁用外网请求（connect-src 'none'）。`));
+    }
+    if (!msgs.length) {
+      aiNotice.hidden = true;
+      aiNotice.textContent = "";
+      return;
+    }
+    aiNotice.hidden = false;
+    aiNotice.className = result.hasExternalNetwork ? "pg-ai-notice is-warning" : "pg-ai-notice";
+    aiNotice.textContent = msgs.join(" ");
+  }
+
+  function applyUnwrappedCode(rawText, { onlyIfWrapped = false } = {}) {
+    const result = unwrapAiHtmlArtifact(rawText);
+    if (onlyIfWrapped && !result.strippedFence && !result.wrappedShell) {
+      if (result.hasExternalNetwork) showAiNotice(result);
+      return false;
+    }
+    state.playground.code = result.html;
+    state.playground.dirtyDraft = true;
+    state.playground.activeWork = null;
+    savePlaygroundDraft(result.html);
+    renderWorkBanner({ state, t, icon });
+    textarea.value = result.html;
+    updateSizeBadge(result.html);
+    executeRender({ state, t });
+    showAiNotice(result);
+    return true;
+  }
+
+  textarea.addEventListener("paste", (e) => {
+    const pasted = e.clipboardData?.getData("text/plain");
+    if (!pasted) return;
+    const replacingAll =
+      !textarea.value.trim() ||
+      (textarea.selectionStart === 0 && textarea.selectionEnd === textarea.value.length);
+    if (!replacingAll) return;
+    if (applyUnwrappedCode(pasted, { onlyIfWrapped: true })) {
+      e.preventDefault();
+      toast(t("AI HTML unwrapped and rendered!", "已自动清洗 AI 代码并渲染预览！"));
+    }
+  });
+
+  btnAiPaste?.addEventListener("click", async () => {
+    let raw = "";
+    try {
+      raw = await navigator.clipboard.readText();
+    } catch {
+      raw = "";
+    }
+    if (!raw || !raw.trim()) {
+      raw = textarea.value;
+    }
+    if (!raw || !raw.trim()) {
+      toast(t("Clipboard is empty. Paste AI code into the editor first.", "剪贴板为空，请先复制 AI 代码或直接粘贴到编辑器。"));
+      return;
+    }
+    applyUnwrappedCode(raw, { onlyIfWrapped: false });
+    toast(t("AI HTML cleaned & ready in sandbox!", "AI 代码已清洗并在沙箱运行！"));
+  });
 
   textarea.addEventListener("input", triggerInput);
 
@@ -1052,7 +1211,7 @@ function bindPlaygroundEvents({ state, t, icon, toast, openUpload }) {
     toast(t("Downloading onehtml-playground.html…", "正在下载单文件 HTML…"));
   });
 
-  btnSubmit?.addEventListener("click", () => {
+  function submitAsNewOrRemix() {
     const code = state.playground.code || "";
     if (!code.trim()) {
       toast(t("Please write or paste code first.", "请先编写或粘贴 HTML 代码。"));
@@ -1063,13 +1222,13 @@ function bindPlaygroundEvents({ state, t, icon, toast, openUpload }) {
       toast(t("The HTML file must be smaller than 2 MB.", "HTML 文件不能超过 2 MB。"));
       return;
     }
-    let remixPreset = null;
+    let uploadPreset = null;
     const origWork = state.playground.activeWork;
     if (origWork && origWork.id) {
       const fullWork = state.works?.find((w) => w.id === origWork.id) || origWork;
       const origTitle = origWork.origTitle || origWork.title || fullWork.title || origWork.id;
       const origSourceUrl = fullWork.source_url || origWork.source_url || "";
-      remixPreset = {
+      uploadPreset = {
         id: origWork.id,
         title: `${origTitle} (Remix)`.slice(0, 80),
         category: fullWork.category || origWork.category || "game",
@@ -1080,9 +1239,49 @@ function bindPlaygroundEvents({ state, t, icon, toast, openUpload }) {
         adaptation_note: `Remixed from "${origTitle}" (${location.origin}/work/${origWork.id}) in OneHTML Live Playground.`,
         source_note: origSourceUrl ? `Original upstream source: ${origSourceUrl}` : "",
       };
+    } else {
+      const extracted = extractWorkMetaFromHtml(code);
+      uploadPreset = {
+        title: extracted.title || "",
+        description: extracted.description || "",
+        category: extracted.category || "visual",
+        isExtractedMeta: true,
+      };
+    }
+    if (!state.user) {
+      savePendingSubmitDraft(code, uploadPreset);
+      toast(t("Draft saved locally! Sign in to auto-fill and publish.", "代码与元数据已暂存本地！登录后将自动回填投稿表单。"));
     }
     if (typeof openUpload === "function") {
-      openUpload(null, code, remixPreset);
+      openUpload(null, code, uploadPreset);
+    }
+  }
+
+  function submitCurrentWorkOrNew() {
+    const code = state.playground.code || "";
+    if (!code.trim()) {
+      toast(t("Please write or paste code first.", "请先编写或粘贴 HTML 代码。"));
+      return;
+    }
+    const byteLength = new TextEncoder().encode(code).length;
+    if (byteLength > MAX_HTML_BYTES) {
+      toast(t("The HTML file must be smaller than 2 MB.", "HTML 文件不能超过 2 MB。"));
+      return;
+    }
+    const origWork = state.playground.activeWork;
+    if (origWork && origWork.id && isWorkEditableByUser(origWork, state) && typeof openVersionUpload === "function") {
+      openVersionUpload(origWork.id, code);
+      return;
+    }
+    submitAsNewOrRemix();
+  }
+
+  btnSubmit?.addEventListener("click", submitCurrentWorkOrNew);
+  document.getElementById("pg-work-banner")?.addEventListener("click", (e) => {
+    if (e.target.closest("#pg-btn-save-edit")) {
+      submitCurrentWorkOrNew();
+    } else if (e.target.closest("#pg-btn-remix-edit")) {
+      submitAsNewOrRemix();
     }
   });
 }

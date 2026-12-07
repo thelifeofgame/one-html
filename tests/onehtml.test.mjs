@@ -8,6 +8,7 @@ import { openStore } from "../scripts/local-store.mjs";
 import { importCollection } from "../scripts/import-collection.mjs";
 import { TOPIC_SEO_CONFIG, LEADERBOARD_SEO_CONFIG, TOPIC_LIST } from "../src/topics-meta.js";
 import { encodePlaygroundCode, decodePlaygroundCode } from "../public/playground.js";
+import { unwrapAiHtmlArtifact, extractWorkMetaFromHtml, detectExternalNetworkUrls } from "../public/ai-unwrap.js";
 
 const origin = "https://onehtmlapp.com";
 const sandboxOrigin = "https://sandbox.onehtmlapp.com";
@@ -67,6 +68,10 @@ test("TOPIC_SEO_CONFIG and LEADERBOARD_SEO_CONFIG meet Day 5 schema requirements
     "physics-simulation",
     "webaudio-synth",
     "dev-productivity",
+    "weekend-arcade",
+    "ai-physics-lens",
+    "geek-miracles",
+    "zero-upload-devkit",
   ];
   assert.deepEqual(Object.keys(TOPIC_SEO_CONFIG), expectedSlugs);
   assert.ok(!TOPIC_SEO_CONFIG["webaudio-synth"].workIds.includes("little-piano"), "webaudio-synth must not contain dead ID little-piano");
@@ -211,4 +216,46 @@ test("encodePlaygroundCode and decodePlaygroundCode roundtrip deflate-raw + Base
     () => decodePlaygroundCode("#code=!!!invalid_deflate_payload!!!"),
     "Malformed compressed payload must throw an error cleanly",
   );
+});
+
+test("unwrapAiHtmlArtifact and extractWorkMetaFromHtml cleanly strip markdown fences, wrap fragments, detect external URLs, and infer metadata", () => {
+  const claudeOutput = `Sure! Here is a complete retro arcade game for you:
+\`\`\`html
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Neon Star Blaster</title>
+  <meta name="description" content="A fast arcade space shooter game with score tracking and boss waves.">
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script>let score = 0; let playerX = 10;</script>
+</body>
+</html>
+\`\`\`
+Let me know if you want changes!`;
+
+  const res = unwrapAiHtmlArtifact(claudeOutput);
+  assert.equal(res.strippedFence, true);
+  assert.equal(res.wrappedShell, false);
+  assert.equal(res.hasExternalNetwork, false);
+  assert.match(res.html, /^<!DOCTYPE html>/i);
+  assert.doesNotMatch(res.html, /Sure! Here is/);
+
+  const meta = extractWorkMetaFromHtml(res.html);
+  assert.equal(meta.title, "Neon Star Blaster");
+  assert.match(meta.description, /space shooter game/);
+  assert.equal(meta.category, "game");
+
+  const fragment = `<canvas id="art"></canvas><script>const ctx = art.getContext("2d");</script>`;
+  const fragRes = unwrapAiHtmlArtifact(fragment);
+  assert.equal(fragRes.wrappedShell, true);
+  assert.match(fragRes.html, /^<!DOCTYPE html>/i);
+  assert.match(fragRes.html, /<\/html>$/i);
+
+  const extHtml = `<!doctype html><html><head><title>CSV SQL Formatter Tool</title></head><body><textarea></textarea><script src="https://cdn.example.com/lib.js"></script><svg xmlns="http://www.w3.org/2000/svg"></svg></body></html>`;
+  const extUrls = detectExternalNetworkUrls(extHtml);
+  assert.deepEqual(extUrls, ["https://cdn.example.com/lib.js"]);
+  const toolMeta = extractWorkMetaFromHtml(extHtml);
+  assert.equal(toolMeta.category, "tool");
 });

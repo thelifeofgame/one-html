@@ -1332,3 +1332,115 @@ test("frontend app.js and playground.js implement canonical /work/:id navigation
   assert.match(pgSource, /variant:\s*"adapted"/);
   assert.match(pgSource, /2 \* 1024 \* 1024/);
 });
+
+test("PATCH /api/works/:id and admin publish_now support editing existing code and metadata safely", async (t) => {
+  const f = await fixture(t);
+  const admin = await f.account("admin_editor");
+  const owner = await f.account("owner_editor");
+  const stranger = await f.account("stranger_editor");
+
+  await f.store.DB.prepare("UPDATE users SET role='admin' WHERE id=?")
+    .bind(admin.id)
+    .run();
+
+  const created = await (
+    await f.submit(owner, {
+      title: "Original Utility",
+      description: "First version of an interactive single-file utility.",
+      category: "tool",
+      html: "<!doctype html><title>v1</title><body>v1</body>",
+    })
+  ).json();
+  await approve(f, admin, created.id, created.version_id);
+
+  // Stranger cannot PATCH metadata
+  const deniedPatch = await f.request(`/api/works/${created.id}`, {
+    method: "PATCH",
+    cookie: stranger.cookie,
+    body: { title: "Hijacked" },
+  });
+  assert.equal(deniedPatch.status, 403);
+
+  // Owner can PATCH metadata immediately
+  const ownerPatch = await f.request(`/api/works/${created.id}`, {
+    method: "PATCH",
+    cookie: owner.cookie,
+    body: {
+      title: "Edited Utility Title",
+      description: "Updated detailed description explaining edited features.",
+      category: "visual",
+      credit: "Owner Studio",
+      license: "MIT",
+      source_url: "https://example.test/updated-utility",
+    },
+  });
+  assert.equal(ownerPatch.status, 200);
+  const patchedData = await ownerPatch.json();
+  assert.equal(patchedData.work.title, "Edited Utility Title");
+  assert.equal(patchedData.work.category, "visual");
+
+  // Reflected in public /api/works and /api/works/:id/versions
+  const catalog = await (await f.request("/api/works")).json();
+  const listed = catalog.works.find((w) => w.id === created.id);
+  assert.equal(listed.title, "Edited Utility Title");
+  assert.equal(listed.category, "visual");
+  assert.equal(listed.credit, "Owner Studio");
+
+  const versionsInfo = await (
+    await f.request(`/api/works/${created.id}/versions`, { cookie: owner.cookie })
+  ).json();
+  assert.equal(versionsInfo.description, "Updated detailed description explaining edited features.");
+  assert.equal(versionsInfo.category, "visual");
+  assert.equal(versionsInfo.author_id, owner.id);
+
+  // Non-admin sending publish_now: true still creates a pending version and keeps v1 live
+  const ownerUpdate = await f.request(`/api/works/${created.id}/versions`, {
+    method: "POST",
+    cookie: owner.cookie,
+    body: {
+      html: "<!doctype html><title>v2</title><body>v2 pending</body>",
+      publish_now: true,
+    },
+  });
+  assert.equal(ownerUpdate.status, 201);
+  const ownerUpdateData = await ownerUpdate.json();
+  assert.equal(ownerUpdateData.status, "pending");
+  assert.match(await (await f.play(created.id)).text(), /v1/);
+
+  // Admin sending publish_now: true publishes immediately and archives previous versions
+  const adminUpdate = await f.request(`/api/works/${created.id}/versions`, {
+    method: "POST",
+    cookie: admin.cookie,
+    body: {
+      html: "<!doctype html><title>v3</title><body>v3 live</body>",
+      publish_now: true,
+    },
+  });
+  assert.equal(adminUpdate.status, 201);
+  const adminUpdateData = await adminUpdate.json();
+  assert.equal(adminUpdateData.status, "published");
+  assert.match(await (await f.play(created.id)).text(), /v3 live/);
+});
+
+test("modal forms do not use data-work click delegation trigger and expose edit code controls", async () => {
+  const appSource = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.doesNotMatch(appSource, /<form[^>]*\sdata-work=/);
+  assert.match(appSource, /id="showcase-comment-form"[^>]*data-work-id=/);
+  assert.match(appSource, /id="report-form"[^>]*data-work-id=/);
+  assert.match(appSource, /data-work-id=/);
+  assert.match(appSource, /a\[data-work\],button\[data-work\]/);
+  assert.match(appSource, /data-version-upload/);
+  assert.match(appSource, /upload-external-warning/);
+});
+
+test("Day 10: share panel uses self-hosted live SVG badge and guest local favorites work without login", async () => {
+  const appSource = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.doesNotMatch(appSource, /img\.shields\.io/, "Share panel must replace shields.io with self-hosted SVG badge");
+  assert.match(appSource, /\/badge\/\$\{workId\}\.svg/);
+  assert.match(appSource, /class="share-badge-preview"/);
+  assert.match(appSource, /GUEST_SAVES_STORAGE_KEY\s*=\s*"onehtml\.guest_saves"/);
+  assert.match(appSource, /function readGuestSaves\(\)/);
+  assert.match(appSource, /function writeGuestSave\(workId, active\)/);
+  assert.match(appSource, /operation !== "like" && operation !== "save" && !requireUser\(\)/);
+  assert.match(appSource, /class="guest-space-banner"/);
+});

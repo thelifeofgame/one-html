@@ -139,3 +139,35 @@
 - **验证与发布**：
   - `npm run check`、`npm test`（**66/66** 全部通过）与 `npm run cf:check` 全绿通过。
   - 本地主站（`https://onehtmlapp.com`，tmux `onehtml`）与 Cloudflare 生产节点（`https://onehtml.onehtml.workers.dev` / `https://sandbox.onehtmlapp.com`）双端部署完成：双端均返回 **28 款**（`game: 10, visual: 9, tool: 9`）、首页 SSR 输出 `28` 张 `data-ssr-work` 卡片、`/sitemap.xml` **39 条** URL、`/work/daily-grid-tactics` 返回 `200 OK`，IndexNow 全量推送 39 条 URL 返回 `200 OK`。
+
+---
+
+## 2026-11-29 (Day 9 · 周日；2026-12-07 随 Day 10 一并归档推送至 `origin/main`)
+- **已落地交付项（含当晚代码修改功能增强与 12/07 上午周度技术 SEO 修复）**：
+  1. **第 29 款作品 `glsl-raymarching-studio`（ShaderToy Studio）**：零外部依赖 `<40KB` WebGL2/WebGL1 SDF 光线步进工作台（6 套 3D 数学场景、实时 GLSL 编辑器、内置 Web Audio FFT 合成器、沙箱安全 4KB 动态壁纸源码复制与 PNG 渲染帧导出），配 `1200×630` 封面图 `/covers/glsl-raymarching-studio.png` 与双语 SEO 元数据。
+  2. **`/launch` 首发商业化直达大厅 + `/collections/:slug` 301 重定向 + `/preview` AI Artifact 智能剥离**：支持游客免登录认领首发月免费 7 天置顶及 Pro 候补登记（零扣款），`/preview` 支持自动剥离 Markdown 代码块并预填发布表单，`/embed/:id` 新增底部裂变复制与 Remix 栏，新增 `scripts/sync-catalog-meta.mjs` 与 `src/catalog-meta.js`。
+  3. **全链路「修改代码与作品信息」与弹窗修复**：新增 `PATCH /api/works/:id`、管理员 `publish_now` 直发通道、表单 `data-work-id` 防回跳修复、`.player-actions` 排版防溢出及外链 CDN CSP 告警；12/07 上午周度 SEO 巡检补充 155 字符精准 `metaDescription` 与低质投稿质量门禁（`noindex, nofollow` + 移出 Sitemap/RSS/llms.txt）。
+  4. **外发战包**：`docs/launch-pack-2026-11-29.md`。
+
+---
+
+## 2026-12-07 (Day 10 · 周一)
+- **巡检快照与审批状态**：
+  - 巡检基线：主站（`https://onehtmlapp.com`）与 Cloudflare 节点（`https://onehtml.onehtml.workers.dev`）均 `200 OK` 且对齐（29 款精选作品，`game: 10, visual: 10, tool: 9`，45 条 Sitemap URL，待审与举报均为 0）；累计访问 `20,674`（7 日 `+180`）、累计试玩 `107`（7 日 `+60`）、点赞 `1`、收藏 `0`。
+  - 审批人：`@香港老大` 批准执行 Day 10 全部 3 项提案（含沙箱导出降级、`badge` 保留字与 `wrangler.json` 路由放行、SVG 严格 XML 转义与 `X-Robots-Tag: noindex`、游客本地收藏边界及成员模型异常接管授权）。
+  - 团队异常记录：本轮同步派单的 `OneHTML内容策展官`、`OneHTML研发工程师`、`OneHTML增长官` 仍因绑定模型 `gemini-4-argon` 在当前认证方式下不可用（`0` 次工具调用）而启动失败，按批示由 `OneHTML项目负责人` 全链路接管开发、验证与双端部署闭环。
+- **已落地交付项**：
+  1. **提案 1：第 30 款零依赖单文件精品工具 `oklch-wcag-palette-lab`（拉齐 `10/10/10` 里程碑）**：
+     - 开发并上线 `collections/sources/oklch-wcag-palette-lab.html`（`48,546 B`，`0` 外链，MIT）：纯原生 Oklab/OKLCH 11 阶感知色板生成器（`50–950`）与 18 步二分 sRGB 色域钳位、WCAG 2.1 AA/AAA + APCA Lc 实时对比度矩阵、4 种内联 SVG 色盲视觉模拟（CVD）、明暗主题 UI 实时预览，以及沙箱安全的页内代码预览 + 一键复制（含 `<textarea>` 选区降级）导出 `Tailwind v4 @theme` / `CSS :root` / `Tailwind v3` / `JSON Design Tokens`。
+     - 配齐 `1200×630` PNG 封面图 `/covers/oklch-wcag-palette-lab.png`、双语 SEO 元数据（`metaDescription` 151 字符 `<= 155`）、收录入 `/topics/dev-productivity` 与 `/topics/zero-upload-devkit`，同步更新 `collections/catalog.json`、`src/catalog-meta.js` 与 `curation/daily/2026-12-07-oklch-wcag-palette-lab.json`。
+     - 全库精选作品精确达成 **30 款（`game: 10, visual: 10, tool: 10`）**，`/sitemap.xml` 扩容至 **46 条** URL，已通过 `scripts/ping-indexnow.mjs` 向 IndexNow 推送全量 46 条 URL（返回 `HTTP 200 OK`）。
+  2. **提案 2：自有动态 SVG 徽章（`GET/HEAD /badge/:id.svg`）+ 游客免登录本地收藏夹**：
+     - `src/worker.js` 将 `"badge"` 加入 `RESERVED_WORK_SLUGS`，`wrangler.json` 将 `"/badge/*"` 加入 `assets.run_worker_first`；新增 `GET/HEAD /badge/:id.svg` 路由，仅面向已发布作品动态渲染含实时试玩数与 KB 体积的扁平圆角 SVG（全字段 `xmlEscape` 防注入，返回 `Content-Type: image/svg+xml; charset=utf-8`、`Cache-Control: public, max-age=300`、`X-Robots-Tag: noindex`，兼容历史 UUID 301 重定向，沙盒域严格返回 `404` + `noindex`）。
+     - `public/app.js`、`public/styles.css` 将分享面板的 `img.shields.io` 全面替换为同源 `/badge/:id.svg` 并内置 `<img class="share-badge-preview">` 实时预览（完全满足 `mainCsp` 的 `img-src 'self' data:`）。
+     - `public/app.js` 新增 `onehtml.guest_saves` 本地收藏读写封装，放开游客状态下的 `interact(workId, "save")` 与 `/#saved`（`favorites` 标签）展示与计数，仅对「我的投稿 / 赞助申请」保留登录引导；静态资源版本同步刷新至 `?v=20261207a`。
+  3. **提案 3：周一 30 款里程碑外发战包与 `origin/main` 工程收口**：
+     - 产出即贴即用周一外发战包 `docs/launch-pack-2026-12-07.md`（Show HN、Reddit `r/webdev`/`r/Frontend`/`r/ClaudeAI`/`r/SideProject`、X 5-Tweet Thread、V2EX，仅落盘交付，未自动外发）。
+     - 补齐 Day 9 & Day 10 台账并完成全量代码与资产规整提交推送至 GitHub `main` 分支。
+- **验证与发布**：
+  - `npm run check`、`node --check public/playground.js`、`npm test`（**75/75** 全部通过）与 `npm run cf:check` 全绿通过。
+  - 本地主站（`https://onehtmlapp.com`，`onehtml.service`）与 Cloudflare 生产节点（`https://onehtml.onehtml.workers.dev` / `https://sandbox.onehtmlapp.com`）双端更新上线并完成真机内置浏览器实测：30 款作品（`10/10/10`）、`/badge/oklch-wcag-palette-lab.svg` 实时同源预览（`203×22` 零 CSP 报错）、`oklch-wcag-palette-lab` 隔离沙箱正常启动、游客收藏刷新 `/#saved` 持久化均验证无误。

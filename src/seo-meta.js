@@ -54,6 +54,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "canvas-tetris": {
+    metaDescription: "Play Neon Canvas Tetris online in a single-file HTML5 arcade game with vanilla JS, crisp geometric rendering, zero latency, and touch controls.",
     tags: ["#Canvas", "#HTML5Game", "#JavaScript", "#Arcade", "#HTML5", "#SingleFileHTML"],
     sentences: [
       "Neon Canvas Tetris is a fast, responsive implementation of the classic block-stacking arcade puzzle, built entirely using native HTML5 Canvas 2D and vanilla JavaScript.",
@@ -216,6 +217,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "london-railway": {
+    metaDescription: "Explore London Dream Railway, a 3D Three.js miniature diorama of London with toy trains, Thames boats, and first-person driver mode in one HTML file.",
     tags: ["#ThreeJS", "#WebGL", "#Simulation", "#3DScene", "#AIWebApps", "#SingleFileHTML"],
     sentences: [
       "London Dream Railway is an enchanting 3D miniature diorama of London featuring running toy trains, River Thames boats, and historic architectural landmarks.",
@@ -405,6 +407,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "cellular-automata-sandbox": {
+    metaDescription: "Run Conway's Game of Life, Brian's Brain, and Langton's Ant at 60fps in a zero-dependency single-file HTML5 cellular automata sandbox.",
     tags: ["#ClaudeArtifacts", "#Canvas", "#CellularAutomata", "#Simulation", "#GenerativeArt", "#SingleFileHTML"],
     sentences: [
       "Procedural Cellular Automata Sandbox is a zero-dependency single-file HTML5 simulation laboratory integrating Conway's Game of Life, Brian's Brain, and Langton's Ant.",
@@ -486,6 +489,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "gravity-particle-constellation": {
+    metaDescription: "Interact with Gravity, a 2.2KB single-file HTML5 Canvas 2D particle physics and glowing star constellation experiment by community creator 孙猛.",
     tags: ["#Canvas", "#ParticleSystem", "#GenerativeArt", "#Interactive", "#HTML5", "#SingleFileHTML"],
     sentences: [
       "Gravity (Particle Constellation) is an interactive HTML5 Canvas 2D particle physics and geometric constellation experiment created by community contributor 孙猛.",
@@ -648,6 +652,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "jwt-diff-cron-swissknife": {
+    metaDescription: "DevKnife is a 4-in-1 offline single-file HTML5 developer tool for JWT inspection, Myers code diff, 5-field Cron simulation, and Web Crypto codecs.",
     tags: ["#WebTool", "#DevTools", "#JWT", "#Crypto", "#Productivity", "#SingleFileHTML"],
     sentences: [
       "DevKnife is a 4-in-1 offline developer utility suite combining a JWT inspector, a Myers LCS code diff viewer, a 5-field Cron schedule simulator, and a Web Crypto codec workbench in one HTML file.",
@@ -675,6 +680,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   reap: {
+    metaDescription: "Reap is an open-source macOS/Windows utility that cleans leftover dev servers, ports, browsers, and git worktrees from Claude Code, Codex & Cursor.",
     officialUrl: "https://reap.onehtmlapp.com/",
     tags: ["#WebTool", "#DevTools", "#AIWebApps", "#OpenSource", "#ProcessCleaner", "#SingleFileHTML"],
     sentences: [
@@ -703,6 +709,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "micro-transformer-viz": {
+    metaDescription: "Explore NanoGPT Attention Lens, an interactive single-file HTML5 Transformer multi-head self-attention and Q/K/V tensor visualizer with live sampling.",
     tags: ["#Canvas", "#AIWebApps", "#Transformer", "#MachineLearning", "#DataViz", "#SingleFileHTML"],
     sentences: [
       "NanoGPT Attention Lens is an interactive zero-dependency Transformer self-attention and Q/K/V tensor interpretability sandbox packed into a single HTML file.",
@@ -756,7 +763,122 @@ export const CURATED_WORK_METADATA = {
       "内置一键复制 Wordle 风格 Emoji 战术战报与导出 1200×630 战绩分享海报",
     ],
   },
+  "glsl-raymarching-studio": {
+    metaDescription: "ShaderToy Studio is a <40KB single-file WebGL GLSL SDF raymarching IDE with built-in WebAudio FFT reactivity and 4KB HTML live wallpaper export.",
+      "tags": [
+          "#WebGL",
+          "#GLSL",
+          "#Raymarching",
+          "#GenerativeArt",
+          "#WebAudio",
+          "#SingleFileHTML"
+      ],
+      "sentences": [
+          "ShaderToy Studio is a zero-dependency WebGL2 and WebGL1 signed distance field (SDF) raymarching workbench and audio-reactive visualizer packed into a single HTML file under 40KB.",
+          "It comes preloaded with six mathematical 3D shader scenes—Cyberpunk Mandelbulb Fractal, Singularity Black Hole Gravitational Lensing, Infinite Synthwave Canyon, Liquid Chrome Metaballs, Quantum Octahedron Matrix, and Bioluminescent Gyroid Coral Reef.",
+          "A built-in procedural Web Audio API bass and arpeggio synthesizer feeds a real-time AnalyserNode FFT spectrum directly into u_bass and u_treble shader uniforms without requiring microphone permissions or external audio files.",
+          "Developers and digital artists can hot-edit GLSL fragment shaders with instant compilation diagnostics, tweak four live uniform sliders (speed, FOV, bloom, color phase), and orbit the 3D camera via mouse or touch.",
+          "With one click, users can export their customized creation as a standalone ~3.2KB single-file HTML5 live wallpaper or capture high-contrast PNG snapshots with full clipboard and Data URL fallbacks inside OneHTML's strict zero-trust sandbox."
+      ],
+      "sentences_zh": [
+          "ShaderToy Studio 是一款完整封装在不足 40KB 单文件 HTML 中的零依赖 WebGL2/WebGL1 距离场光线步进（SDF Raymarching）实时着色器工作台与音频响应视觉实验室。",
+          "作品内置 6 套纯数学公式驱动的 3D 殿堂级场景：赛博曼德球三维分形、奇点黑洞相对论引力透镜与吸积盘、无尽合成波霓虹峡谷、平滑布尔液态金属融球、量子八面体无限折叠晶格，以及深海生物发光三周期极小曲面珊瑚。",
+          "针对零信任沙箱禁用麦克风与外网的安全边界，工作台内置基于原生 Web Audio API 的程序化合成器与 AnalyserNode 实时 FFT 频谱分析器，点击即可将低音脉冲（u_bass）与高频泛音（u_treble）注入三维着色器。",
+          "极客与创作者可在右侧编辑器实时热修改 GLSL 片段着色器源码并获得编译报错反馈，同时通过 4 个核心 Uniform 滑块（时间流速、镜头焦距、辉光强度、色彩相位）实时重塑光影。",
+          "内置沙箱双保险导出引擎：支持一键生成并复制约 3.2KB 的独立自包含 HTML 动态壁纸源码，或导出高清 PNG 渲染帧预览图，在无下载权限的严格隔离沙箱中依然实现零报错创作闭环。"
+      ],
+      "highlights": [
+          "6 Procedural 3D SDF Raymarching Scenes & Live GLSL Editor",
+          "Built-in Web Audio API Synth & Real-Time FFT Uniforms (u_bass / u_treble)",
+          "One-Click ~3.2KB Standalone HTML Live Wallpaper & PNG Frame Exporter"
+      ],
+      "highlights_zh": [
+          "内置 6 套纯数学 3D SDF 光线步进预设与 GLSL 实时热编译编辑器",
+          "纯内置 Web Audio 合成器 + AnalyserNode FFT 实时高低频着色器律动驱动",
+          "支持一键导出 ~3.2KB 独立 HTML 动态壁纸源码与 PNG 渲染帧（沙箱双保险零报错）"
+      ]
+  },
+  "oklch-wcag-palette-lab": {
+    "metaDescription": "Generate perceptual 11-step OKLCH color scales with WCAG 2.1 AA/AAA & APCA contrast checks, CVD simulation, and Tailwind v4 export in one offline HTML.",
+    "tags": [
+        "#OKLCH",
+        "#WCAG",
+        "#TailwindCSS",
+        "#DesignTokens",
+        "#Accessibility",
+        "#SingleFileHTML"
+    ],
+    "sentences": [
+        "OKLCH & WCAG Palette Lab is a zero-dependency single-file perceptual color scale generator and accessibility contrast workbench engineered for modern UI teams.",
+        "Powered by native Oklab and OKLCH color-space mathematics with 18-step binary sRGB gamut clamping, it derives balanced 50–950 scales from any brand Hex color or Hue/Chroma/Drift curve.",
+        "An interactive WCAG 2.1 AA/AAA and APCA Lc contrast inspector audits every tint and shade against light, dark, and custom surfaces in real time.",
+        "Built-in SVG color-vision deficiency (Protanopia, Deuteranopia, Tritanopia, and Grayscale) filters let designers verify cards, buttons, and focus rings across light and dark modes.",
+        "Export production-ready Tailwind v4 @theme blocks, CSS custom properties, Tailwind v3 configs, or JSON design tokens via sandbox-safe in-page copy with zero external network calls."
+    ],
+    "sentences_zh": [
+        "OKLCH & WCAG 调色板实验室是一款专为前端工程师与设计系统团队打造的零依赖单文件感知色阶与无障碍对比度工作台。",
+        "内置纯原生 Oklab/OKLCH 色彩空间算法与 18 步二分 sRGB 色域钳位，支持从任意品牌 Hex 主色或色相/彩度/温度偏移曲线实时生成 50–950 均匀色阶。",
+        "实时提供 WCAG 2.1 AA/AAA 与 APCA Lc 对比度矩阵审计，直观核验每个色阶在纯白与深暗背景上的文字可读性与合规等级。",
+        "集成纯内联 SVG 色盲视觉模拟器（红/绿/蓝盲与灰度模式），并可在明暗双主题 UI 组件预览台同步验证按钮、卡片与输入框焦点态。",
+        "支持一键复制 Tailwind v4 @theme、CSS Variables、Tailwind v3 配置与 JSON Design Tokens，全程零网络请求并在严格隔离沙箱中稳定运行。"
+    ],
+    "highlights": [
+        "True Oklab/OKLCH 50–950 Perceptual Scale with sRGB Gamut Clamping",
+        "Live WCAG 2.1 AA/AAA + APCA Lc Contrast Matrix & CVD Vision Simulator",
+        "Sandbox-Safe Tailwind v4 @theme, CSS Variables & JSON Token Export"
+    ],
+    "highlights_zh": [
+        "纯原生 Oklab/OKLCH 50–950 感知均匀色阶与 sRGB 二分色域钳位",
+        "实时 WCAG 2.1 AA/AAA + APCA Lc 对比度审计与 4 种色盲视觉模拟",
+        "沙箱安全一键复制 Tailwind v4 @theme、CSS 变量与 JSON 设计令牌"
+    ]
+},
 };
+
+export function buildConciseMetaDescription(input, maxLen = 155) {
+  let raw = "";
+  if (Array.isArray(input)) {
+    const cleaned = input.map((s) => String(s || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+    raw = cleaned[0] || "";
+    if (raw && raw.length < 85 && cleaned[1]) {
+      const combined = `${raw} ${cleaned[1]}`;
+      if (combined.length <= maxLen) raw = combined;
+    }
+  } else {
+    raw = String(input || "").replace(/\s+/g, " ").trim();
+  }
+  if (!raw) return "";
+  if (raw.length <= maxLen) return raw;
+  let cut = raw.slice(0, maxLen - 3);
+  const lastSpace = cut.lastIndexOf(" ");
+  if (lastSpace >= Math.floor(maxLen * 0.55)) {
+    cut = cut.slice(0, lastSpace);
+  }
+  cut = cut.replace(/[,;:\-—\s]+$/, "");
+  return `${cut}...`;
+}
+
+export function isWorkIndexable(work) {
+  if (!work || !work.id) return false;
+  const id = String(work.id).trim();
+  if (Object.hasOwn(CURATED_WORK_METADATA, id)) return true;
+  if (/^(?:work-[a-f0-9]{6,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(id)) {
+    return false;
+  }
+  const title = String(work.title || "").replace(/\s+/g, " ").trim();
+  const desc = String(work.description || "").replace(/\s+/g, " ").trim();
+  if (title.length < 2 || desc.length < 40) return false;
+  const bareDesc = desc.replace(/[\s\p{P}\p{S}]+/gu, "").toLowerCase();
+  const bareTitle = title.replace(/[\s\p{P}\p{S}]+/gu, "").toLowerCase();
+  if (bareDesc.length < 30 || bareDesc === bareTitle) return false;
+  if (new Set(bareDesc).size < 8) return false;
+  const tokens = desc.split(/[\s,.;:!?，。；：！？、\n]+/).filter(Boolean);
+  if (tokens.length >= 4) {
+    const uniqueRatio = new Set(tokens.map((t) => t.toLowerCase())).size / tokens.length;
+    if (uniqueRatio < 0.4) return false;
+  }
+  return true;
+}
 
 export function getWorkEnrichedDetails(work) {
   const curated = CURATED_WORK_METADATA[work.id];
@@ -770,7 +892,7 @@ export function getWorkEnrichedDetails(work) {
       highlights_zh: curated.highlights_zh || [],
       descriptionFull: curated.sentences.join(" "),
       descriptionFull_zh: (curated.sentences_zh || []).join(""),
-      metaDescription: curated.sentences.slice(0, 2).join(" "),
+      metaDescription: buildConciseMetaDescription(curated.metaDescription || curated.sentences, 155),
     };
   }
 
@@ -869,6 +991,6 @@ export function getWorkEnrichedDetails(work) {
     highlights_zh,
     descriptionFull: sentences.join(" "),
     descriptionFull_zh: sentences_zh.join(""),
-    metaDescription: sentences.slice(0, 2).join(" "),
+    metaDescription: buildConciseMetaDescription(sentences, 155),
   };
 }

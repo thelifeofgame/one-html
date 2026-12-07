@@ -1,3 +1,12 @@
+import { CATALOG_CURATION_META, getCatalogWorkMeta } from "./catalog-meta.js";
+
+function workIdsForCollection(collectionSlug) {
+  return Object.entries(CATALOG_CURATION_META)
+    .filter(([, meta]) => Array.isArray(meta.collections) && meta.collections.includes(collectionSlug))
+    .sort((a, b) => (a[1].featured_rank ?? 999) - (b[1].featured_rank ?? 999))
+    .map(([id]) => id);
+}
+
 export const TOPIC_SEO_CONFIG = {
   "ai-artifacts": {
     id: "ai-artifacts",
@@ -49,6 +58,7 @@ export const TOPIC_SEO_CONFIG = {
       "canvas-tetris",
       "gravity-particle-constellation",
       "daily-grid-tactics",
+      "glsl-raymarching-studio",
     ],
     pattern: /13k|js13k|demoscene|rogue|tactics/i,
   },
@@ -75,6 +85,7 @@ export const TOPIC_SEO_CONFIG = {
       "neon-pinball-physics",
       "suika-merge-drop",
       "gravity-particle-constellation",
+      "glsl-raymarching-studio",
     ],
     pattern: /physics|simulation|fluid|sand|pinball|suika|automata|gravity/i,
   },
@@ -101,6 +112,7 @@ export const TOPIC_SEO_CONFIG = {
       "dungeon-rogue-13k",
       "suika-merge-drop",
       "daily-grid-tactics",
+      "glsl-raymarching-studio",
     ],
     pattern: /audio|synth|sound|music|piano|chiptune/i,
   },
@@ -128,10 +140,87 @@ export const TOPIC_SEO_CONFIG = {
       "web-audio-synth-studio",
       "svg-path-bezier-editor",
       "reap",
+      "glsl-raymarching-studio",
+      "oklch-wcag-palette-lab",
     ],
-    pattern: /\b(mermaid|csv|sql|jwt|cron|mindmap|regex|bezier|devtools)\b/i,
+    pattern: /\b(mermaid|csv|sql|jwt|cron|mindmap|regex|bezier|devtools|oklch|wcag|palette)\b/i,
+  },
+  "weekend-arcade": {
+    id: "weekend-arcade",
+    slug: "weekend-arcade",
+    path: "/topics/weekend-arcade",
+    label: "🕹️ Weekend Arcade",
+    label_zh: "🕹️ 周末街机厅",
+    title: "Weekend Arcade — Instant Single-File HTML5 Browser Games — OneHTML",
+    title_zh: "周末街机厅 · 即点即玩的单文件 HTML5 网页游戏精选 — OneHTML",
+    description:
+      "Jump into curated single-file HTML5 arcade games, daily tactical mech puzzles, 3D harbor shooters, Suika physics merge games, neon pinball, and roguelike dungeon crawlers.",
+    description_zh:
+      "精选即开即玩的单文件 HTML5 周末街机游戏：涵盖每日微缩战棋、雨夜海港 3D 射击、合成大西瓜物理消除、霓虹赛博弹球台与地牢肉鸽探险。",
+    heading: "Weekend Arcade — Instant Single-File HTML5 Browser Games",
+    heading_zh: "周末街机厅 — 即点即玩的单文件 HTML5 游戏",
+    workIds: workIdsForCollection("weekend-arcade"),
+    pattern: /arcade|pinball|suika|tetris|tactics|rogue|shooter|fps/i,
+  },
+  "ai-physics-lens": {
+    id: "ai-physics-lens",
+    slug: "ai-physics-lens",
+    path: "/topics/ai-physics-lens",
+    label: "🔬 AI & Physics Lens",
+    label_zh: "🔬 AI 与物理透视镜",
+    title: "AI & Physics Lens — Transformer Visualizers & Real-Time HTML5 Simulations — OneHTML",
+    title_zh: "AI 与物理透视镜 · 注意力机制可视化与实时物理模拟 — OneHTML",
+    description:
+      "Explore interactive AI interpretability sandboxes, NanoGPT Transformer attention lenses, WebGL Navier-Stokes fluid simulations, cellular automata, and 3D procedural worlds in single-file HTML.",
+    description_zh:
+      "在单文件 HTML5 沙箱中透视 AI 与物理定律：体验 NanoGPT 注意力机制可视化、WebGL 流体力学、多规则元胞自动机、落沙物理与 3D 太阳系漫游。",
+    heading: "AI & Physics Lens — Interactive Visualizers & Physics Sandboxes",
+    heading_zh: "AI 与物理透视镜 — 交互式原理可视化与物理沙盘",
+    workIds: workIdsForCollection("ai-physics-lens"),
+    pattern: /transformer|attention|fluid|physics|automata|sand|solar|ocean/i,
+  },
+  "geek-miracles": {
+    id: "geek-miracles",
+    slug: "geek-miracles",
+    path: "/topics/geek-miracles",
+    label: "💎 Geek Code Miracles",
+    label_zh: "💎 极客代码奇迹",
+    title: "Geek Code Miracles — 13KB WebGL Engines, Demoscene & Single-File Engineering — OneHTML",
+    title_zh: "极客代码奇迹 · 13KB WebGL 引擎与单文件极限工程艺术 — OneHTML",
+    description:
+      "Marvel at extreme single-file HTML5 engineering: 13KB WebGL 3D Quake engines, raycast twin-stick shooters, procedural chiptune studios, and self-contained 3D miniature worlds.",
+    description_zh:
+      "致敬单文件极限工程艺术：在几十 KB 甚至 13KB 的单一 HTML 文件中塞入自研 WebGL 3D 引擎、实时光线投射阴影、程序化芯片音乐合成器与 3D 城市沙盘。",
+    heading: "Geek Code Miracles — Extreme Single-File HTML5 Engineering",
+    heading_zh: "极客代码奇迹 — 单文件 HTML5 极限工程与体积艺术",
+    workIds: workIdsForCollection("geek-miracles"),
+    pattern: /13k|js13k|webgl|quake|miracle|demoscene|procedural|synth/i,
+  },
+  "zero-upload-devkit": {
+    id: "zero-upload-devkit",
+    slug: "zero-upload-devkit",
+    path: "/topics/zero-upload-devkit",
+    label: "🔒 Zero-Upload DevKit",
+    label_zh: "🔒 零上传开发者工具箱",
+    title: "Zero-Upload DevKit — Privacy-First Local HTML5 Developer Tools — OneHTML",
+    title_zh: "零上传开发者工具箱 · 100% 本地隐私安全的单文件开发套件 — OneHTML",
+    description:
+      "Process sensitive data 100% locally in a zero-network HTML5 sandbox (`connect-src 'none'`). Includes CSV/SQL pivot benches, JWT/Diff/Cron debuggers, Mermaid diagram studios, and JSON/Regex labs.",
+    description_zh:
+      "基于 `connect-src 'none'` 零网络权限沙箱的隐私优先开发者套件：敏感 CSV/SQL 数据透视、JWT 签名校验、代码 Diff 对比、Mermaid 架构图与正则调试 100% 本地运行零上传。",
+    heading: "Zero-Upload DevKit — 100% Local Privacy-First Developer Utilities",
+    heading_zh: "零上传开发者工具箱 — 100% 本地运行的隐私安全开发套件",
+    workIds: workIdsForCollection("zero-upload-devkit"),
+    pattern: /\b(mermaid|csv|sql|jwt|diff|cron|mindmap|regex|gradient|bezier|synth|reap|oklch|wcag|palette)\b/i,
   },
 };
+
+export const CURATED_COLLECTION_SLUGS = [
+  "weekend-arcade",
+  "ai-physics-lens",
+  "geek-miracles",
+  "zero-upload-devkit",
+];
 
 export const LEADERBOARD_SEO_CONFIG = {
   id: "leaderboard",
@@ -159,6 +248,12 @@ export function workMatchesTopic(work, topicOrSlug) {
   const topic =
     typeof topicOrSlug === "string" ? TOPIC_SEO_CONFIG[topicOrSlug] : topicOrSlug;
   if (!topic || !work) return false;
+  const workCollections = Array.isArray(work.collections)
+    ? work.collections
+    : getCatalogWorkMeta(work.id).collections;
+  if (Array.isArray(workCollections) && workCollections.includes(topic.slug)) {
+    return true;
+  }
   if (Array.isArray(topic.workIds) && topic.workIds.includes(work.id)) {
     return true;
   }

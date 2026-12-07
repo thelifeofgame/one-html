@@ -13,7 +13,7 @@ import {
   OLD_GRAVITY_WORK_ID,
   NEW_GRAVITY_WORK_ID,
 } from "../scripts/migrate-gravity-slug.mjs";
-import { getWorkEnrichedDetails } from "../src/seo-meta.js";
+import { getWorkEnrichedDetails, isWorkIndexable, CURATED_WORK_METADATA } from "../src/seo-meta.js";
 import { TOPIC_LIST } from "../src/topics-meta.js";
 
 const origin = "https://onehtmlapp.com";
@@ -601,9 +601,9 @@ test("GET /embed/:id serves external embed shell with frame-ancestors * CSP and 
   assert.match(html, /data-work-id="q1k3"/);
   assert.match(html, /id="embed-play-btn"/);
   assert.match(html, /▶ Play in Sandbox/);
-  assert.match(html, new RegExp(`href="${origin}/work/q1k3"[^>]*target="_blank"`));
+  assert.match(html, new RegExp(`href="${origin}/work/q1k3(?:\\?[^"]*)?"[^>]*target="_blank"`));
   assert.match(html, /Hosted on OneHTML/);
-  assert.match(html, new RegExp(`href="${origin}/preview\\?work=q1k3"[^>]*target="_blank"`));
+  assert.match(html, new RegExp(`href="${origin}/preview\\?work=q1k3(?:&amp;[^"]*)?"[^>]*target="_blank"`));
 
   // 2. Non-existent work returns 404
   const missingRes = await f.request("/embed/non-existent-work-id");
@@ -642,7 +642,8 @@ test("/sitemap.xml includes /leaderboard, /preview, /games, /experiments, /tools
 
   const locCount = (xml.match(/<loc>/g) || []).length;
   const catalogCount = await readCatalogCount();
-  const staticCount = 6 + TOPIC_LIST.length; // /, /leaderboard, /preview, /games, /experiments, /tools + topics
+  assert.match(xml, new RegExp(`<loc>${origin}/launch</loc>`));
+  const staticCount = 7 + TOPIC_LIST.length; // /, /launch, /leaderboard, /preview, /games, /experiments, /tools + topics
   assert.equal(locCount, staticCount + catalogCount, `Sitemap must contain ${staticCount} static/topic pages + ${catalogCount} works`);
 });
 
@@ -1038,4 +1039,335 @@ test("NanoGPT Attention Lens (micro-transformer-viz) and ChronoGrid (daily-grid-
   const llms = await (await f.request("/llms.txt")).text();
   assert.match(llms, new RegExp(`${origin}/work/micro-transformer-viz`));
   assert.match(llms, new RegExp(`${origin}/work/daily-grid-tactics`));
+});
+
+test("Day 9: /launch SSR, /collections/:slug 301, catalog curation fields, guest/Pro sponsor leads, /preview FAQPage, /embed viral bar, and 29th work glsl-raymarching-studio", async (t) => {
+  const f = await fixture(t);
+
+  // 1. /launch SSR returns 200 on main site, 404 + noindex on sandbox
+  const launchRes = await f.request("/launch");
+  assert.equal(launchRes.status, 200);
+  const launchHtml = await launchRes.text();
+  assert.match(launchHtml, new RegExp(`<link rel="canonical" href="${origin}/launch" \/>`));
+  assert.match(launchHtml, /id="launch-lead-form"/);
+  assert.match(launchHtml, /\/topics\/weekend-arcade/);
+  assert.match(launchHtml, /\/topics\/ai-physics-lens/);
+  assert.match(launchHtml, /\/topics\/geek-miracles/);
+  assert.match(launchHtml, /\/topics\/zero-upload-devkit/);
+  assert.doesNotMatch(launchHtml, /onclick=/i);
+
+  const sandboxLaunchRes = await f.request("/launch", { sandbox: true });
+  assert.equal(sandboxLaunchRes.status, 404);
+  assert.match(sandboxLaunchRes.headers.get("x-robots-tag") || "", /noindex/i);
+
+  // 2. /collections/:slug redirects 301 to /topics/:slug
+  const colRedirect = await f.request("/collections/weekend-arcade");
+  assert.equal(colRedirect.status, 301);
+  assert.equal(colRedirect.headers.get("location"), `${origin}/topics/weekend-arcade`);
+  const unknownCol = await f.request("/collections/does-not-exist");
+  assert.equal(unknownCol.status, 404);
+
+  // 3. /api/works includes catalog curation metadata
+  const worksJson = await (await f.request("/api/works")).json();
+  assert.equal(worksJson.works.length, await readCatalogCount());
+  const shaderWork = worksJson.works.find((w) => w.id === "glsl-raymarching-studio");
+  assert.ok(shaderWork, "glsl-raymarching-studio must be published");
+  assert.ok(Array.isArray(shaderWork.collections) && shaderWork.collections.includes("ai-physics-lens"));
+  assert.equal(typeof shaderWork.featured_rank, "number");
+  assert.ok(Array.isArray(shaderWork.related_ids) && shaderWork.related_ids.length > 0);
+  assert.ok(Array.isArray(shaderWork.tags_en) && shaderWork.tags_en.length > 0);
+
+  // 4. Guest Spotlight Claim & Pro Early-Bird Waitlist on POST /api/sponsors (no 401, payment_collected: false)
+  const guestClaimRes = await f.request("/api/sponsors", {
+    method: "POST",
+    body: {
+      mode: "sponsor",
+      work_id: "glsl-raymarching-studio",
+      email: "guest-creator@example.test",
+      amount_cents: 500,
+      note: "Launch Week Free Claim",
+    },
+  });
+  assert.equal(guestClaimRes.status, 201);
+  assert.equal((await guestClaimRes.json()).payment_collected, false);
+
+  const proReserveRes = await f.request("/api/sponsors", {
+    method: "POST",
+    body: {
+      mode: "pro",
+      work_id: "glsl-raymarching-studio",
+      email: "pro-buyer@example.test",
+      note: "Need custom domain",
+    },
+  });
+  assert.equal(proReserveRes.status, 201);
+  assert.equal((await proReserveRes.json()).payment_collected, false);
+
+  // Guest placeholder user cannot log in
+  const guestLoginAttempt = await f.request("/api/auth/login", {
+    method: "POST",
+    body: { handle: "guest_launch_lead", password: "any-password" },
+  });
+  assert.equal(guestLoginAttempt.status, 401);
+
+  // Admin cannot accidentally promote [PRO-RESERVE] as contacted spotlight
+  const adminToken = "a".repeat(64);
+  const adminId = "admin-" + crypto.randomUUID();
+  const encoder = new TextEncoder();
+  const tokenHash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(adminToken))))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  await f.store.DB.prepare(
+    "INSERT INTO users (id, handle, display_name, password_hash, password_salt, role, created_at) VALUES (?, 'admin_test', 'Admin', 'x', 'y', 'admin', ?)",
+  ).bind(adminId, Date.now()).run();
+  await f.store.DB.prepare(
+    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
+  ).bind(tokenHash, adminId, Date.now() + 86400000).run();
+
+  const queueData = await (await f.request("/api/admin/queue", {
+    headers: { Cookie: `onehtml_session=${adminToken}` },
+  })).json();
+  const proRow = queueData.sponsors.find((s) => s.email === "pro-buyer@example.test");
+  assert.ok(proRow && proRow.note.startsWith("[PRO-RESERVE]"));
+  const promoteProRes = await f.request(`/api/admin/sponsors/${proRow.id}`, {
+    method: "POST",
+    headers: { Cookie: `onehtml_session=${adminToken}` },
+    body: { status: "contacted" },
+  });
+  assert.equal(promoteProRes.status, 400);
+
+  // 5. /preview includes FAQPage JSON-LD
+  const previewHtml = await (await f.request("/preview")).text();
+  assert.match(previewHtml, /"@type":"FAQPage"/);
+
+  // 6. /embed/:id includes Copy Embed button, UTM links, and Remix in Preview
+  const embedHtml = await (await f.request("/embed/glsl-raymarching-studio")).text();
+  assert.match(embedHtml, /id="embed-copy-iframe-btn"/);
+  assert.match(embedHtml, /utm_source=embed/);
+  assert.match(embedHtml, /Remix in Preview/);
+
+  // 7. 29th work /work/glsl-raymarching-studio SSR & sitemap & llms.txt
+  const workHtml = await (await f.request("/work/glsl-raymarching-studio")).text();
+  assert.match(workHtml, /ShaderToy Studio/);
+  assert.match(workHtml, /#Raymarching/);
+  const sitemap = await (await f.request("/sitemap.xml")).text();
+  assert.match(sitemap, new RegExp(`<loc>${origin}/work/glsl-raymarching-studio</loc>`));
+  const llms = await (await f.request("/llms.txt")).text();
+  assert.match(llms, new RegExp(`${origin}/work/glsl-raymarching-studio`));
+});
+
+test("All curated and dynamic work pages enforce concise <=155 char single-line meta descriptions", async (t) => {
+  const f = await fixture(t);
+
+  for (const id of Object.keys(CURATED_WORK_METADATA)) {
+    const details = getWorkEnrichedDetails({ id, title: id, category: "visual" });
+    assert.ok(details.metaDescription.length > 0 && details.metaDescription.length <= 155,
+      `Curated work ${id} metaDescription must be <=155 chars (got ${details.metaDescription.length})`);
+    assert.doesNotMatch(details.metaDescription, /[\r\n]/, `Curated work ${id} metaDescription must have no newlines`);
+  }
+
+  const dynDetails = getWorkEnrichedDetails({
+    id: "custom-long-title-experiment",
+    title: "Extremely Long Interactive Procedural Shader Particle Laboratory Demo",
+    description: "First line with lots of detail about WebGL shaders\nand second line explaining zero-dependency single-file HTML5 portability across desktop and mobile browsers.",
+    credit: "Independent Creator",
+    category: "visual",
+  });
+  assert.ok(dynDetails.metaDescription.length <= 155, `Dynamic metaDescription must be <=155 chars (got ${dynDetails.metaDescription.length})`);
+  assert.doesNotMatch(dynDetails.metaDescription, /[\r\n]/);
+
+  const reapRes = await f.request("/work/reap");
+  assert.equal(reapRes.status, 200);
+  const reapHtml = await reapRes.text();
+  const metaMatch = reapHtml.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)["']/i);
+  assert.ok(metaMatch, "reap page must have meta description");
+  assert.ok(metaMatch[1].length <= 155, `/work/reap meta description must be <=155 chars (got ${metaMatch[1].length})`);
+});
+
+test("Quality gate excludes low-quality or random-slug submissions from sitemap, feed, llms.txt and enforces noindex, nofollow", async (t) => {
+  const f = await fixture(t);
+  const now = Date.now();
+  const userId = "user-" + crypto.randomUUID();
+  const lowQualId = "work-6bff4288";
+  const versionId = "ver-" + crypto.randomUUID();
+
+  assert.equal(isWorkIndexable({
+    id: lowQualId,
+    title: "我的世界。",
+    description: "我的世界.\n我的世界，我的世界，我的世界",
+  }), false);
+  assert.equal(isWorkIndexable({
+    id: "semantic-thin-spam",
+    title: "Test",
+    description: "Test test test test test test test test test test",
+  }), false);
+  assert.equal(isWorkIndexable({
+    id: "valid-community-shader",
+    title: "Aurora Shader Lab",
+    description: "Interactive GPU aurora borealis simulation built in single-file HTML5 WebGL2 with zero dependencies.",
+  }), true);
+
+  await f.store.DB.prepare(
+    "INSERT INTO users (id, handle, display_name, password_hash, password_salt, role, created_at) VALUES (?, ?, ?, ?, ?, 'member', ?)",
+  ).bind(userId, "spam_test", "10天1", "dummy", "dummy", now).run();
+
+  await f.store.DB.prepare(
+    `INSERT INTO works (id, title, description, category, author_id, credit, source_url, license, status, object_key, current_version_id, sha256, cover, created_at, content_bytes)
+     VALUES (?, ?, ?, 'game', ?, '10天1', '', 'MIT', 'published', ?, ?, ?, 'custom', ?, 1024)`,
+  ).bind(
+    lowQualId,
+    "我的世界。",
+    "我的世界.\n我的世界，我的世界，我的世界",
+    userId,
+    "archive/" + lowQualId + "/code.html",
+    versionId,
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    now,
+  ).run();
+
+  const sitemap = await (await f.request("/sitemap.xml")).text();
+  assert.doesNotMatch(sitemap, new RegExp(`/work/${lowQualId}`));
+
+  const feed = await (await f.request("/feed.xml")).text();
+  assert.doesNotMatch(feed, new RegExp(`/work/${lowQualId}`));
+
+  const llms = await (await f.request("/llms.txt")).text();
+  assert.doesNotMatch(llms, new RegExp(`/work/${lowQualId}`));
+
+  const workRes = await f.request(`/work/${lowQualId}`);
+  assert.equal(workRes.status, 200);
+  assert.equal(workRes.headers.get("x-robots-tag"), "noindex, nofollow");
+  const workHtml = await workRes.text();
+  assert.match(workHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,\s*nofollow["']/i);
+  assert.doesNotMatch(workHtml, /<link\s+rel=["']canonical["']/i);
+
+  const embedRes = await f.request(`/embed/${lowQualId}`);
+  assert.equal(embedRes.status, 200);
+  assert.equal(embedRes.headers.get("x-robots-tag"), "noindex, nofollow");
+  const embedHtml = await embedRes.text();
+  assert.match(embedHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,\s*nofollow["']/i);
+
+  const missingWorkRes = await f.request("/work/nonexistent-work-404");
+  assert.equal(missingWorkRes.status, 404);
+  assert.equal(missingWorkRes.headers.get("x-robots-tag"), "noindex, nofollow");
+});
+
+test("Day 10: oklch-wcag-palette-lab reaches 30 curated works (10/10/10) with zero external URLs and valid SEO metadata", async (t) => {
+  const f = await fixture(t);
+
+  const worksRes = await f.request("/api/works");
+  assert.equal(worksRes.status, 200);
+  const { works } = await worksRes.json();
+  assert.equal(works.length, 30, "Curated catalog must contain 30 works");
+
+  const counts = works.reduce((acc, w) => {
+    acc[w.category] = (acc[w.category] || 0) + 1;
+    return acc;
+  }, {});
+  assert.deepEqual(counts, { game: 10, visual: 10, tool: 10 });
+
+  const oklch = works.find((w) => w.id === "oklch-wcag-palette-lab");
+  assert.ok(oklch, "oklch-wcag-palette-lab must be published");
+  assert.equal(oklch.category, "tool");
+  assert.equal(oklch.cover, "/covers/oklch-wcag-palette-lab.png");
+  assert.equal(isWorkIndexable(oklch), true);
+
+  const meta = getWorkEnrichedDetails(oklch);
+  assert.ok(meta.metaDescription.length > 50 && meta.metaDescription.length <= 155);
+
+  const htmlSource = await readFile(
+    new URL("../collections/sources/oklch-wcag-palette-lab.html", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(htmlSource, /https?:\/\//i, "Tool HTML must have zero external URLs");
+
+  const coverBytes = await readFile(
+    new URL("../public/covers/oklch-wcag-palette-lab.png", import.meta.url),
+  );
+  assert.equal(coverBytes.readUInt32BE(16), 1200);
+  assert.equal(coverBytes.readUInt32BE(20), 630);
+
+  const devTopicHtml = await (await f.request("/topics/dev-productivity")).text();
+  assert.match(devTopicHtml, /oklch-wcag-palette-lab/);
+  const devkitHtml = await (await f.request("/topics/zero-upload-devkit")).text();
+  assert.match(devkitHtml, /oklch-wcag-palette-lab/);
+
+  const sitemapXml = await (await f.request("/sitemap.xml")).text();
+  assert.match(sitemapXml, /https:\/\/onehtmlapp\.com\/work\/oklch-wcag-palette-lab/);
+  const locCount = [...sitemapXml.matchAll(/<loc>/g)].length;
+  assert.equal(locCount, 46, "Sitemap should contain 46 canonical URLs");
+});
+
+test("Day 10: GET/HEAD /badge/:id.svg serves XML-safe dynamic SVG with live plays, enforces sandbox/404/reserved slug rules", async (t) => {
+  const f = await fixture(t);
+
+  // Reserved slug & wrangler route protection
+  assert.notEqual(slugifyWorkTitle("badge"), "badge");
+  const wranglerCfg = JSON.parse(
+    await readFile(new URL("../wrangler.json", import.meta.url), "utf8"),
+  );
+  assert.ok(
+    wranglerCfg.assets.run_worker_first.includes("/badge/*"),
+    "wrangler.json must include /badge/* in run_worker_first",
+  );
+
+  // Initial badge (0 plays)
+  const res1 = await f.request("/badge/oklch-wcag-palette-lab.svg");
+  assert.equal(res1.status, 200);
+  assert.equal(res1.headers.get("content-type"), "image/svg+xml; charset=utf-8");
+  assert.equal(res1.headers.get("cache-control"), "public, max-age=300");
+  assert.equal(res1.headers.get("x-robots-tag"), "noindex");
+  assert.equal(res1.headers.get("x-content-type-options"), "nosniff");
+  const svg1 = await res1.text();
+  assert.match(svg1, /^<svg\s+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.match(svg1, /OneHTML/);
+  assert.match(svg1, /Play · \d+(?:\.\d+)? KB/);
+  assert.match(svg1, /OKLCH &amp; WCAG Palette Lab/);
+
+  // HEAD request
+  const headRes = await f.request("/badge/oklch-wcag-palette-lab.svg", { method: "HEAD" });
+  assert.equal(headRes.status, 200);
+  assert.equal(headRes.headers.get("content-type"), "image/svg+xml; charset=utf-8");
+  assert.equal(await headRes.text(), "");
+
+  // Increment plays and verify live count reflected in badge
+  const playRes = await f.request("/api/works/oklch-wcag-palette-lab/play", { method: "POST" });
+  assert.equal(playRes.status, 200);
+  const res2 = await f.request("/badge/oklch-wcag-palette-lab.svg");
+  assert.equal(res2.status, 200);
+  const svg2 = await res2.text();
+  assert.match(svg2, /1 play · \d+(?:\.\d+)? KB/);
+
+  // XML injection escaping check
+  await f.store.DB.prepare(
+    `INSERT INTO works (id, title, description, category, credit, license, status, object_key, created_at, content_bytes)
+     VALUES ('xml-escape-test', 'Test <script>&"bad"</script>', 'Safe desc', 'tool', 'Tester', 'MIT', 'published', 'archive/xml-escape-test/v1.html', ?, 2048)`,
+  ).bind(Date.now()).run();
+  const escRes = await f.request("/badge/xml-escape-test.svg");
+  assert.equal(escRes.status, 200);
+  const escSvg = await escRes.text();
+  assert.doesNotMatch(escSvg, /<script>/i);
+  assert.match(escSvg, /&lt;script&gt;&amp;&quot;bad&quot;&lt;\/script&gt;/);
+
+  // Unpublished work & missing work return 404
+  await f.store.DB.prepare(
+    `INSERT INTO works (id, title, description, category, credit, license, status, object_key, created_at, content_bytes)
+     VALUES ('pending-badge-work', 'Pending', 'Desc', 'tool', 'Tester', 'MIT', 'pending', 'archive/pending-badge-work/v1.html', ?, 2048)`,
+  ).bind(Date.now()).run();
+  const pendRes = await f.request("/badge/pending-badge-work.svg");
+  assert.equal(pendRes.status, 404);
+  assert.equal(pendRes.headers.get("x-robots-tag"), "noindex");
+
+  const missRes = await f.request("/badge/does-not-exist-404.svg");
+  assert.equal(missRes.status, 404);
+
+  // Legacy UUID redirect
+  const redirRes = await f.request(`/badge/${OLD_GRAVITY_WORK_ID}.svg`);
+  assert.equal(redirRes.status, 301);
+  assert.equal(redirRes.headers.get("location"), `${origin}/badge/${NEW_GRAVITY_WORK_ID}.svg`);
+
+  // Sandbox domain strictly blocks /badge/*.svg with 404 + noindex
+  const sbRes = await f.request("/badge/oklch-wcag-palette-lab.svg", { sandbox: true });
+  assert.equal(sbRes.status, 404);
+  assert.match(sbRes.headers.get("x-robots-tag") || "", /noindex/i);
 });
