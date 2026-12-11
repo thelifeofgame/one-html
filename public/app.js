@@ -5,8 +5,8 @@ import {
   consumePendingSubmitDraft,
   clearPendingSubmitDraft,
   renderWorkBanner,
-} from "./playground.js?v=20261207a";
-import { detectExternalNetworkUrls } from "./ai-unwrap.js?v=20261207a";
+} from "./playground.js?v=20261211b";
+import { detectExternalNetworkUrls } from "./ai-unwrap.js?v=20261211b";
 import { art } from "./art.js";
 import { createPlayer } from "./player.js";
 
@@ -505,7 +505,13 @@ function formatKb(bytes) {
   return `${(num / 1024).toFixed(1)} KB`;
 }
 
+const INITIAL_SSR_TITLE = document.title;
+const INITIAL_SSR_PATH = location.pathname;
+
 function computeDocumentTitle() {
+  if (state.lang === "en" && !state.work && location.pathname === INITIAL_SSR_PATH && INITIAL_SSR_TITLE) {
+    return INITIAL_SSR_TITLE;
+  }
   const pathWorkMatch = location.pathname.match(/^\/work\/([a-z0-9-]+)$/);
   if (state.work) {
     return `${title(state.work)} — OneHTML`;
@@ -553,8 +559,8 @@ function computeDocumentTitle() {
     }
   }
   return t(
-    "OneHTML — Small files. Big possibilities.",
-    "OneHTML — 一个 HTML，一整个新世界",
+    "OneHTML - Run, Host & Share Single-File HTML5 & AI Web Apps Online",
+    "OneHTML — 单文件 HTML5 与 AI 网页作品在线运行与托管平台",
   );
 }
 
@@ -706,6 +712,8 @@ function render() {
   }
   if ($("#collection")) $("#collection").hidden = isPreview;
   if ($("#closing-note")) $("#closing-note").hidden = isPreview;
+  if ($("#home-seo-overview")) $("#home-seo-overview").hidden = isPreview || onWorkDetailPage || state.view !== "discover" || hasSeoIntro;
+  if ($("#preview-seo-guide")) $("#preview-seo-guide").hidden = !isPreview;
   const pgSection = $("#preview-playground");
   if (pgSection) {
     pgSection.hidden = !isPreview;
@@ -720,7 +728,7 @@ function render() {
     state.works.find((work) => work.id === "tiny-sail") ||
     state.works[0];
   if ($("#hero")) $("#hero").innerHTML =
-    `<div class="hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span>${t("A playground for curious minds", "为好奇心留一片游乐场")}</span><h1>${t("Small files.<br><em>Big possibilities.</em>", "一个 HTML，<br><em>一整个新世界。</em>")}</h1><p class="hero-description">${t("Little games, playful experiments, and surprisingly useful tools. Discover what a single HTML can do.", "小游戏、交互实验，还有意想不到的实用工具。<br>看看一个小小的 HTML，能装下多少奇思妙想。")}</p><div class="hero-cta">${button(t("Find your next favorite", "发现有趣的作品"), "explore", "button-primary", "arrow")}<button class="text-button" data-action="about">${t("What is OneHTML?", "认识 OneHTML")}${icon("arrow")}</button></div><div class="hero-small"><span>${t("No installs. Just play.", "无需安装，点开即玩")}</span><span>${t("Made to be shared.", "好作品，值得被看见")}</span></div></div><div class="hero-feature"><a class="featured" href="/work/${esc(featured?.id || "tiny-sail")}" data-work="${esc(featured?.id || "tiny-sail")}"><div class="featured-art">${featured ? artwork(featured) : art.sail}</div><div class="featured-caption"><div><strong>${featured?.id === "saltline" ? t("A whole harbor. In 1.4 MB.", "1.4 MB，一个雨夜港口。") : featured ? esc(title(featured)) : t("A little escape, in your browser.", "给自己一场海上的小逃离。")}</strong><small>${featured ? esc(featured.credit) : "OneHTML Lab"}</small></div><span class="round-play">${icon("play")}</span></div><span class="featured-sticker">${icon("visual")}${t("PRESS", "点开")}<br>${t("PLAY", "看看")}</span></a></div>`;
+    `<div class="hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span>${t("Small files. Big possibilities. · Zero-Trust Sandbox", "一个 HTML，一整个新世界 · 零信任沙箱")}</span><h1>${t("Run, host &amp; share <em>single-file HTML5</em> &amp; AI web apps.", "单文件 HTML5 与 <em>AI 网页作品</em>，点开即玩、安全托管。")}</h1><p class="hero-description">${t("Little games, WebGL experiments, and offline developer tools—or paste Claude Artifacts and ChatGPT HTML5 code into our isolated sandbox.", "小游戏、WebGL 交互实验与零上传离线工具——支持一键粘贴运行与永久托管 Claude Artifacts 和 ChatGPT 单文件作品。")}</p><div class="hero-cta">${button(t("Find your next favorite", "发现有趣的作品"), "explore", "button-primary", "arrow")}<button class="text-button" data-action="about">${t("What is OneHTML?", "认识 OneHTML")}${icon("arrow")}</button></div><div class="hero-small"><span>${t("No installs. Just play.", "无需安装，点开即玩")}</span><span>${t("Made to be shared.", "好作品，值得被看见")}</span></div></div><div class="hero-feature"><a class="featured" href="/work/${esc(featured?.id || "tiny-sail")}" data-work="${esc(featured?.id || "tiny-sail")}"><div class="featured-art">${featured ? artwork(featured) : art.sail}</div><div class="featured-caption"><div><strong>${featured?.id === "saltline" ? t("A whole harbor. In 1.4 MB.", "1.4 MB，一个雨夜港口。") : featured ? esc(title(featured)) : t("A little escape, in your browser.", "给自己一场海上的小逃离。")}</strong><small>${featured ? esc(featured.credit) : "OneHTML Lab"}</small></div><span class="round-play">${icon("play")}</span></div><span class="featured-sticker">${icon("visual")}${t("PRESS", "点开")}<br>${t("PLAY", "看看")}</span></a></div>`;
   const savedCount = state.works.filter((work) => work.saved).length;
   const spaceCount =
     state.spaceTab === "favorites"
@@ -761,7 +769,7 @@ function render() {
   $("#closing-note").innerHTML =
     `<span class="little-star">✳</span><p>${t("The internet could use a little more play.", "互联网，还可以再有趣一点。")}</p><small>${t("Made something delightful? There’s a little place for it here.", "如果你也做了点有意思的东西，这里给它留了一个位置。")}</small>`;
   $("#footer").innerHTML =
-    `<a href="/" class="footer-brand">onehtml<span class="brand-dot">.</span></a><span class="footer-copy">${t("A small corner of the internet, made for discovery.", "互联网的一个小角落，留给发现与创造。")}</span><div class="footer-links"><a href="https://reap.onehtmlapp.com/" target="_blank" rel="noopener">${t("Reap · Process Cleaner ↗", "Reap 进程清理工具 ↗")}</a><a href="/games" data-category="game">${t("Games", "小游戏")}</a><a href="/experiments" data-category="visual">${t("Experiments", "交互实验")}</a><a href="/tools" data-category="tool">${t("Tools", "小工具")}</a><a href="/launch">${t("Launch Hub", "首发大厅")}</a><a href="/leaderboard" data-view="leaderboard">${t("Leaderboard", "排行榜")}</a><a href="/preview" data-view="preview">${t("Preview", "预览台")}</a><a href="/feed.xml">${t("RSS", "RSS 订阅")}</a><button data-action="about">${t("About", "关于")}</button><button data-action="guidelines">${t("Submission guide", "投稿指南")}</button><button data-action="sponsor">${t("Sponsor a spot", "赞助展示")}</button><button data-action="contact">${t("Contact Us", "联系我们")}</button></div>`;
+    `<a href="/" class="footer-brand">onehtml<span class="brand-dot">.</span></a><span class="footer-copy">${t("A small corner of the internet, made for discovery.", "互联网的一个小角落，留给发现与创造。")}</span><div class="footer-links"><a href="https://reap.onehtmlapp.com/" target="_blank" rel="noopener">${t("Reap · Process Cleaner ↗", "Reap 进程清理工具 ↗")}</a><a href="/games" data-category="game">${t("Games", "小游戏")}</a><a href="/experiments" data-category="visual">${t("Experiments", "交互实验")}</a><a href="/tools" data-category="tool">${t("Tools", "小工具")}</a><a href="/claude-artifacts-viewer">${t("Claude Artifacts", "Claude 托管")}</a><a href="/run-html-online">${t("Run HTML Online", "在线运行 HTML")}</a><a href="/offline-developer-tools">${t("Offline Dev Tools", "离线工具箱")}</a><a href="/launch">${t("Launch Hub", "首发大厅")}</a><a href="/leaderboard" data-view="leaderboard">${t("Leaderboard", "排行榜")}</a><a href="/preview" data-view="preview">${t("Preview", "预览台")}</a><a href="/feed.xml">${t("RSS", "RSS 订阅")}</a><button data-action="about">${t("About", "关于")}</button><button data-action="guidelines">${t("Submission guide", "投稿指南")}</button><button data-action="sponsor">${t("Sponsor a spot", "赞助展示")}</button><button data-action="contact">${t("Contact Us", "联系我们")}</button></div>`;
   if (!isPreview) {
     renderWorks();
   }

@@ -2531,3 +2531,154 @@ a.tech-tag:hover {
   height: 15px;
   color: var(--accent);
 }
+
+/* ============================================================
+   GSC SEO Upgrade: Home Overview, Preview Visible Guide & Use-Case Landing Pages
+   ============================================================ */
+.home-seo-overview,
+.preview-seo-guide {
+  margin-top: 40px;
+  margin-bottom: 36px;
+}
+.home-seo-overview[hidden],
+.preview-seo-guide[hidden] {
+  display: none;
+}
+.seo-overview-head,
+.preview-seo-head {
+  margin-bottom: 20px;
+}
+.seo-overview-head h2,
+.preview-seo-head h1 {
+  margin: 8px 0 8px;
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.seo-overview-head p,
+.preview-seo-head p {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.preview-seo-head code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  background: #f0efe8;
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: var(--ink);
+}
+.seo-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.seo-guide-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.seo-guide-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--orange);
+  box-shadow: 0 8px 20px rgba(37, 40, 36, 0.06);
+}
+.seo-guide-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--orange-dark);
+}
+.seo-guide-card h3 {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.seo-guide-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  flex: 1;
+}
+.seo-guide-cta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 4px;
+}
+.preview-faq-section {
+  margin-top: 28px;
+}
+.preview-faq-section h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  color: var(--ink);
+}
+.preview-faq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+.preview-faq-item {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+.preview-faq-item h3 {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.preview-faq-item p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.guide-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.guide-step-card,
+.guide-highlight-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 22px;
+}
+.guide-step-card h3,
+.guide-highlight-card h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.guide-step-card p,
+.guide-highlight-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.guide-work-meta {
+  font-size: 11px;
+  color: #8c9183;
+  margin-bottom: 10px;
+}

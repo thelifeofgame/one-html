@@ -1,5 +1,5 @@
 // OneHTML Playground & Live Sandbox Preview Module
-import { unwrapAiHtmlArtifact, extractWorkMetaFromHtml, detectExternalNetworkUrls } from "./ai-unwrap.js?v=20261207a";
+import { unwrapAiHtmlArtifact, extractWorkMetaFromHtml, detectExternalNetworkUrls } from "./ai-unwrap.js?v=20261211b";
 
 const PENDING_SUBMIT_DRAFT_KEY = "onehtml.pending_submit_draft";
 const MAX_PENDING_SUBMIT_BYTES = 512 * 1024;

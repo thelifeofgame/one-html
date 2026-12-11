@@ -1,5 +1,6 @@
 export const CURATED_WORK_METADATA = {
   q1k3: {
+    seoTitle: "Q1K3 — Play 13KB WebGL Quake 3D FPS Online Free — OneHTML",
     tags: ["#WebGL", "#ThreeJS", "#HTML5Game", "#GameDev", "#WebAudio", "#SingleFileHTML"],
     sentences: [
       "Q1K3 is a retro 3D first-person shooter homage to 1996's Quake, engineered to fit entirely inside a single lightweight HTML file under 13KB.",
@@ -27,6 +28,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   underrun: {
+    seoTitle: "Underrun — Play 13KB Twin-Stick Sci-Fi WebGL Shooter — OneHTML",
     tags: ["#WebGL", "#Canvas", "#HTML5Game", "#GameDev", "#WebAudio", "#SingleFileHTML"],
     sentences: [
       "Underrun is an intense twin-stick top-down sci-fi action game packed into a single self-contained HTML file under 13KB.",
@@ -54,6 +56,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "canvas-tetris": {
+    seoTitle: "Play Neon Tetris Online Free — HTML5 Canvas Arcade Game — OneHTML",
     metaDescription: "Play Neon Canvas Tetris online in a single-file HTML5 arcade game with vanilla JS, crisp geometric rendering, zero latency, and touch controls.",
     tags: ["#Canvas", "#HTML5Game", "#JavaScript", "#Arcade", "#HTML5", "#SingleFileHTML"],
     sentences: [
@@ -82,6 +85,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   saltline: {
+    seoTitle: "Saltline — Play 3D Rain Harbor FPS (Claude Artifact) — OneHTML",
     tags: ["#ThreeJS", "#WebGL", "#HTML5Game", "#AIWebApps", "#FPS", "#SingleFileHTML"],
     sentences: [
       "Saltline is an atmospheric rain-soaked harbor tactical first-person shooter contained entirely within a single 1.4 MB HTML file.",
@@ -109,6 +113,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   mosswing: {
+    seoTitle: "Mosswing — Play 3D Procedural One-Tap Flight Game Online — OneHTML",
     tags: ["#ThreeJS", "#WebGL", "#GenerativeArt", "#AIWebApps", "#Procedural3D", "#SingleFileHTML"],
     sentences: [
       "Mosswing is a poetic one-tap 3D flying exploration game through an endless, procedurally generated mossy botanical garden.",
@@ -136,6 +141,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "openai-asteroids": {
+    seoTitle: "Nebula Drifter — Play HTML5 Space Asteroids Shooter (GPT) — OneHTML",
     tags: ["#Canvas", "#HTML5Game", "#AIWebApps", "#SpaceShooter", "#HTML5", "#SingleFileHTML"],
     sentences: [
       "Nebula Drifter is a vector space combat simulator released as part of OpenAI's official GPT-5.2 coding demonstrations.",
@@ -163,6 +169,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "webgl-fluid": {
+    seoTitle: "WebGL Fluid Simulation — Interactive GPU Liquid Shader — OneHTML",
     tags: ["#WebGL", "#GLSL", "#Canvas", "#FluidSimulation", "#PhysicsEngine", "#SingleFileHTML"],
     sentences: [
       "WebGL Fluid Simulation is an award-winning GPU-accelerated interactive fluid dynamics experiment created by Pavel Dobryakov.",
@@ -190,6 +197,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "sand-spiel-lite": {
+    seoTitle: "Falling Sand Game Online — HTML5 Physics Cellular Sandbox — OneHTML",
     tags: ["#Canvas", "#PhysicsEngine", "#CellularAutomata", "#Simulation", "#SingleFileHTML"],
     sentences: [
       "Falling Sand Physics Sandbox is an interactive cellular automaton simulator celebrating classic falling-sand browser toys.",
@@ -217,6 +225,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "london-railway": {
+    seoTitle: "London Dream Railway — 3D Three.js Train Diorama Online — OneHTML",
     metaDescription: "Explore London Dream Railway, a 3D Three.js miniature diorama of London with toy trains, Thames boats, and first-person driver mode in one HTML file.",
     tags: ["#ThreeJS", "#WebGL", "#Simulation", "#3DScene", "#AIWebApps", "#SingleFileHTML"],
     sentences: [
@@ -245,6 +254,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "openai-ocean": {
+    seoTitle: "Ocean Wave Simulation — Real-Time 3D WebGL Water Shader — OneHTML",
     tags: ["#ThreeJS", "#WebGL", "#Shader", "#Simulation", "#AIWebApps", "#SingleFileHTML"],
     sentences: [
       "Ocean Wave Simulation is a cutting-edge real-time procedural ocean renderer published in OpenAI's GPT-5.2 showcase.",
@@ -272,6 +282,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "openai-solar": {
+    seoTitle: "Solar System Explorer — Interactive 3D Planetary Orbits — OneHTML",
     tags: ["#ThreeJS", "#WebGL", "#3DAnimation", "#Educational", "#AIWebApps", "#SingleFileHTML"],
     sentences: [
       "Solar System Explorer is an interactive 3D celestial simulator developed in OpenAI's single-file GPT-5.2 demonstration series.",
@@ -299,6 +310,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "openai-lights": {
+    seoTitle: "Festival Lights Show — Audio-Reactive LED Wall Visualizer — OneHTML",
     tags: ["#Canvas", "#WebAudio", "#AudioAPI", "#GenerativeArt", "#AIWebApps", "#SingleFileHTML"],
     sentences: [
       "Festival Lights Show is an audio-reactive generative LED wall visualization released as an official OpenAI GPT-5 coding showcase.",
@@ -326,6 +338,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "markflow-mindmap": {
+    seoTitle: "Online Markdown to Mindmap Generator (SVG & PNG, Offline) — OneHTML",
     tags: ["#WebTool", "#Productivity", "#SVG", "#Markdown", "#Mindmap", "#SingleFileHTML"],
     sentences: [
       "MarkFlow Mindmap is a zero-dependency single-file HTML5 utility that transforms indented Markdown outlines into interactive vector mindmaps in real time.",
@@ -353,6 +366,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "json-regex-lab": {
+    seoTitle: "Online JSON Formatter, Tree Viewer & Regex Tester Offline — OneHTML",
     tags: ["#WebTool", "#Productivity", "#JSON", "#Regex", "#DevTools", "#SingleFileHTML"],
     sentences: [
       "JSON & Regex Lab is a lightweight single-file developer workbench combining an interactive JSON inspector and a real-time regular expression tester.",
@@ -380,6 +394,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "css-gradient-studio": {
+    seoTitle: "CSS Gradient Generator & WCAG Contrast Checker (Tailwind) — OneHTML",
     tags: ["#WebTool", "#Productivity", "#CSS", "#DesignTools", "#WCAG", "#SingleFileHTML"],
     sentences: [
       "CSS Gradient Studio is a self-contained single-file design tool for crafting multi-stop linear, radial, and conic CSS gradients in the browser.",
@@ -407,6 +422,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "cellular-automata-sandbox": {
+    seoTitle: "Conway's Game of Life & Cellular Automata Simulator Online — OneHTML",
     metaDescription: "Run Conway's Game of Life, Brian's Brain, and Langton's Ant at 60fps in a zero-dependency single-file HTML5 cellular automata sandbox.",
     tags: ["#ClaudeArtifacts", "#Canvas", "#CellularAutomata", "#Simulation", "#GenerativeArt", "#SingleFileHTML"],
     sentences: [
@@ -435,6 +451,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "web-audio-synth-studio": {
+    seoTitle: "Online 8-Bit Web Audio Chiptune Synthesizer & WAV Maker — OneHTML",
     tags: ["#WebTool", "#WebAudio", "#AudioAPI", "#Canvas", "#GameDev", "#SingleFileHTML"],
     sentences: [
       "Web Audio Synth Studio is a self-contained retro chiptune synthesizer, wavetable laboratory, and step sequencer packed into a single HTML file.",
@@ -462,6 +479,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "svg-path-bezier-editor": {
+    seoTitle: "Online SVG Path Editor & CSS Cubic-Bezier Curve Generator — OneHTML",
     tags: ["#WebTool", "#SVG", "#CSS", "#DesignTools", "#Productivity", "#SingleFileHTML"],
     sentences: [
       "SVG Path & Cubic-Bezier Workbench is a visual vector path editor and CSS motion timing studio engineered inside one zero-dependency HTML document.",
@@ -489,6 +507,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "gravity-particle-constellation": {
+    seoTitle: "Gravity — Interactive Particle Constellation Canvas Demo — OneHTML",
     metaDescription: "Interact with Gravity, a 2.2KB single-file HTML5 Canvas 2D particle physics and glowing star constellation experiment by community creator 孙猛.",
     tags: ["#Canvas", "#ParticleSystem", "#GenerativeArt", "#Interactive", "#HTML5", "#SingleFileHTML"],
     sentences: [
@@ -517,6 +536,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "neon-pinball-physics": {
+    seoTitle: "Play Neon Pinball Online Free — 2D Physics Arcade Game — OneHTML",
     tags: ["#HTML5Game", "#PhysicsEngine", "#Canvas", "#WebAudio", "#Arcade", "#SingleFileHTML"],
     sentences: [
       "Neon Cyber Pinball is a self-contained 2D rigid-body arcade pinball machine engineered entirely inside a single zero-dependency HTML5 document.",
@@ -544,6 +564,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "dungeon-rogue-13k": {
+    seoTitle: "Crypt of 13K — Play Free HTML5 Turn-Based Roguelike Game — OneHTML",
     tags: ["#HTML5Game", "#Roguelike", "#Procedural", "#Canvas", "#WebAudio", "#SingleFileHTML"],
     sentences: [
       "Crypt of 13K is a turn-based procedural micro-roguelike dungeon crawler built in pure vanilla JavaScript and HTML5 Canvas 2D without external assets.",
@@ -571,6 +592,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "suika-merge-drop": {
+    seoTitle: "Orbital Merge — Play Suika Physics Planet Drop Game Online — OneHTML",
     tags: ["#HTML5Game", "#PhysicsEngine", "#Canvas", "#Puzzle", "#WebAudio", "#SingleFileHTML"],
     sentences: [
       "Orbital Merge is a tactile 2D physics planet-merging puzzle game inspired by Suika Game, packaged completely inside a single portable HTML file.",
@@ -598,6 +620,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "mermaid-flow-studio": {
+    seoTitle: "Free Online Mermaid Flowchart & Sequence Diagram Editor — OneHTML",
     tags: ["#WebTool", "#Productivity", "#SVG", "#Mermaid", "#Diagram", "#SingleFileHTML"],
     sentences: [
       "FlowCanvas is a zero-dependency Mermaid-style text-to-diagram and architecture flowchart studio built entirely inside a single portable HTML5 file.",
@@ -625,6 +648,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "csv-sql-pivot-bench": {
+    seoTitle: "Online CSV & JSON SQL Query & Pivot Table Tool (Offline) — OneHTML",
     tags: ["#WebTool", "#DataAnalytics", "#CSV", "#SQL", "#Canvas", "#SingleFileHTML"],
     sentences: [
       "DataSlice is an in-browser CSV, TSV, and JSON data pivot and SQL-style query workbench engineered inside one zero-dependency HTML file.",
@@ -652,6 +676,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "jwt-diff-cron-swissknife": {
+    seoTitle: "Offline JWT Decoder, Code Diff & Cron Expression Simulator — OneHTML",
     metaDescription: "DevKnife is a 4-in-1 offline single-file HTML5 developer tool for JWT inspection, Myers code diff, 5-field Cron simulation, and Web Crypto codecs.",
     tags: ["#WebTool", "#DevTools", "#JWT", "#Crypto", "#Productivity", "#SingleFileHTML"],
     sentences: [
@@ -680,6 +705,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   reap: {
+    seoTitle: "Reap — Clean Leftover Claude Code, Codex & Cursor Processes — OneHTML",
     metaDescription: "Reap is an open-source macOS/Windows utility that cleans leftover dev servers, ports, browsers, and git worktrees from Claude Code, Codex & Cursor.",
     officialUrl: "https://reap.onehtmlapp.com/",
     tags: ["#WebTool", "#DevTools", "#AIWebApps", "#OpenSource", "#ProcessCleaner", "#SingleFileHTML"],
@@ -709,6 +735,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "micro-transformer-viz": {
+    seoTitle: "NanoGPT Attention Lens — Interactive Transformer Visualizer — OneHTML",
     metaDescription: "Explore NanoGPT Attention Lens, an interactive single-file HTML5 Transformer multi-head self-attention and Q/K/V tensor visualizer with live sampling.",
     tags: ["#Canvas", "#AIWebApps", "#Transformer", "#MachineLearning", "#DataViz", "#SingleFileHTML"],
     sentences: [
@@ -737,6 +764,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "daily-grid-tactics": {
+    seoTitle: "ChronoGrid — Daily 8x8 Mech Tactics Puzzle Game Online — OneHTML",
     tags: ["#Canvas", "#HTML5Game", "#TacticalRPG", "#DailyPuzzle", "#WebAudio", "#SingleFileHTML"],
     sentences: [
       "ChronoGrid is a daily 8x8 micro mech tactics puzzle inspired by Into the Breach and Wordle, engineered entirely inside a single zero-dependency HTML file.",
@@ -764,6 +792,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "glsl-raymarching-studio": {
+    seoTitle: "Online GLSL Raymarching ShaderToy Studio & WebAudio Editor — OneHTML",
     metaDescription: "ShaderToy Studio is a <40KB single-file WebGL GLSL SDF raymarching IDE with built-in WebAudio FFT reactivity and 4KB HTML live wallpaper export.",
       "tags": [
           "#WebGL",
@@ -799,6 +828,7 @@ export const CURATED_WORK_METADATA = {
       ]
   },
   "oklch-wcag-palette-lab": {
+    seoTitle: "OKLCH Color Scale Generator & WCAG/APCA Contrast Checker — OneHTML",
     "metaDescription": "Generate perceptual 11-step OKLCH color scales with WCAG 2.1 AA/AAA & APCA contrast checks, CVD simulation, and Tailwind v4 export in one offline HTML.",
     "tags": [
         "#OKLCH",
@@ -884,6 +914,7 @@ export function getWorkEnrichedDetails(work) {
   const curated = CURATED_WORK_METADATA[work.id];
   if (curated) {
     return {
+      seoTitle: curated.seoTitle || `${work.title} — OneHTML`,
       officialUrl: curated.officialUrl || "",
       tags: curated.tags,
       sentences: curated.sentences,
@@ -983,7 +1014,20 @@ export function getWorkEnrichedDetails(work) {
     "零外部依赖、零网络追踪与离线可用性",
   ];
 
+  const rawTitle = String(work.title || "").replace(/\s+/g, " ").trim();
+  const dynamicSeoModifier =
+    work.category === "game"
+      ? "Free Single-File HTML5 Game"
+      : work.category === "visual"
+        ? "Interactive HTML5 Experiment"
+        : "Offline Single-File Web Tool";
+  const seoTitle =
+    rawTitle.length > 0 && rawTitle.length < 36
+      ? `${rawTitle} — ${dynamicSeoModifier} — OneHTML`
+      : `${rawTitle || "Creation"} — OneHTML`;
+
   return {
+    seoTitle,
     tags: Array.from(tags),
     sentences,
     sentences_zh,

@@ -4,6 +4,7 @@ import {
   getCatalogWorkMeta,
   enrichWorkWithCatalogMeta,
 } from "./catalog-meta.js";
+import { GUIDE_LIST, getGuideConfig } from "./guides-meta.js";
 import {
   TOPIC_SEO_CONFIG,
   LEADERBOARD_SEO_CONFIG,
@@ -72,6 +73,10 @@ const RESERVED_WORK_SLUGS = new Set([
   "sitemap",
   "robots",
   "llms",
+  "claude-artifacts-viewer",
+  "run-html-online",
+  "chatgpt-html-runner",
+  "offline-developer-tools",
 ]);
 
 export function slugifyWorkTitle(title) {
@@ -1491,7 +1496,7 @@ async function renderWorkDetail(work, env, siteOrigin) {
   const officialUrl = rawDetails.officialUrl || "";
 
   const indexable = isWorkIndexable(work);
-  const titleText = `${work.title} — OneHTML`;
+  const titleText = rawDetails.seoTitle || `${work.title} — OneHTML`;
   const workUrl = `${siteOrigin}/work/${work.id}`;
   const coverUrl = resolveCoverUrl(work, siteOrigin);
 
@@ -1871,7 +1876,27 @@ async function renderHome(env, siteOrigin) {
     if (rDiff !== 0) return rDiff;
     return 0;
   });
+  const heroFeatured = sortedHomeWorks.find((w) => w.id === "saltline") || sortedHomeWorks[0];
+  const heroCoverUrl = heroFeatured ? resolveCoverUrl(heroFeatured, siteOrigin) : `${siteOrigin}/covers/default-og.png`;
+  const homeHeroHtml = `<section class="hero container" id="hero"><div class="hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span>Small files. Big possibilities. · Zero-Trust Sandbox</span><h1>Run, host &amp; share <em>single-file HTML5</em> &amp; AI web apps.</h1><p class="hero-description">Discover ${sortedHomeWorks.length} playable browser games, WebGL shaders, and offline developer tools—or paste Claude Artifacts and ChatGPT HTML5 code into our isolated sandbox.</p><div class="hero-cta"><a class="button button-primary" href="${siteOrigin}/preview">Run HTML / AI Code Online →</a><a class="button button-outline" href="${siteOrigin}/claude-artifacts-viewer">Claude Artifacts Hosting</a></div><div class="hero-small"><span>No installs. Just play.</span><span>Dual-domain CSP isolation.</span></div></div><div class="hero-feature">${heroFeatured ? `<a class="featured" href="${siteOrigin}/work/${htmlEscape(heroFeatured.id)}" data-work="${htmlEscape(heroFeatured.id)}"><div class="featured-art"><div class="work-art"><img src="${htmlEscape(heroCoverUrl)}" alt="${htmlEscape(heroFeatured.title)}" loading="eager" decoding="async" /></div></div><div class="featured-caption"><div><strong>${heroFeatured.id === "saltline" ? "A whole harbor. In 1.4 MB." : htmlEscape(heroFeatured.title)}</strong><small>${htmlEscape(heroFeatured.credit || "OneHTML Lab")}</small></div><span class="round-play">▶</span></div></a>` : ""}</div></section>`;
+
+  const homeGuideCards = GUIDE_LIST.map(
+    (g) => `<a class="seo-guide-card" href="${siteOrigin}${g.path}"><span class="seo-guide-eyebrow">${htmlEscape(g.eyebrow)}</span><h3>${htmlEscape(g.heading)}</h3><p>${htmlEscape(g.description)}</p><span class="seo-guide-cta">Read guide &amp; try live →</span></a>`,
+  ).join("\n        ");
+
+  const homeSeoOverview = `<section class="home-seo-overview container" id="home-seo-overview" aria-label="Single-file HTML5 hosting and offline developer workflows">
+      <div class="seo-overview-head">
+        <h2>Host Claude Artifacts, Run HTML Online &amp; Explore Offline Tools</h2>
+        <p>OneHTML is a dual-domain zero-trust sandbox and permanent showcase for single-file HTML5 games, AI-generated web apps, and zero-upload developer utilities.</p>
+      </div>
+      <div class="seo-guide-grid">
+        ${homeGuideCards}
+      </div>
+    </section>`;
+
   modified = modified.replace("<head>", `<head>\n    ${seoTags}`);
+  modified = modified.replace('<section class="hero container" id="hero"></section>', homeHeroHtml);
+  modified = modified.replace("</main>", `  ${homeSeoOverview}\n    </main>`);
   modified = injectSsrWorksIntoGrid(modified, sortedHomeWorks, siteOrigin);
 
   const headers = new Headers(baseAsset.headers);
@@ -2252,6 +2277,10 @@ async function renderLlmsTxt(env, siteOrigin) {
     `- [Single-File HTML5 Web Tools](${siteOrigin}/tools): Zero-dependency developer utilities, Markdown mindmaps, JSON/Regex labs, and CSS studios.`,
     `- [OneHTML RSS 2.0 Feed](${siteOrigin}/feed.xml): Subscribe to newly published single-file HTML5 creations and AI web artifacts.`,
     "",
+    "## Use-Case Guides & Workflows",
+    "",
+    ...GUIDE_LIST.map((g) => `- [${g.heading}](${siteOrigin}${g.path}): ${g.description}`),
+    "",
     "## Curated Topic Collections (`/topics/*`)",
     "",
     ...topicLines,
@@ -2428,8 +2457,8 @@ async function renderEmbedWork(work, env, siteOrigin) {
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>${htmlEscape(work.title)} — Embed · OneHTML</title>
     ${isWorkIndexable(work) ? `<link rel="canonical" href="${htmlEscape(workUrl)}" />` : `<meta name="robots" content="noindex, nofollow" />`}
-    <link rel="stylesheet" href="/embed.css?v=20261207a" />
-    <script type="module" src="/embed.js?v=20261207a"></script>
+    <link rel="stylesheet" href="/embed.css?v=20261211b" />
+    <script type="module" src="/embed.js?v=20261211b"></script>
   </head>
   <body>
     <div class="embed-shell">
@@ -2490,6 +2519,25 @@ async function renderPreview(env, siteOrigin) {
   const previewUrl = `${siteOrigin}/preview`;
   const defaultOgImage = `${siteOrigin}/covers/default-og.png`;
 
+  const previewFaqs = [
+    {
+      q: "How do I host or share a Claude Artifact or ChatGPT single-file HTML online?",
+      a: "Paste your AI-generated response directly into OneHTML Preview. OneHTML automatically strips Markdown code fences and conversational text, runs your app in an isolated zero-trust sandbox, and lets you share an instant /preview#code= snapshot link or publish a permanent /work/:slug page.",
+    },
+    {
+      q: "Is it safe to run untrusted single-file HTML5 code in OneHTML Preview?",
+      a: "Yes. Preview code executes on a separate sandbox domain (sandbox.onehtmlapp.com) with strict Content Security Policy (connect-src 'none'), disabled camera and microphone permissions, and zero access to your main-site session cookies.",
+    },
+    {
+      q: "Can I drag and drop a local .html file to run it without uploading to a server?",
+      a: "Yes. Drop any standalone .html file up to 2 MB into the editor pane to preview it locally in the isolated sandbox iframe. Nothing is saved on OneHTML servers unless you choose to publish.",
+    },
+    {
+      q: "Can I embed my hosted single-file HTML creation on a blog, Notion page, or GitHub README?",
+      a: "Every published OneHTML work gets a dedicated /embed/:id iframe player URL with a one-click Copy Embed snippet, a Remix in Preview button, and a live /badge/:id.svg Markdown badge.",
+    },
+  ];
+
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -2508,32 +2556,14 @@ async function renderPreview(env, siteOrigin) {
       },
       {
         "@type": "FAQPage",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "How do I host or share a Claude Artifact or ChatGPT single-file HTML online?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Paste your AI-generated response directly into OneHTML Preview. OneHTML automatically strips Markdown code fences and conversational text, runs your app in an isolated zero-trust sandbox, and lets you share an instant /preview#code= snapshot link or publish a permanent /work/:slug page.",
-            },
+        "mainEntity": previewFaqs.map((item) => ({
+          "@type": "Question",
+          "name": item.q,
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": item.a,
           },
-          {
-            "@type": "Question",
-            "name": "Is it safe to run untrusted single-file HTML5 code in OneHTML Preview?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. Preview code executes on a separate sandbox domain with strict Content Security Policy (connect-src 'none'), disabled camera/microphone permissions, and zero access to your main-site session cookies.",
-            },
-          },
-          {
-            "@type": "Question",
-            "name": "Can I embed my hosted single-file HTML creation on a blog or Notion page?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Every published OneHTML work gets a dedicated /embed/:id iframe player URL with a built-in Copy Embed snippet and Remix button.",
-            },
-          },
-        ],
+        })),
       },
     ],
   };
@@ -2564,13 +2594,46 @@ async function renderPreview(env, siteOrigin) {
   const previewNoscript = `
     <noscript>
       <section class="collection-prerender">
-        <h1>OneHTML Online HTML5 &amp; AI Artifact Preview Sandbox</h1>
-        <p>Run single-file HTML5 apps, Claude Artifacts, and GPT web demos directly in a zero-trust dual-domain browser sandbox with strict CSP isolation.</p>
+        <h2>OneHTML Online HTML5 &amp; AI Artifact Preview Sandbox</h2>
+        <p>Enable JavaScript to run single-file HTML5 apps, Claude Artifacts, and GPT web demos directly in a zero-trust dual-domain browser sandbox with strict CSP isolation.</p>
         <p><a href="${siteOrigin}/">Browse all single-file HTML creations on OneHTML</a></p>
       </section>
     </noscript>`;
 
+  const previewGuideCards = GUIDE_LIST.map(
+    (g) => `<a class="seo-guide-card" href="${siteOrigin}${g.path}"><span class="seo-guide-eyebrow">${htmlEscape(g.eyebrow)}</span><h3>${htmlEscape(g.heading)}</h3><p>${htmlEscape(g.description)}</p></a>`,
+  ).join("\n          ");
+
+  const previewFaqHtml = previewFaqs
+    .map(
+      (item) => `<article class="preview-faq-item"><h3>${htmlEscape(item.q)}</h3><p>${htmlEscape(item.a)}</p></article>`,
+    )
+    .join("\n          ");
+
+  const previewVisibleGuide = `
+    <section class="preview-seo-guide container" id="preview-seo-guide" aria-label="Online HTML5 Preview Guide and FAQ">
+      <div class="preview-seo-head">
+        <span class="eyebrow"><span class="eyebrow-dot"></span>Zero-Trust HTML5 &amp; AI Artifact Runner</span>
+        <h1>Online HTML5 Preview &amp; AI Artifact Sandbox Runner</h1>
+        <p>Paste single-file HTML, CSS, and JavaScript—or raw Claude Artifacts and ChatGPT code blocks—to execute them immediately on an isolated sandbox domain with strict CSP (<code>connect-src 'none'</code>), desktop/mobile viewport toggles, instant <code>#code=</code> URL sharing, and permanent hosting.</p>
+      </div>
+      <div class="seo-guide-grid">
+        ${previewGuideCards}
+      </div>
+      <div class="preview-faq-section">
+        <h2>Frequently Asked Questions</h2>
+        <div class="preview-faq-grid">
+          ${previewFaqHtml}
+        </div>
+      </div>
+    </section>`;
+
   modified = modified.replace('<main id="main-content">', `<main id="main-content">\n    ${previewNoscript}`);
+  modified = modified.replace(
+    '<section\n        class="collection container"\n        id="collection"',
+    `${previewVisibleGuide}\n      <section\n        class="collection container"\n        id="collection"\n        hidden`,
+  );
+  modified = modified.replace(/<div class="loading-state">[^<]*<\/div>/i, "");
 
   const headers = new Headers(baseAsset.headers);
   headers.set("Content-Type", "text/html; charset=utf-8");
@@ -2703,8 +2766,8 @@ async function renderLaunch(env, siteOrigin) {
     <meta name="twitter:description" content="${htmlEscape(descText)}" />
     <meta name="twitter:image" content="${htmlEscape(ogImage)}" />
     <script type="application/ld+json">${JSON.stringify(schema)}</script>
-    <link rel="stylesheet" href="/styles.css?v=20261207a" />
-    <script type="module" src="/launch.js?v=20261207a"></script>
+    <link rel="stylesheet" href="/styles.css?v=20261211b" />
+    <script type="module" src="/launch.js?v=20261211b"></script>
   </head>
   <body>
     <header class="site-header">
@@ -2806,6 +2869,241 @@ async function renderLaunch(env, siteOrigin) {
   });
 }
 
+async function renderGuideLanding(guideSlug, env, siteOrigin) {
+  const guide = getGuideConfig(guideSlug);
+  if (!guide) return new Response("Not found", { status: 404 });
+
+  const allWorks = (
+    await env.DB.prepare(
+      `SELECT w.id, w.title, w.title_zh, w.description, w.description_zh, w.category, w.credit, w.cover, w.created_at,
+      ((SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) + COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'guest_like:' || w.id), 0)) AS likes,
+      COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
+      COALESCE(NULLIF(w.content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=w.current_version_id), 0) AS content_bytes
+      FROM works w WHERE w.status='published'`,
+    ).all()
+  ).results || [];
+
+  const byId = new Map(allWorks.map((w) => [w.id, enrichWorkWithCatalogMeta(w)]));
+  const featuredWorks = (guide.featuredIds || [])
+    .map((workId) => byId.get(workId))
+    .filter(Boolean);
+
+  const pageUrl = `${siteOrigin}${guide.path}`;
+  const ogImage = featuredWorks[0]
+    ? resolveCoverUrl(featuredWorks[0], siteOrigin)
+    : `${siteOrigin}/covers/default-og.png`;
+
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "name": guide.title,
+        "url": pageUrl,
+        "description": guide.description,
+      },
+      {
+        "@type": "ItemList",
+        "name": guide.heading,
+        "numberOfItems": featuredWorks.length,
+        "itemListElement": featuredWorks.map((w, idx) => ({
+          "@type": "ListItem",
+          "position": idx + 1,
+          "name": w.title,
+          "url": `${siteOrigin}/work/${w.id}`,
+        })),
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": guide.faqs.map((f) => ({
+          "@type": "Question",
+          "name": f.q,
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": f.a,
+          },
+        })),
+      },
+    ],
+  };
+
+  const stepsHtml = guide.steps
+    .map(
+      (step) => `<article class="guide-step-card"><h3>${htmlEscape(step.title)}</h3><p>${htmlEscape(step.body)}</p></article>`,
+    )
+    .join("\n        ");
+
+  const highlightsHtml = guide.highlights
+    .map(
+      (h) => `<article class="guide-highlight-card"><h3>${htmlEscape(h.title)}</h3><p>${htmlEscape(h.body)}</p></article>`,
+    )
+    .join("\n        ");
+
+  const featuredCardsHtml = featuredWorks
+    .map((w) => {
+      const coverUrl = resolveCoverUrl(w, siteOrigin);
+      const sizeKb = formatContentBytesKb(w.content_bytes);
+      const wPlays = Number(w.plays) || 0;
+      const wLikes = Number(w.likes) || 0;
+      return `<article class="work-card launch-drop-card">
+        <a class="cover-button" href="${siteOrigin}/work/${htmlEscape(w.id)}">
+          <div class="work-art"><img src="${htmlEscape(coverUrl)}" alt="${htmlEscape(w.title)}" loading="lazy" decoding="async" /></div>
+          <span class="cover-tag">${htmlEscape(categoryDisplayLabel(w.category))} · ${htmlEscape(sizeKb)}</span>
+        </a>
+        <div class="card-content">
+          <div class="card-title-row">
+            <a class="card-title" href="${siteOrigin}/work/${htmlEscape(w.id)}">${htmlEscape(w.title)}</a>
+          </div>
+          <p class="card-description">${htmlEscape(w.description || "")}</p>
+          <div class="guide-work-meta">${htmlEscape(w.credit || "OneHTML Creator")} · ▶ ${wPlays} plays · ♥ ${wLikes} likes</div>
+          <div class="launch-drop-actions">
+            <a class="button button-primary" href="${siteOrigin}/work/${htmlEscape(w.id)}">▶ Open Live</a>
+            <a class="button button-outline" href="${siteOrigin}/preview?work=${htmlEscape(w.id)}">Inspect Source</a>
+          </div>
+        </div>
+      </article>`;
+    })
+    .join("\n        ");
+
+  const faqsHtml = guide.faqs
+    .map(
+      (f) => `<article class="preview-faq-item"><h3>${htmlEscape(f.q)}</h3><p>${htmlEscape(f.a)}</p></article>`,
+    )
+    .join("\n        ");
+
+  const otherGuidesHtml = GUIDE_LIST.filter((g) => g.slug !== guide.slug)
+    .map(
+      (g) => `<a class="seo-guide-card" href="${siteOrigin}${g.path}"><span class="seo-guide-eyebrow">${htmlEscape(g.eyebrow)}</span><h3>${htmlEscape(g.heading)}</h3><p>${htmlEscape(g.description)}</p><span class="seo-guide-cta">Explore guide →</span></a>`,
+    )
+    .join("\n        ");
+
+  const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>${htmlEscape(guide.title)}</title>
+    <meta name="description" content="${htmlEscape(guide.description)}" />
+    <link rel="canonical" href="${htmlEscape(pageUrl)}" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title="OneHTML RSS Feed" href="${htmlEscape(siteOrigin)}/feed.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="${htmlEscape(guide.title)}" />
+    <meta property="og:description" content="${htmlEscape(guide.description)}" />
+    <meta property="og:url" content="${htmlEscape(pageUrl)}" />
+    <meta property="og:image" content="${htmlEscape(ogImage)}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${htmlEscape(guide.title)}" />
+    <meta name="twitter:description" content="${htmlEscape(guide.description)}" />
+    <meta name="twitter:image" content="${htmlEscape(ogImage)}" />
+    <script type="application/ld+json">${JSON.stringify(schema)}</script>
+    <link rel="stylesheet" href="/styles.css?v=20261211b" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="${siteOrigin}/" class="brand"><span class="brand-mark">✳</span><span>onehtml<span class="brand-dot">.</span></span></a>
+        <nav class="header-actions" aria-label="Guide Navigation">
+          <a class="button button-outline" href="${siteOrigin}/">Gallery</a>
+          <a class="button button-outline" href="${siteOrigin}/games">Games</a>
+          <a class="button button-outline" href="${siteOrigin}/tools">Tools</a>
+          <a class="button button-primary" href="${siteOrigin}/preview">HTML Preview</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container launch-main guide-main">
+      <section class="launch-hero">
+        <nav class="work-breadcrumb" aria-label="Breadcrumb">
+          <a href="${siteOrigin}/">← All Creations</a> / <span>${htmlEscape(guide.eyebrow)}</span>
+        </nav>
+        <span class="eyebrow"><span class="eyebrow-dot"></span>${htmlEscape(guide.eyebrow)}</span>
+        <h1>${htmlEscape(guide.heading)}</h1>
+        <p>${htmlEscape(guide.intro)}</p>
+        <div class="launch-hero-ctas">
+          <a class="button button-primary" href="${siteOrigin}${guide.ctaHref}">${htmlEscape(guide.ctaLabel)}</a>
+          <a class="button button-outline" href="${siteOrigin}${guide.secondaryHref}">${htmlEscape(guide.secondaryLabel)}</a>
+        </div>
+      </section>
+
+      <section class="launch-section" aria-label="How It Works">
+        <div class="launch-section-head">
+          <h2>How It Works in 3 Steps</h2>
+          <a href="${siteOrigin}/preview">Open Live Sandbox →</a>
+        </div>
+        <div class="guide-steps-grid">
+          ${stepsHtml}
+        </div>
+      </section>
+
+      <section class="launch-section" aria-label="Featured Live Single-File Examples">
+        <div class="launch-section-head">
+          <h2>Live Single-File Examples Ready to Run</h2>
+          <a href="${siteOrigin}/">Browse all works →</a>
+        </div>
+        <div class="works-grid">
+          ${featuredCardsHtml}
+        </div>
+      </section>
+
+      <section class="launch-section" aria-label="Why OneHTML">
+        <div class="launch-section-head">
+          <h2>Why Run Single-File HTML on OneHTML</h2>
+        </div>
+        <div class="guide-steps-grid">
+          ${highlightsHtml}
+        </div>
+      </section>
+
+      <section class="launch-section preview-faq-section" aria-label="Frequently Asked Questions">
+        <div class="launch-section-head">
+          <h2>Frequently Asked Questions</h2>
+        </div>
+        <div class="preview-faq-grid">
+          ${faqsHtml}
+        </div>
+      </section>
+
+      <section class="launch-section" aria-label="Related Guides">
+        <div class="launch-section-head">
+          <h2>More OneHTML Workflows</h2>
+        </div>
+        <div class="seo-guide-grid">
+          ${otherGuidesHtml}
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer container">
+      <a href="${siteOrigin}/" class="footer-brand">onehtml<span class="brand-dot">.</span></a>
+      <span class="footer-copy">Dual-domain zero-trust sandbox for single-file HTML5 &amp; AI web apps.</span>
+      <div class="footer-links">
+        <a href="${siteOrigin}/games">Games</a>
+        <a href="${siteOrigin}/experiments">Experiments</a>
+        <a href="${siteOrigin}/tools">Tools</a>
+        <a href="${siteOrigin}/claude-artifacts-viewer">Claude Artifacts</a>
+        <a href="${siteOrigin}/run-html-online">Run HTML Online</a>
+        <a href="${siteOrigin}/chatgpt-html-runner">ChatGPT HTML</a>
+        <a href="${siteOrigin}/offline-developer-tools">Offline Dev Tools</a>
+        <a href="${siteOrigin}/preview">HTML Preview</a>
+        <a href="${siteOrigin}/feed.xml">RSS Feed</a>
+      </div>
+    </footer>
+  </body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": mainCsp,
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Cache-Control": "public, max-age=60, s-maxage=300",
+    },
+  });
+}
+
 async function renderSitemap(env, siteOrigin) {
   const works = (
     (
@@ -2828,6 +3126,10 @@ async function renderSitemap(env, siteOrigin) {
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/games</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/experiments</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/tools</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
+    ...GUIDE_LIST.map(
+      (g) =>
+        `  <url>\n    <loc>${xmlEscape(siteOrigin)}${xmlEscape(g.path)}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
+    ),
     ...topicUrls,
     ...works.map((w) => {
       let date;
@@ -3013,6 +3315,11 @@ export default {
 
       if (url.pathname === "/launch" && ["GET", "HEAD"].includes(request.method)) {
         return await renderLaunch(env, siteOrigin);
+      }
+
+      const guideCandidate = url.pathname.replace(/^\//, "");
+      if (!guideCandidate.includes("/") && getGuideConfig(guideCandidate) && ["GET", "HEAD"].includes(request.method)) {
+        return await renderGuideLanding(guideCandidate, env, siteOrigin);
       }
 
       if (url.pathname.startsWith("/collections/") && ["GET", "HEAD"].includes(request.method)) {

@@ -15,6 +15,7 @@ import {
 } from "../scripts/migrate-gravity-slug.mjs";
 import { getWorkEnrichedDetails, isWorkIndexable, CURATED_WORK_METADATA } from "../src/seo-meta.js";
 import { TOPIC_LIST } from "../src/topics-meta.js";
+import { GUIDE_LIST } from "../src/guides-meta.js";
 
 const origin = "https://onehtmlapp.com";
 const sandboxOrigin = "https://sandbox.onehtmlapp.com";
@@ -643,7 +644,7 @@ test("/sitemap.xml includes /leaderboard, /preview, /games, /experiments, /tools
   const locCount = (xml.match(/<loc>/g) || []).length;
   const catalogCount = await readCatalogCount();
   assert.match(xml, new RegExp(`<loc>${origin}/launch</loc>`));
-  const staticCount = 7 + TOPIC_LIST.length; // /, /launch, /leaderboard, /preview, /games, /experiments, /tools + topics
+  const staticCount = 7 + TOPIC_LIST.length + GUIDE_LIST.length; // /, /launch, /leaderboard, /preview, /games, /experiments, /tools + topics + guides
   assert.equal(locCount, staticCount + catalogCount, `Sitemap must contain ${staticCount} static/topic pages + ${catalogCount} works`);
 });
 
@@ -1295,7 +1296,7 @@ test("Day 10: oklch-wcag-palette-lab reaches 30 curated works (10/10/10) with ze
   const sitemapXml = await (await f.request("/sitemap.xml")).text();
   assert.match(sitemapXml, /https:\/\/onehtmlapp\.com\/work\/oklch-wcag-palette-lab/);
   const locCount = [...sitemapXml.matchAll(/<loc>/g)].length;
-  assert.equal(locCount, 46, "Sitemap should contain 46 canonical URLs");
+  assert.equal(locCount, 50, "Sitemap should contain 50 canonical URLs");
 });
 
 test("Day 10: GET/HEAD /badge/:id.svg serves XML-safe dynamic SVG with live plays, enforces sandbox/404/reserved slug rules", async (t) => {
@@ -1370,4 +1371,89 @@ test("Day 10: GET/HEAD /badge/:id.svg serves XML-safe dynamic SVG with live play
   const sbRes = await f.request("/badge/oklch-wcag-palette-lab.svg", { sandbox: true });
   assert.equal(sbRes.status, 404);
   assert.match(sbRes.headers.get("x-robots-tag") || "", /noindex/i);
+});
+
+test("GSC SEO Upgrade: Homepage SSR renders visible keyword-rich H1 and #home-seo-overview; /preview aligns visible H1 & FAQ with FAQPage JSON-LD", async (t) => {
+  const f = await fixture(t);
+
+  // 1. Homepage visible H1 + #home-seo-overview links to all 4 guide pages
+  const homeHtml = await (await f.request("/")).text();
+  assert.match(homeHtml, /<section class="hero container" id="hero">[\s\S]*<h1>[\s\S]*single-file HTML5[\s\S]*<\/h1>/i);
+  assert.match(homeHtml, /id="home-seo-overview"/);
+  for (const guide of GUIDE_LIST) {
+    assert.match(homeHtml, new RegExp(`href="${origin}${guide.path}"`));
+  }
+
+  // 2. /preview visible H1, zero .loading-state, and 1-to-1 visible FAQ matching FAQPage JSON-LD
+  const previewHtml = await (await f.request("/preview")).text();
+  assert.doesNotMatch(previewHtml, /class="loading-state"/);
+  assert.match(previewHtml, /id="preview-seo-guide"/);
+  assert.match(previewHtml, /<section class="preview-seo-guide container"[\s\S]*<h1>Online HTML5 Preview &amp; AI Artifact Sandbox Runner<\/h1>/);
+  const ldMatch = previewHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ldMatch, "/preview must emit JSON-LD");
+  const ld = JSON.parse(ldMatch[1]);
+  const faqNode = ld["@graph"].find((n) => n["@type"] === "FAQPage");
+  assert.ok(faqNode && faqNode.mainEntity.length >= 4, "/preview FAQPage must have >=4 Q&As");
+  for (const qa of faqNode.mainEntity) {
+    assert.ok(
+      previewHtml.includes(`<h3>${qa.name}</h3>`),
+      `/preview visible DOM must contain FAQ heading: ${qa.name}`,
+    );
+  }
+});
+
+test("GSC SEO Upgrade: All 30 curated works expose search-intent seoTitle and render it in SSR <title> and og:title", async (t) => {
+  const f = await fixture(t);
+
+  const ids = Object.keys(CURATED_WORK_METADATA);
+  assert.equal(ids.length, 30);
+  for (const id of ids) {
+    const meta = CURATED_WORK_METADATA[id];
+    assert.ok(meta.seoTitle && meta.seoTitle.endsWith("— OneHTML"), `${id} must define seoTitle ending with — OneHTML`);
+    assert.ok(meta.seoTitle.length >= 45 && meta.seoTitle.length <= 72, `${id} seoTitle length out of range: ${meta.seoTitle.length}`);
+  }
+
+  const jsonHtml = await (await f.request("/work/json-regex-lab")).text();
+  assert.match(jsonHtml, /<title>Online JSON Formatter, Tree Viewer &amp; Regex Tester Offline — OneHTML<\/title>/);
+  assert.match(jsonHtml, /<meta property="og:title" content="Online JSON Formatter, Tree Viewer &amp; Regex Tester Offline — OneHTML" \/>/);
+
+  const mermaidHtml = await (await f.request("/work/mermaid-flow-studio")).text();
+  assert.match(mermaidHtml, /<title>Free Online Mermaid Flowchart &amp; Sequence Diagram Editor — OneHTML<\/title>/);
+});
+
+test("GSC SEO Upgrade: 4 high-intent guide landing pages serve 200 SSR with FAQPage/ItemList, 404+noindex on sandbox, and appear in sitemap, llms.txt, and wrangler.json", async (t) => {
+  const f = await fixture(t);
+
+  const wranglerCfg = JSON.parse(
+    await readFile(new URL("../wrangler.json", import.meta.url), "utf8"),
+  );
+  const sitemapXml = await (await f.request("/sitemap.xml")).text();
+  const llmsTxt = await (await f.request("/llms.txt")).text();
+
+  assert.equal(GUIDE_LIST.length, 4);
+  for (const guide of GUIDE_LIST) {
+    assert.ok(
+      wranglerCfg.assets.run_worker_first.includes(guide.path),
+      `wrangler.json must include ${guide.path} in run_worker_first`,
+    );
+    assert.notEqual(slugifyWorkTitle(guide.slug), guide.slug, `${guide.slug} must be reserved`);
+    assert.match(sitemapXml, new RegExp(`<loc>${origin}${guide.path}<\/loc>`));
+    assert.match(llmsTxt, new RegExp(`${origin}${guide.path}`));
+
+    const res = await f.request(guide.path);
+    assert.equal(res.status, 200, `${guide.path} must return 200`);
+    const html = await res.text();
+    assert.match(html, new RegExp(`<link rel="canonical" href="${origin}${guide.path}" \/>`), `${guide.path} canonical`);
+    assert.match(html, /"@type":"FAQPage"/);
+    assert.match(html, /"@type":"ItemList"/);
+    assert.match(html, /<h1>/);
+    assert.doesNotMatch(html, /onclick=/i);
+    for (const faq of guide.faqs) {
+      assert.ok(html.includes(faq.q.replace(/&/g, "&amp;")), `${guide.path} must render visible FAQ: ${faq.q}`);
+    }
+
+    const sbRes = await f.request(guide.path, { sandbox: true });
+    assert.equal(sbRes.status, 404, `Sandbox ${guide.path} must return 404`);
+    assert.match(sbRes.headers.get("x-robots-tag") || "", /noindex/i);
+  }
 });
