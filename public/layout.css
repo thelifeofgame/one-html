@@ -621,7 +621,8 @@ dialog.medium {
     gap: 10px;
   }
   .header-actions > .text-button {
-    display: none;
+    font-size: 11px;
+    padding: 6px 4px;
   }
   .header-actions .button {
     font-size: 11px;
@@ -674,7 +675,8 @@ dialog.medium {
     padding-left: 10px;
   }
   .hero-cta {
-    gap: 14px;
+    gap: 12px;
+    flex-wrap: wrap;
   }
   .hero-cta .button {
     font-size: 11px;
@@ -712,6 +714,11 @@ dialog.medium {
   }
   .profile summary {
     max-width: 85px;
+  }
+}
+@media (max-width: 640px) {
+  #main-nav {
+    display: none;
   }
 }
 @media (max-width: 570px) {

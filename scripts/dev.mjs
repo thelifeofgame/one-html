@@ -49,6 +49,8 @@ const types = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".webp": "image/webp",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
   ".ico": "image/x-icon",
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
@@ -87,7 +89,7 @@ const ASSETS = {
       } catch {}
     }
 
-    if (path.startsWith("/covers/")) {
+    if (path.startsWith("/covers/") || path.startsWith("/card-art/")) {
       headers.set("Cache-Control", "public, max-age=2592000, immutable");
     } else if ([".css", ".js"].includes(ext)) {
       headers.set("Cache-Control", "public, max-age=300, stale-while-revalidate=86400");

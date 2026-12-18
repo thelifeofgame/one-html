@@ -1691,3 +1691,29 @@ test("Card scenes render in canvas and retain themed social previews and localiz
   assert.match(shared, /id="display-title">Happy Lunar New Year</);
   assert.match(shared, /id="display-msg"[^>]*>Best &amp; brightest\n2027<\/p>/);
 });
+
+test("Site-wide UX Polish: wrapped footer, mobile bottom dock, recent plays strip, back-to-top, and quick-play affordances", async (t) => {
+  const f = await fixture(t);
+  const homeHtml = await (await f.request("/")).text();
+  assert.match(homeHtml, /id="mobile-nav"/);
+  assert.match(homeHtml, /id="back-to-top"/);
+  assert.match(homeHtml, /id="recent-plays-strip"/);
+  assert.match(homeHtml, /href="\/card"[^>]*>.*Cards/);
+
+  const css = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.footer-links\s*\{[^}]*flex-wrap:\s*wrap/);
+  assert.doesNotMatch(css, /var\(--text\)/, "styles.css must not reference undefined --text variable");
+  assert.match(css, /\.site-header\s*\{[^}]*position:\s*sticky/);
+  assert.match(css, /\.mobile-nav\s*\{/);
+  assert.match(css, /\.cover-quick-play\s*\{/);
+
+  const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(appJs, /onehtml\.recent_plays\.v1/);
+  assert.match(appJs, /cover-quick-play/);
+  assert.match(appJs, /surprise-btn/);
+  assert.match(appJs, /syncScrollChrome/);
+
+  const pgJs = await readFile(new URL("../public/playground.js", import.meta.url), "utf8");
+  assert.match(pgJs, /pg-autosave-badge/);
+  assert.match(pgJs, /e\.key === "s" \|\| e\.key === "S"/);
+});

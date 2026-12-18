@@ -552,7 +552,7 @@ export function createPlaygroundUI({ state, t, icon, toast, openUpload, openVers
             <span>${t("Live Auto-Run (400ms)", "实时自动渲染 (400ms)")}</span>
           </label>
           <div class="pane-footer-right">
-            <span class="pg-char-count" id="pg-char-count">${currentCode.length.toLocaleString()} ${t("chars", "字符")}</span>
+            <span class="pg-autosave-badge" id="pg-autosave-badge" hidden></span><span class="pg-char-count" id="pg-char-count">${currentCode.length.toLocaleString()} ${t("chars", "字符")}</span>
             <button class="button button-primary" id="pg-btn-run">
               ${icon("play")}<span>${t("Run", "运行预览")}</span>
               <kbd class="shortcut-kbd">Ctrl+Enter</kbd>
@@ -1000,6 +1000,9 @@ function bindPlaygroundEvents({ state, t, icon, toast, openUpload, openVersionUp
     } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
       executeRender({ state, t });
+    } else if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) {
+      e.preventDefault();
+      btnDownload?.click();
     }
   });
 
@@ -1007,6 +1010,11 @@ function bindPlaygroundEvents({ state, t, icon, toast, openUpload, openVersionUp
     state.playground.code = textarea.value;
     state.playground.dirtyDraft = true;
     savePlaygroundDraft(state.playground.code);
+    const saveBadge = document.getElementById("pg-autosave-badge");
+    if (saveBadge) {
+      saveBadge.hidden = false;
+      saveBadge.textContent = t("Draft saved", "草稿已自动保存");
+    }
     updateSizeBadge(state.playground.code);
 
     if (state.playground.autoRun) {
