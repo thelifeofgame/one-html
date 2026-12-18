@@ -1618,18 +1618,23 @@ test("Holiday HTML5 Fireworks Greeting Card (/card): SSR studio & fullscreen pla
   assert.match(homeHtml, /href="https:\/\/onehtmlapp\.com\/card\?t=xmas"/);
   assert.match(homeHtml, /href="https:\/\/onehtmlapp\.com\/card\?t=newyear"/);
   assert.match(homeHtml, /href="https:\/\/onehtmlapp\.com\/card\?t=spring"/);
-  assert.match(homeHtml, /2月6日/);
+  assert.match(homeHtml, /Feb 6/);
 
-  // 2. /card studio mode SSR
+  // 2. /card studio mode SSR (defaults to English + exposes language switcher & Chinese ?lang=zh)
   const studioRes = await f.request("/card");
   assert.equal(studioRes.status, 200);
   const studioHtml = await studioRes.text();
+  assert.match(studioHtml, /<html lang="en">/);
   assert.match(studioHtml, /mode-studio/);
   assert.match(studioHtml, /data-wave="xmas"/);
   assert.match(studioHtml, /data-wave="newyear"/);
   assert.match(studioHtml, /data-wave="spring"/);
   assert.match(studioHtml, /2027\.02\.06/);
-  assert.match(studioHtml, /我也做一个/);
+  assert.match(studioHtml, /Make Your Own/);
+  assert.match(studioHtml, /id="btn-lang"/);
+  const studioZhHtml = await (await f.request("/card?lang=zh")).text();
+  assert.match(studioZhHtml, /<html lang="zh-CN">/);
+  assert.match(studioZhHtml, /我也做一个/);
   assert.match(studioHtml, /<link\s+rel="canonical"\s+href="https:\/\/onehtmlapp\.com\/card"/);
   assert.doesNotMatch(studioHtml, /\bonclick=/i, "/card must comply with strict CSP (no inline onclick)");
 
