@@ -1666,3 +1666,25 @@ test("Holiday HTML5 Fireworks Greeting Card (/card): SSR studio & fullscreen pla
   assert.ok(wrangler.assets.run_worker_first.includes("/holiday-card"));
   assert.ok(wrangler.assets.run_worker_first.includes("/cover/*"));
 });
+
+test("Card themes have matching preview art, shared link metadata and localized greetings", async (t) => {
+  const f = await fixture(t);
+  for (const [theme, greeting] of [
+    ["xmas", "Merry Christmas"],
+    ["newyear", "Happy New Year"],
+    ["spring", "新春快乐"],
+  ]) {
+    const html = await (await f.request(`/card?t=${theme}&lang=zh`)).text();
+    const art = `/card-art/${theme}`;
+    assert.ok(html.includes(`<h1 id="display-title">${greeting}</h1>`));
+    assert.ok(html.includes(`property="og:image" content="${origin}${art}.webp"`));
+    for (const path of [`${art}.webp`, `${art}-small.webp`]) {
+      assert.ok(html.includes(`src="${path}"`));
+      const image = await readFile(new URL(`../public${path}`, import.meta.url));
+      assert.equal(image.toString("ascii", 8, 12), "WEBP");
+    }
+  }
+  const shared = await (await f.request("/card?t=spring&to=Lin&msg=Best+%26+brightest%0A2027")).text();
+  assert.match(shared, /id="display-title">Happy Lunar New Year</);
+  assert.match(shared, /id="display-msg"[^>]*>Best &amp; brightest\n2027<\/p>/);
+});

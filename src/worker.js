@@ -3342,7 +3342,7 @@ export default {
       }
 
       if (url.pathname === "/card" && ["GET", "HEAD"].includes(request.method)) {
-        return renderHolidayCardPage(url, siteOrigin, mainCsp, "20261218b");
+        return renderHolidayCardPage(url, siteOrigin, mainCsp);
       }
 
       if (url.pathname === "/holiday-card" && ["GET", "HEAD"].includes(request.method)) {
