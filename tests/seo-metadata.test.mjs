@@ -644,7 +644,8 @@ test("/sitemap.xml includes /leaderboard, /preview, /games, /experiments, /tools
   const locCount = (xml.match(/<loc>/g) || []).length;
   const catalogCount = await readCatalogCount();
   assert.match(xml, new RegExp(`<loc>${origin}/launch</loc>`));
-  const staticCount = 7 + TOPIC_LIST.length + GUIDE_LIST.length; // /, /launch, /leaderboard, /preview, /games, /experiments, /tools + topics + guides
+  assert.match(xml, new RegExp(`<loc>${origin}/card</loc>`));
+  const staticCount = 8 + TOPIC_LIST.length + GUIDE_LIST.length; // /, /launch, /leaderboard, /preview, /card, /games, /experiments, /tools + topics + guides
   assert.equal(locCount, staticCount + catalogCount, `Sitemap must contain ${staticCount} static/topic pages + ${catalogCount} works`);
 });
 
@@ -1296,7 +1297,7 @@ test("Day 10: oklch-wcag-palette-lab reaches 30 curated works (10/10/10) with ze
   const sitemapXml = await (await f.request("/sitemap.xml")).text();
   assert.match(sitemapXml, /https:\/\/onehtmlapp\.com\/work\/oklch-wcag-palette-lab/);
   const locCount = [...sitemapXml.matchAll(/<loc>/g)].length;
-  assert.equal(locCount, 50, "Sitemap should contain 50 canonical URLs");
+  assert.equal(locCount, 51, "Sitemap should contain 51 canonical URLs");
 });
 
 test("Day 10: GET/HEAD /badge/:id.svg serves XML-safe dynamic SVG with live plays, enforces sandbox/404/reserved slug rules", async (t) => {
@@ -1456,4 +1457,207 @@ test("GSC SEO Upgrade: 4 high-intent guide landing pages serve 200 SSR with FAQP
     assert.equal(sbRes.status, 404, `Sandbox ${guide.path} must return 404`);
     assert.match(sbRes.headers.get("x-robots-tag") || "", /noindex/i);
   }
+});
+
+
+function decodeHtmlEntities(str) {
+  return String(str || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+test("SEO P2 Regression: all 20 non-work hub/category/topic/guide pages and all 30 work pages enforce <=155 char single-line meta descriptions", async (t) => {
+  const f = await fixture(t);
+
+  const nonWorkPaths = [
+    "/",
+    "/launch",
+    "/leaderboard",
+    "/preview",
+    "/card",
+    "/games",
+    "/experiments",
+    "/tools",
+    ...TOPIC_LIST.map((topic) => topic.path),
+    ...GUIDE_LIST.map((guide) => guide.path),
+  ];
+  assert.equal(nonWorkPaths.length, 21, "Must verify all 21 non-work sitemap pages");
+
+  const sitemapXml = await (await f.request("/sitemap.xml")).text();
+  const sitemapPaths = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
+    new URL(m[1]).pathname,
+  );
+  assert.equal(sitemapPaths.length, 51, "Sitemap must contain 51 URLs (21 non-work + 30 works)");
+
+  for (const p of nonWorkPaths) {
+    assert.ok(sitemapPaths.includes(p), `Sitemap must include non-work page ${p}`);
+  }
+
+  for (const path of sitemapPaths) {
+    const res = await f.request(path);
+    assert.equal(res.status, 200, `${path} must return 200`);
+    const html = await res.text();
+
+    const metaMatch = html.match(/<meta\s+name=["']description["']\s+content=["']([\s\S]*?)["']/i);
+    assert.ok(metaMatch, `${path} must include <meta name="description">`);
+    const rawAttrDesc = metaMatch[1];
+    const decodedDesc = decodeHtmlEntities(rawAttrDesc);
+
+    assert.doesNotMatch(rawAttrDesc, /[\r\n]/, `${path} meta description must have zero newlines`);
+    assert.ok(
+      decodedDesc.length > 0 && decodedDesc.length <= 155,
+      `${path} decoded meta description must be <=155 chars (got ${decodedDesc.length}): ${decodedDesc}`,
+    );
+    assert.ok(
+      rawAttrDesc.length > 0 && rawAttrDesc.length <= 155,
+      `${path} escaped meta description attribute must be <=155 chars (got ${rawAttrDesc.length}): ${rawAttrDesc}`,
+    );
+
+    const ogMatch = html.match(/<meta\s+property=["']og:description["']\s+content=["']([\s\S]*?)["']/i);
+    assert.ok(ogMatch, `${path} must include og:description`);
+    assert.equal(ogMatch[1], rawAttrDesc, `${path} og:description must match meta description`);
+
+    const twMatch = html.match(/<meta\s+name=["']twitter:description["']\s+content=["']([\s\S]*?)["']/i);
+    assert.ok(twMatch, `${path} must include twitter:description`);
+    assert.equal(twMatch[1], rawAttrDesc, `${path} twitter:description must match meta description`);
+  }
+
+  // Static fallback public/index.html must also comply
+  const indexHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const indexMetaMatch = indexHtml.match(/<meta\s+name=["']description["'][\s\S]*?content=["']([\s\S]*?)["']/i);
+  assert.ok(indexMetaMatch, "public/index.html must have fallback meta description");
+  assert.doesNotMatch(indexMetaMatch[1], /[\r\n]/, "public/index.html meta description must have zero newlines");
+  assert.ok(
+    indexMetaMatch[1].length <= 155 && decodeHtmlEntities(indexMetaMatch[1]).length <= 155,
+    `public/index.html fallback description must be <=155 chars (got ${indexMetaMatch[1].length})`,
+  );
+});
+
+
+test("Auto-cover system: /cover/:id.svg renders code-aware SVG fallback, blocks sandbox with 404+noindex, and homepage cards avoid default placeholder", async (t) => {
+  const f = await fixture(t);
+
+  const userId = "user-" + crypto.randomUUID();
+  const workId = "auto-cover-demo-" + crypto.randomUUID().slice(0, 8);
+  const versionId = "ver-" + crypto.randomUUID();
+  const now = Date.now();
+  const sampleHtml = `<!doctype html><html><body style="background:#0a0e1a;color:#ff477e"><canvas id="c"></canvas><script>const ac = new AudioContext();</script></body></html>`;
+
+  await f.store.HTML_BUCKET.put(`versions/${workId}/${versionId}.html`, sampleHtml);
+  await f.store.DB.prepare(
+    "INSERT INTO users (id, handle, display_name, password_hash, password_salt, role, created_at) VALUES (?, ?, ?, ?, ?, 'member', ?)",
+  )
+    .bind(userId, "covermaker", "Cover Maker", "h", "s", now)
+    .run();
+  await f.store.DB.prepare(
+    "INSERT INTO works (id, title, description, category, author_id, credit, source_url, license, cover, status, object_key, current_version_id, sha256, content_bytes, created_at) VALUES (?, ?, ?, 'game', ?, ?, '', 'MIT', 'custom', 'published', ?, ?, ?, ?, ?)",
+  )
+    .bind(
+      workId,
+      "Neon Synth <Runner>",
+      "Fast arcade synth runner built in one HTML file.",
+      userId,
+      "Cover Maker",
+      `versions/${workId}/${versionId}.html`,
+      versionId,
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      sampleHtml.length,
+      now,
+    )
+    .run();
+  await f.store.DB.prepare(
+    "INSERT INTO work_versions (id, work_id, status, object_key, sha256, content_bytes, created_by, created_at) VALUES (?, ?, 'published', ?, ?, ?, ?, ?)",
+  )
+    .bind(
+      versionId,
+      workId,
+      `versions/${workId}/${versionId}.html`,
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      sampleHtml.length,
+      userId,
+      now,
+    )
+    .run();
+
+  const svgRes = await f.request(`/cover/${workId}.svg`);
+  assert.equal(svgRes.status, 200);
+  assert.match(svgRes.headers.get("content-type") || "", /image\/svg\+xml/i);
+  assert.equal(svgRes.headers.get("x-robots-tag"), "noindex");
+  const svg = await svgRes.text();
+  assert.match(svg, /<svg\b/);
+  assert.match(svg, /Neon Synth &lt;Runner&gt;/);
+  assert.match(svg, /HTML5 Canvas/);
+  assert.match(svg, /Web Audio/);
+  assert.match(svg, /#ff477e/i);
+
+  // Missing work returns 404
+  const missingRes = await f.request("/cover/does-not-exist-999.svg");
+  assert.equal(missingRes.status, 404);
+
+  // Sandbox blocks /cover/*.svg with 404 + noindex
+  const sandboxRes = await f.request(`/cover/${workId}.svg`, { sandbox: true });
+  assert.equal(sandboxRes.status, 404);
+  assert.match(sandboxRes.headers.get("x-robots-tag") || "", /noindex/i);
+
+  // Homepage SSR card uses /cover/:id.svg for works without PNG cover
+  const homeHtml = await (await f.request("/")).text();
+  assert.match(homeHtml, new RegExp(`/cover/${workId}\\.svg`));
+});
+
+test("Holiday HTML5 Fireworks Greeting Card (/card): SSR studio & fullscreen playback, 3 waves, homepage banner, sandbox 404, and wrangler/sitemap/llms coverage", async (t) => {
+  const f = await fixture(t);
+
+  // 1. Homepage renders prominent holiday card banner with all 3 holiday waves
+  const homeRes = await f.request("/");
+  assert.equal(homeRes.status, 200);
+  const homeHtml = await homeRes.text();
+  assert.match(homeHtml, /id="holiday-card-banner"/);
+  assert.match(homeHtml, /href="https:\/\/onehtmlapp\.com\/card\?t=xmas"/);
+  assert.match(homeHtml, /href="https:\/\/onehtmlapp\.com\/card\?t=newyear"/);
+  assert.match(homeHtml, /href="https:\/\/onehtmlapp\.com\/card\?t=spring"/);
+  assert.match(homeHtml, /2月6日/);
+
+  // 2. /card studio mode SSR
+  const studioRes = await f.request("/card");
+  assert.equal(studioRes.status, 200);
+  const studioHtml = await studioRes.text();
+  assert.match(studioHtml, /mode-studio/);
+  assert.match(studioHtml, /data-wave="xmas"/);
+  assert.match(studioHtml, /data-wave="newyear"/);
+  assert.match(studioHtml, /data-wave="spring"/);
+  assert.match(studioHtml, /2027\.02\.06/);
+  assert.match(studioHtml, /我也做一个/);
+  assert.match(studioHtml, /<link\s+rel="canonical"\s+href="https:\/\/onehtmlapp\.com\/card"/);
+  assert.doesNotMatch(studioHtml, /\bonclick=/i, "/card must comply with strict CSP (no inline onclick)");
+
+  // 3. /card recipient fullscreen playback mode via query params (safely escaped)
+  const playRes = await f.request("/card?t=spring&to=Alice%3Cb%3E&from=Bob&msg=Happy+2027!&play=1");
+  assert.equal(playRes.status, 200);
+  const playHtml = await playRes.text();
+  assert.match(playHtml, /theme-spring/);
+  assert.match(playHtml, /mode-playback/);
+  assert.match(playHtml, /Alice&lt;b&gt;/);
+  assert.match(playHtml, /Happy 2027!/);
+  assert.match(playHtml, /id="btn-make-own"/);
+
+  // 4. /holiday-card 301 redirects to /card preserving query params
+  const aliasRes = await f.request("/holiday-card?t=newyear");
+  assert.equal(aliasRes.status, 301);
+  assert.equal(aliasRes.headers.get("location"), `${origin}/card?t=newyear`);
+
+  // 5. Sandbox returns 404 + noindex on /card
+  const sandboxRes = await f.request("/card", { sandbox: true });
+  assert.equal(sandboxRes.status, 404);
+  assert.match(sandboxRes.headers.get("x-robots-tag") || "", /noindex/i);
+
+  // 6. Listed in llms.txt and wrangler.json
+  const llmsTxt = await (await f.request("/llms.txt")).text();
+  assert.match(llmsTxt, new RegExp(`${origin}/card`));
+  const wrangler = JSON.parse(await readFile(new URL("../wrangler.json", import.meta.url), "utf8"));
+  assert.ok(wrangler.assets.run_worker_first.includes("/card"));
+  assert.ok(wrangler.assets.run_worker_first.includes("/holiday-card"));
+  assert.ok(wrangler.assets.run_worker_first.includes("/cover/*"));
 });

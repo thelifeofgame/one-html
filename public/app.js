@@ -316,12 +316,46 @@ function matchesTopic(work, topicId) {
   return topic.pattern ? topic.pattern.test(hay) : false;
 }
 
+const HEADER_CACHE_KEY = "onehtml.header_cache.v1";
+function readHeaderCache() {
+  try {
+    const raw = localStorage.getItem(HEADER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    if (Date.now() - (Number(parsed.ts) || 0) > 14 * 86400000) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+function writeHeaderCache(user, visits) {
+  try {
+    const prev = readHeaderCache() || {};
+    const nextUser =
+      user === undefined
+        ? prev.user || null
+        : user
+          ? { id: user.id, display_name: user.display_name, role: user.role }
+          : null;
+    const nextVisits =
+      visits && typeof visits === "object"
+        ? { total: Number(visits.total) || 20000, last_24h: Number(visits.last_24h) || 1 }
+        : prev.visits || { total: 20000, last_24h: 1 };
+    localStorage.setItem(
+      HEADER_CACHE_KEY,
+      JSON.stringify({ user: nextUser, visits: nextVisits, ts: Date.now() }),
+    );
+  } catch {}
+}
+const initialHeaderCache = readHeaderCache();
+
 const state = {
   lang:
     localStorage.getItem("onehtml.lang") ||
     (navigator.language.startsWith("zh") ? "zh" : "en"),
   works: [],
-  user: null,
+  user: initialHeaderCache?.user || null,
   category: parseCategoryFromPathname(),
   topic: parseTopicFromLocation(),
   author: "",
@@ -338,7 +372,7 @@ const state = {
   adminTab: "works",
   sandboxOrigin: null,
   authProviders: { google: false },
-  visits: { total: 20000, last_24h: 1 },
+  visits: initialHeaderCache?.visits || { total: 20000, last_24h: 1 },
   playground: {
     code: "",
     autoRun: true,
@@ -483,8 +517,18 @@ const statusName = (value) =>
     contacted: t("Spotlight active", "展示中"),
     declined: t("Declined", "未通过"),
   })[value] || value;
-const artwork = (work) =>
-  `<div class="work-art">${/^\/covers\/[a-z0-9-]+\.(png|webp)$/.test(work.cover) ? `<img src="${esc(work.cover)}" alt="" loading="lazy" decoding="async">` : art[work.cover] || art.custom}</div>`;
+const artwork = (work) => {
+  if (/^\/covers\/[a-z0-9-]+\.(png|webp)$/.test(work.cover)) {
+    return `<div class="work-art"><img src="${esc(work.cover)}" alt="" loading="lazy" decoding="async"></div>`;
+  }
+  if (work.cover && work.cover !== "custom" && art[work.cover]) {
+    return `<div class="work-art">${art[work.cover]}</div>`;
+  }
+  if (work.id) {
+    return `<div class="work-art"><img src="/cover/${esc(work.id)}.svg" alt="" loading="lazy" decoding="async"></div>`;
+  }
+  return `<div class="work-art">${art.custom}</div>`;
+};
 const closeButton = () =>
   `<button class="close-button" data-action="close" aria-label="${t("Close", "关闭")}">${icon("close")}</button>`;
 let fieldIndex = 0;
@@ -645,21 +689,40 @@ function applyGuestLikesToWorks(worksList) {
     saved: Boolean(w.saved || guestSaves[w.id]),
   }));
 }
+function renderHeaderActions() {
+  const actionsEl = $("#header-actions");
+  if (!actionsEl) return;
+  const vTotal = Number(state.visits?.total || 20000).toLocaleString();
+  const v24h = Number(state.visits?.last_24h || 1).toLocaleString();
+  const visitStatsHtml = `<div class="header-stats" title="${t("Visitors in last 24h / Total visitors", "过去 24 小时访问量 / 总访问量")}"><span class="stats-badge"><span class="stats-dot"></span><span class="stats-label">${t("24h", "24小时")}</span><strong>${v24h}</strong></span><span class="stats-divider">/</span><span class="stats-badge"><span class="stats-label">${t("Total", "总访问")}</span><strong>${vTotal}</strong></span></div>`;
+  actionsEl.innerHTML = `${visitStatsHtml}<button class="language-button" data-action="language" aria-label="${t("Switch to Chinese", "切换到英文")}">${icon("globe")}${t("中文", "EN")}</button>${state.user ? `<details class="profile"><summary><span class="avatar">${esc((state.user.display_name || "U")[0].toUpperCase())}</span>${esc(state.user.display_name)}</summary><div class="profile-menu"><button data-space-jump="favorites">${t("Saved works", "我的收藏")}</button><button data-space-jump="submissions">${t("My submissions", "我的投稿")}</button><button data-space-jump="sponsors">${t("Spotlight requests", "赞助申请")}</button>${state.user.role === "admin" ? `<button data-action="admin">${t("Review desk", "审核后台")}</button>` : ""}<button data-action="logout">${t("Sign out", "退出登录")}</button></div></details>` : `<button class="text-button" data-action="login">${t("Sign in", "登录")}</button>`}${button(t("Submit a creation", "投稿作品"), "upload", "button-dark", "plus")}`;
+}
+
 async function load() {
-  const [account, collection] = await Promise.all([api("/me"), api("/works")]);
-  state.user = account.user;
-  state.authProviders = account.auth || { google: false };
-  state.works = applyGuestLikesToWorks(collection.works);
-  state.sandboxOrigin = collection.sandbox_origin;
-  if (collection.visits) state.visits = collection.visits;
-  if (state.user) {
-    try {
-      await refreshSpaceData();
-    } catch {
-      state.submissions = [];
-      state.sponsorRequests = [];
+  // Paint header immediately from cached session/visits while fresh data loads
+  renderHeaderActions();
+
+  const mePromise = api("/me").then((account) => {
+    state.user = account.user;
+    state.authProviders = account.auth || { google: false };
+    writeHeaderCache(state.user, undefined);
+    renderHeaderActions();
+    return account;
+  });
+
+  const worksPromise = api("/works").then((collection) => {
+    state.sandboxOrigin = collection.sandbox_origin;
+    if (collection.visits) {
+      state.visits = collection.visits;
+      writeHeaderCache(undefined, collection.visits);
+      renderHeaderActions();
     }
-  } else {
+    return collection;
+  });
+
+  const [, collection] = await Promise.all([mePromise, worksPromise]);
+  state.works = applyGuestLikesToWorks(collection.works);
+  if (!state.user) {
     state.submissions = [];
     state.sponsorRequests = [];
     state.spaceLoadedUser = null;
@@ -670,6 +733,18 @@ async function load() {
     state.topic = parseTopicFromLocation(location.pathname, location.search);
   }
   render();
+
+  // Load personal submissions/sponsors asynchronously so initial paint is never blocked
+  if (state.user) {
+    refreshSpaceData()
+      .then(() => {
+        if (state.view === "saved") render();
+      })
+      .catch(() => {
+        state.submissions = [];
+        state.sponsorRequests = [];
+      });
+  }
 }
 function render() {
   document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
@@ -686,11 +761,7 @@ function render() {
         `<a class="nav-link ${state.view === view ? "active" : ""}" href="${href}" data-view="${view}">${label}</a>`,
     )
     .join("");
-  const vTotal = Number(state.visits?.total || 20000).toLocaleString();
-  const v24h = Number(state.visits?.last_24h || 1).toLocaleString();
-  const visitStatsHtml = `<div class="header-stats" title="${t("Visitors in last 24h / Total visitors", "过去 24 小时访问量 / 总访问量")}"><span class="stats-badge"><span class="stats-dot"></span><span class="stats-label">${t("24h", "24小时")}</span><strong>${v24h}</strong></span><span class="stats-divider">/</span><span class="stats-badge"><span class="stats-label">${t("Total", "总访问")}</span><strong>${vTotal}</strong></span></div>`;
-  $("#header-actions").innerHTML =
-    `${visitStatsHtml}<button class="language-button" data-action="language" aria-label="${t("Switch to Chinese", "切换到英文")}">${icon("globe")}${t("中文", "EN")}</button>${state.user ? `<details class="profile"><summary><span class="avatar">${esc(state.user.display_name[0].toUpperCase())}</span>${esc(state.user.display_name)}</summary><div class="profile-menu"><button data-space-jump="favorites">${t("Saved works", "我的收藏")}</button><button data-space-jump="submissions">${t("My submissions", "我的投稿")}</button><button data-space-jump="sponsors">${t("Spotlight requests", "赞助申请")}</button>${state.user.role === "admin" ? `<button data-action="admin">${t("Review desk", "审核后台")}</button>` : ""}<button data-action="logout">${t("Sign out", "退出登录")}</button></div></details>` : `<button class="text-button" data-action="login">${t("Sign in", "登录")}</button>`}${button(t("Submit a creation", "投稿作品"), "upload", "button-dark", "plus")}`;
+  renderHeaderActions();
   const isPreview = state.view === "preview";
   const pathWorkMatch = location.pathname.match(/^\/work\/([a-z0-9-]+)$/);
   const onWorkDetailPage = Boolean(pathWorkMatch);
@@ -713,6 +784,14 @@ function render() {
   if ($("#collection")) $("#collection").hidden = isPreview;
   if ($("#closing-note")) $("#closing-note").hidden = isPreview;
   if ($("#home-seo-overview")) $("#home-seo-overview").hidden = isPreview || onWorkDetailPage || state.view !== "discover" || hasSeoIntro;
+  const holidayBannerEl = $("#holiday-card-banner");
+  if (holidayBannerEl) {
+    const showHolidayBanner = !isPreview && !onWorkDetailPage && state.view === "discover" && !hasSeoIntro;
+    holidayBannerEl.hidden = !showHolidayBanner;
+    if (showHolidayBanner) {
+      holidayBannerEl.innerHTML = `<div class="holiday-banner-inner"><div class="holiday-banner-copy"><span class="holiday-badge">${t("🎄 Seasonal Special · Christmas · New Year 2027 · Lunar New Year (Feb 6)", "🎄 节日限定 · 圣诞 / 2027 元旦 / 春节（2.6）三波烟花贺卡")}</span><h2>${t("Create a Fullscreen HTML5 Fireworks Greeting Card in 30s", "30 秒做一张专属全屏烟花 HTML 贺卡")}</h2><p>${t("Enter a name and your wish to generate a shareable link — opens straight into 60fps interactive fireworks with a one-tap Make Your Own button & standalone HTML export.", "填上名字和祝福语，一键生成专属分享链接——对方点开即看 60fps 全屏互动烟花动画，还能导出单文件 HTML 永久收藏。")}</p><div class="holiday-wave-pills"><a class="holiday-pill" href="/card?t=xmas">${t("🎄 Christmas 2026", "🎄 圣诞节 2026")}</a><a class="holiday-pill" href="/card?t=newyear">${t("🎆 New Year 2027", "🎆 2027 元旦跨年")}</a><a class="holiday-pill" href="/card?t=spring">${t("🧧 Spring Festival (Feb 6)", "🧧 2027 春节（2月6日）")}</a></div></div><div class="holiday-banner-actions"><a class="holiday-cta-primary" href="/card">${t("✨ Make a Fireworks Card →", "✨ 免费制作烟花贺卡 →")}</a><a class="holiday-cta-secondary" href="/card?t=xmas&amp;to=${encodeURIComponent(t("Friend", "朋友"))}&amp;from=OneHTML&amp;msg=${encodeURIComponent(t("Wishing you a bright Christmas & sparkling 2027!", "愿圣诞与2027的烟花点亮你的每一天！"))}&amp;play=1">${t("▶ Watch Fullscreen Demo", "▶ 看全屏动画演示")}</a></div></div>`;
+    }
+  }
   if ($("#preview-seo-guide")) $("#preview-seo-guide").hidden = !isPreview;
   const pgSection = $("#preview-playground");
   if (pgSection) {
@@ -769,7 +848,7 @@ function render() {
   $("#closing-note").innerHTML =
     `<span class="little-star">✳</span><p>${t("The internet could use a little more play.", "互联网，还可以再有趣一点。")}</p><small>${t("Made something delightful? There’s a little place for it here.", "如果你也做了点有意思的东西，这里给它留了一个位置。")}</small>`;
   $("#footer").innerHTML =
-    `<a href="/" class="footer-brand">onehtml<span class="brand-dot">.</span></a><span class="footer-copy">${t("A small corner of the internet, made for discovery.", "互联网的一个小角落，留给发现与创造。")}</span><div class="footer-links"><a href="https://reap.onehtmlapp.com/" target="_blank" rel="noopener">${t("Reap · Process Cleaner ↗", "Reap 进程清理工具 ↗")}</a><a href="/games" data-category="game">${t("Games", "小游戏")}</a><a href="/experiments" data-category="visual">${t("Experiments", "交互实验")}</a><a href="/tools" data-category="tool">${t("Tools", "小工具")}</a><a href="/claude-artifacts-viewer">${t("Claude Artifacts", "Claude 托管")}</a><a href="/run-html-online">${t("Run HTML Online", "在线运行 HTML")}</a><a href="/offline-developer-tools">${t("Offline Dev Tools", "离线工具箱")}</a><a href="/launch">${t("Launch Hub", "首发大厅")}</a><a href="/leaderboard" data-view="leaderboard">${t("Leaderboard", "排行榜")}</a><a href="/preview" data-view="preview">${t("Preview", "预览台")}</a><a href="/feed.xml">${t("RSS", "RSS 订阅")}</a><button data-action="about">${t("About", "关于")}</button><button data-action="guidelines">${t("Submission guide", "投稿指南")}</button><button data-action="sponsor">${t("Sponsor a spot", "赞助展示")}</button><button data-action="contact">${t("Contact Us", "联系我们")}</button></div>`;
+    `<a href="/" class="footer-brand">onehtml<span class="brand-dot">.</span></a><span class="footer-copy">${t("A small corner of the internet, made for discovery.", "互联网的一个小角落，留给发现与创造。")}</span><div class="footer-links"><a href="https://reap.onehtmlapp.com/" target="_blank" rel="noopener">${t("Reap · Process Cleaner ↗", "Reap 进程清理工具 ↗")}</a><a href="/games" data-category="game">${t("Games", "小游戏")}</a><a href="/experiments" data-category="visual">${t("Experiments", "交互实验")}</a><a href="/tools" data-category="tool">${t("Tools", "小工具")}</a><a href="/claude-artifacts-viewer">${t("Claude Artifacts", "Claude 托管")}</a><a href="/run-html-online">${t("Run HTML Online", "在线运行 HTML")}</a><a href="/offline-developer-tools">${t("Offline Dev Tools", "离线工具箱")}</a><a href="/launch">${t("Launch Hub", "首发大厅")}</a><a href="/leaderboard" data-view="leaderboard">${t("Leaderboard", "排行榜")}</a><a href="/card">${t("🎄 Holiday Card", "🎄 烟花贺卡")}</a><a href="/preview" data-view="preview">${t("Preview", "预览台")}</a><a href="/feed.xml">${t("RSS", "RSS 订阅")}</a><button data-action="about">${t("About", "关于")}</button><button data-action="guidelines">${t("Submission guide", "投稿指南")}</button><button data-action="sponsor">${t("Sponsor a spot", "赞助展示")}</button><button data-action="contact">${t("Contact Us", "联系我们")}</button></div>`;
   if (!isPreview) {
     renderWorks();
   }
@@ -2449,6 +2528,9 @@ document.addEventListener("click", async (event) => {
       }
       case "logout":
         await api("/auth/logout", { method: "POST", body: {} });
+        state.user = null;
+        writeHeaderCache(null, undefined);
+        renderHeaderActions();
         await load();
         closeModal();
         break;

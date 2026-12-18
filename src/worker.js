@@ -5,6 +5,8 @@ import {
   enrichWorkWithCatalogMeta,
 } from "./catalog-meta.js";
 import { GUIDE_LIST, getGuideConfig } from "./guides-meta.js";
+import { renderDynamicCoverSvg } from "./dynamic-cover.js";
+import { renderHolidayCardPage, renderHomepageHolidayBanner } from "./holiday-card.js";
 import {
   TOPIC_SEO_CONFIG,
   LEADERBOARD_SEO_CONFIG,
@@ -65,6 +67,9 @@ const RESERVED_WORK_SLUGS = new Set([
   "work",
   "embed",
   "badge",
+  "cover",
+  "card",
+  "holiday-card",
   "play",
   "admin",
   "category",
@@ -425,6 +430,11 @@ async function submitHtml(request, env, user, data, existing) {
     if (/UNIQUE constraint failed: work_versions.work_id/i.test(error.message))
       fail(409, "This version is already in the archive.");
     throw error;
+  }
+  if (typeof env.CAPTURE_COVER === "function") {
+    try {
+      env.CAPTURE_COVER({ workId, html: data.html, force: Boolean(existing && publishNow) });
+    } catch {}
   }
   return json({ id: workId, version_id: versionId, status: publishNow ? "published" : "pending" }, 201);
 }
@@ -1124,6 +1134,14 @@ async function api(request, env, url) {
         );
       }
       await env.DB.batch(statements);
+      if (data.status === "published" && typeof env.CAPTURE_COVER === "function") {
+        const needsCover = !work.cover || work.cover === "custom";
+        if (needsCover) {
+          try {
+            env.CAPTURE_COVER({ workId: work.id, html, force: false });
+          } catch {}
+        }
+      }
       return json({ ok: true });
     }
     const preview = path.match(/^\/api\/admin\/preview\/([a-z0-9-]+)$/);
@@ -1220,6 +1238,13 @@ function resolveCoverUrl(work, siteOrigin) {
   return `${siteOrigin}/covers/${cover}`;
 }
 
+function resolveCardThumbUrl(work, siteOrigin) {
+  if (!work.cover || work.cover === "custom") {
+    return `${siteOrigin}/cover/${work.id}.svg`;
+  }
+  return resolveCoverUrl(work, siteOrigin);
+}
+
 const CATEGORY_ROUTE_MAP = {
   "/games": "game",
   "/experiments": "visual",
@@ -1288,7 +1313,7 @@ const CATEGORY_SEO_CONFIG = {
     label: "Games",
     title: "Single-File HTML5 Games & AI Browser Arcade — OneHTML",
     description:
-      "Play instant single-file HTML5 games, retro WebGL 3D FPS, and AI-generated arcade classics directly in your browser. Zero installs, isolated sandbox runtime.",
+      "Play instant single-file HTML5 games, retro WebGL 3D FPS, and AI arcade classics in your browser. Zero installs inside an isolated sandbox.",
     heading: "Single-File HTML5 Games & Browser Arcade",
   },
   visual: {
@@ -1304,7 +1329,7 @@ const CATEGORY_SEO_CONFIG = {
     label: "Little tools",
     title: "Zero-Dependency Single-File HTML5 Web Tools & Developer Utilities — OneHTML",
     description:
-      "Use lightweight single-file HTML5 web tools, Markdown mindmaps, JSON & Regex workbenches, and CSS studios in an offline-capable zero-trust browser sandbox.",
+      "Use lightweight single-file HTML5 web tools, Markdown mindmaps, JSON/Regex labs, and CSS studios in an offline zero-trust browser sandbox.",
     heading: "Single-File HTML5 Web Tools & Developer Utilities",
   },
 };
@@ -1420,7 +1445,7 @@ function formatContentBytesKb(bytes) {
 }
 
 function renderSsrWorkCard(work, siteOrigin) {
-  const coverUrl = resolveCoverUrl(work, siteOrigin);
+  const coverUrl = resolveCardThumbUrl(work, siteOrigin);
   const catLabel = categoryDisplayLabel(work.category);
   const sizeLabel = formatContentBytesKb(work.content_bytes);
   const playsCount = Number(work.plays) || 0;
@@ -1612,7 +1637,7 @@ async function renderWorkDetail(work, env, siteOrigin) {
 
   const relatedCards = otherWorks
     .map((w) => {
-      const wCover = resolveCoverUrl(w, siteOrigin);
+      const wCover = resolveCardThumbUrl(w, siteOrigin);
       const wPlays = Number(w.plays) || 0;
       const wLikes = Number(w.likes) || 0;
       const wSize = formatContentBytesKb(w.content_bytes);
@@ -1829,7 +1854,7 @@ async function renderHome(env, siteOrigin) {
   ).results || [];
 
   const titleText = "OneHTML - Run, Host & Share Single-File HTML5 & AI Web Apps Online";
-  const descText = "Run, host & share single-file HTML5 & AI web apps online. Discover interactive web tools, lightweight games, and creative experiments in an isolated sandbox.";
+  const descText = "Run, host & share single-file HTML5 & AI web apps online. Play lightweight games, web tools, and creative experiments in a zero-trust sandbox.";
   const homeUrl = `${siteOrigin}/`;
   const defaultOgImage = `${siteOrigin}/covers/default-og.png`;
 
@@ -1877,7 +1902,7 @@ async function renderHome(env, siteOrigin) {
     return 0;
   });
   const heroFeatured = sortedHomeWorks.find((w) => w.id === "saltline") || sortedHomeWorks[0];
-  const heroCoverUrl = heroFeatured ? resolveCoverUrl(heroFeatured, siteOrigin) : `${siteOrigin}/covers/default-og.png`;
+  const heroCoverUrl = heroFeatured ? resolveCardThumbUrl(heroFeatured, siteOrigin) : `${siteOrigin}/covers/default-og.png`;
   const homeHeroHtml = `<section class="hero container" id="hero"><div class="hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span>Small files. Big possibilities. · Zero-Trust Sandbox</span><h1>Run, host &amp; share <em>single-file HTML5</em> &amp; AI web apps.</h1><p class="hero-description">Discover ${sortedHomeWorks.length} playable browser games, WebGL shaders, and offline developer tools—or paste Claude Artifacts and ChatGPT HTML5 code into our isolated sandbox.</p><div class="hero-cta"><a class="button button-primary" href="${siteOrigin}/preview">Run HTML / AI Code Online →</a><a class="button button-outline" href="${siteOrigin}/claude-artifacts-viewer">Claude Artifacts Hosting</a></div><div class="hero-small"><span>No installs. Just play.</span><span>Dual-domain CSP isolation.</span></div></div><div class="hero-feature">${heroFeatured ? `<a class="featured" href="${siteOrigin}/work/${htmlEscape(heroFeatured.id)}" data-work="${htmlEscape(heroFeatured.id)}"><div class="featured-art"><div class="work-art"><img src="${htmlEscape(heroCoverUrl)}" alt="${htmlEscape(heroFeatured.title)}" loading="eager" decoding="async" /></div></div><div class="featured-caption"><div><strong>${heroFeatured.id === "saltline" ? "A whole harbor. In 1.4 MB." : htmlEscape(heroFeatured.title)}</strong><small>${htmlEscape(heroFeatured.credit || "OneHTML Lab")}</small></div><span class="round-play">▶</span></div></a>` : ""}</div></section>`;
 
   const homeGuideCards = GUIDE_LIST.map(
@@ -1896,6 +1921,7 @@ async function renderHome(env, siteOrigin) {
 
   modified = modified.replace("<head>", `<head>\n    ${seoTags}`);
   modified = modified.replace('<section class="hero container" id="hero"></section>', homeHeroHtml);
+  modified = modified.replace('<section class="holiday-banner container" id="holiday-card-banner" hidden></section>', renderHomepageHolidayBanner(siteOrigin));
   modified = modified.replace("</main>", `  ${homeSeoOverview}\n    </main>`);
   modified = injectSsrWorksIntoGrid(modified, sortedHomeWorks, siteOrigin);
 
@@ -2082,7 +2108,7 @@ async function renderTopicsLanding(topicSlug, env, siteOrigin) {
 
   const topicCards = works
     .map((w) => {
-      const wCover = resolveCoverUrl(w, siteOrigin);
+      const wCover = resolveCardThumbUrl(w, siteOrigin);
       const wPlays = Number(w.plays) || 0;
       const wLikes = Number(w.likes) || 0;
       const wSize = formatContentBytesKb(w.content_bytes);
@@ -2193,7 +2219,7 @@ async function renderLeaderboard(env, siteOrigin) {
 
   const leaderboardCards = works
     .map((w, index) => {
-      const wCover = resolveCoverUrl(w, siteOrigin);
+      const wCover = resolveCardThumbUrl(w, siteOrigin);
       const wPlays = Number(w.plays) || 0;
       const wLikes = Number(w.likes) || 0;
       const wSize = formatContentBytesKb(w.content_bytes);
@@ -2272,6 +2298,7 @@ async function renderLlmsTxt(env, siteOrigin) {
     `- [Launch Hub & Creator Spotlight](${siteOrigin}/launch): Explore featured drops, curated collections, claim a free 7-day Launch Week spotlight, or reserve Pro early access.`,
     `- [Community Leaderboard](${siteOrigin}/leaderboard): Browse the top-ranked and most-played single-file HTML5 creations on OneHTML.`,
     `- [Online HTML Preview & AI Artifact Sandbox Runner](${siteOrigin}/preview): Paste, edit, and run single-file HTML5 and AI artifacts in an isolated sandbox.`,
+    `- [Holiday HTML5 Fireworks Greeting Card Maker](${siteOrigin}/card): Create shareable fullscreen HTML5 fireworks greeting cards for Christmas, New Year 2027, and Spring Festival (2027-02-06).`,
     `- [Single-File HTML5 Games](${siteOrigin}/games): Instant browser arcade games, 3D WebGL FPS, and retro classics.`,
     `- [Interactive Visual Experiments](${siteOrigin}/experiments): WebGL fluid shaders, Three.js 3D scenes, physics simulations, and generative art.`,
     `- [Single-File HTML5 Web Tools](${siteOrigin}/tools): Zero-dependency developer utilities, Markdown mindmaps, JSON/Regex labs, and CSS studios.`,
@@ -2457,8 +2484,8 @@ async function renderEmbedWork(work, env, siteOrigin) {
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>${htmlEscape(work.title)} — Embed · OneHTML</title>
     ${isWorkIndexable(work) ? `<link rel="canonical" href="${htmlEscape(workUrl)}" />` : `<meta name="robots" content="noindex, nofollow" />`}
-    <link rel="stylesheet" href="/embed.css?v=20261211b" />
-    <script type="module" src="/embed.js?v=20261211b"></script>
+    <link rel="stylesheet" href="/embed.css?v=20261218a" />
+    <script type="module" src="/embed.js?v=20261218a"></script>
   </head>
   <body>
     <div class="embed-shell">
@@ -2515,7 +2542,7 @@ async function renderPreview(env, siteOrigin) {
 
   const titleText = "Online HTML Preview & AI Artifact Sandbox Runner — OneHTML";
   const descText =
-    "Paste and run single-file HTML5, Claude Artifacts, and GPT web demos online in OneHTML's isolated dual-domain sandbox runner. Zero setup, strict CSP, instant live preview.";
+    "Paste and run single-file HTML5, Claude Artifacts, and GPT demos online in an isolated zero-trust sandbox. Zero setup, strict CSP, instant preview.";
   const previewUrl = `${siteOrigin}/preview`;
   const defaultOgImage = `${siteOrigin}/covers/default-og.png`;
 
@@ -2676,7 +2703,7 @@ async function renderLaunch(env, siteOrigin) {
   const launchUrl = `${siteOrigin}/launch`;
   const titleText = "OneHTML Launch Hub — Featured Single-File Drops, Free 7d Spotlight & Pro";
   const descText =
-    "Explore today's flagship single-file HTML5 creations, 4 curated topic collections, claim a free 7-day Launch Week spotlight without signing in, or reserve Pro watermark-free embeds.";
+    "Explore flagship single-file HTML5 drops and 4 curated collections. Claim a free 7-day spotlight without login or reserve Pro watermark-free embeds.";
   const ogImage = featuredDrops[0]
     ? resolveCoverUrl(featuredDrops[0], siteOrigin)
     : `${siteOrigin}/covers/default-og.png`;
@@ -2766,8 +2793,8 @@ async function renderLaunch(env, siteOrigin) {
     <meta name="twitter:description" content="${htmlEscape(descText)}" />
     <meta name="twitter:image" content="${htmlEscape(ogImage)}" />
     <script type="application/ld+json">${JSON.stringify(schema)}</script>
-    <link rel="stylesheet" href="/styles.css?v=20261211b" />
-    <script type="module" src="/launch.js?v=20261211b"></script>
+    <link rel="stylesheet" href="/styles.css?v=20261218a" />
+    <script type="module" src="/launch.js?v=20261218a"></script>
   </head>
   <body>
     <header class="site-header">
@@ -2997,7 +3024,7 @@ async function renderGuideLanding(guideSlug, env, siteOrigin) {
     <meta name="twitter:description" content="${htmlEscape(guide.description)}" />
     <meta name="twitter:image" content="${htmlEscape(ogImage)}" />
     <script type="application/ld+json">${JSON.stringify(schema)}</script>
-    <link rel="stylesheet" href="/styles.css?v=20261211b" />
+    <link rel="stylesheet" href="/styles.css?v=20261218a" />
   </head>
   <body>
     <header class="site-header">
@@ -3123,6 +3150,7 @@ async function renderSitemap(env, siteOrigin) {
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/launch</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/leaderboard</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/preview</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
+    `  <url>\n    <loc>${xmlEscape(siteOrigin)}/card</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/games</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/experiments</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${xmlEscape(siteOrigin)}/tools</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
@@ -3311,6 +3339,64 @@ export default {
           });
         }
         return new Response("Not found", { status: 404 });
+      }
+
+      if (url.pathname === "/card" && ["GET", "HEAD"].includes(request.method)) {
+        return renderHolidayCardPage(url, siteOrigin, mainCsp, "20261218a");
+      }
+
+      if (url.pathname === "/holiday-card" && ["GET", "HEAD"].includes(request.method)) {
+        return new Response(null, {
+          status: 301,
+          headers: {
+            Location: `${siteOrigin}/card${url.search}`,
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      }
+
+      const coverMatch = url.pathname.match(/^\/cover\/([a-z0-9-]+)\.svg$/);
+      if (coverMatch && ["GET", "HEAD"].includes(request.method)) {
+        const requestedId = coverMatch[1];
+        if (WORK_ID_REDIRECTS[requestedId]) {
+          return new Response(null, {
+            status: 301,
+            headers: {
+              Location: `${siteOrigin}/cover/${WORK_ID_REDIRECTS[requestedId]}.svg`,
+              "Cache-Control": "public, max-age=86400",
+              "X-Content-Type-Options": "nosniff",
+              "X-Robots-Tag": "noindex",
+            },
+          });
+        }
+        const work = await env.DB.prepare(
+          `SELECT w.id, w.title, w.description, w.category, w.credit, w.status, w.current_version_id, w.object_key, w.builtin_path,
+            COALESCE(NULLIF(w.content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=w.current_version_id), 0) AS content_bytes
+          FROM works w WHERE w.id=? AND w.status='published'`,
+        )
+          .bind(requestedId)
+          .first();
+        if (!work) {
+          return new Response("Not found", {
+            status: 404,
+            headers: {
+              "Content-Type": "text/plain; charset=utf-8",
+              "X-Content-Type-Options": "nosniff",
+              "X-Robots-Tag": "noindex",
+            },
+          });
+        }
+        let htmlSource = "";
+        try {
+          const version = await env.DB.prepare(
+            "SELECT object_key, builtin_path FROM work_versions WHERE id=?",
+          )
+            .bind(work.current_version_id)
+            .first();
+          htmlSource = await readVersionHtml(version || work, env);
+        } catch {}
+        return renderDynamicCoverSvg(work, htmlSource);
       }
 
       if (url.pathname === "/launch" && ["GET", "HEAD"].includes(request.method)) {

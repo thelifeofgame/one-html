@@ -9,8 +9,10 @@ import { openStore } from "./local-store.mjs";
 import { ensureArchive } from "../src/archive.js";
 import { importCollection } from "./import-collection.mjs";
 import { serverConfig } from "./server-config.mjs";
+import { scheduleWorkCoverCapture } from "./capture-cover.mjs";
 
 const root = resolve(import.meta.dirname, "..");
+const coversDir = resolve(root, "public", "covers");
 const dataDir = process.env.DATA_DIR || resolve(root, ".data");
 let localVars = {};
 try {
@@ -104,6 +106,26 @@ const ASSETS = {
     }
   },
 };
+const CAPTURE_COVER = ({ workId, html, force = false }) => {
+  scheduleWorkCoverCapture({
+    workId,
+    html,
+    db: store.DB,
+    outputDir: coversDir,
+    force,
+  })
+    .then((result) => {
+      if (result?.ok) {
+        console.log(`[cover] auto-captured ${workId} -> ${result.cover}`);
+      } else if (result?.reason) {
+        console.warn(`[cover] skipped ${workId}: ${result.reason}`);
+      }
+    })
+    .catch((err) => {
+      console.warn(`[cover] error ${workId}:`, err?.message || err);
+    });
+};
+
 function server(demoOnly) {
   return createServer(async (incoming, outgoing) => {
     try {
@@ -165,7 +187,7 @@ function server(demoOnly) {
         ASSETS,
         SANDBOX_ORIGIN: config.sandboxOrigin,
         PLAY_TOKEN_SECRET: playSecret,
-        ...(!demoOnly ? { ...googleVars, SITE_ORIGIN: config.siteOrigin } : {}),
+        ...(!demoOnly ? { ...googleVars, SITE_ORIGIN: config.siteOrigin, CAPTURE_COVER } : {}),
         DEMO_ONLY: demoOnly ? "true" : "false",
       });
       const outgoingHeaders = Object.fromEntries(response.headers);
