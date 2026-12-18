@@ -186,7 +186,7 @@ function icon(name) {
   return `<svg class="icon icon-${name}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">${icons[name]}</svg>`;
 }
 
-export function renderHolidayCardPage(url, siteOrigin, mainCsp, assetVersion = "20261218c") {
+export function renderHolidayCardPage(url, siteOrigin, mainCsp, assetVersion = "20261218d") {
   const { wave, waveId, to, from, msg, isPlayback, lang, explicitLang } = parseCardParams(url);
   const isZh = lang === "zh";
 
@@ -233,7 +233,7 @@ export function renderHolidayCardPage(url, siteOrigin, mainCsp, assetVersion = "
   const waveButtonsHtml = HOLIDAY_WAVES.map(
     (w) =>
       `<button type="button" class="wave-tab" data-wave="${w.id}" title="${w.dateLabel}" aria-pressed="${w.id === waveId}">
-        <img alt="" src="/card-art/${w.id}-small.webp" />
+        <canvas aria-hidden="true"></canvas>
         ${icon("check")}${label(w.nameEn, w.nameZh)}
       </button>`,
   ).join("");
@@ -257,9 +257,10 @@ export function renderHolidayCardPage(url, siteOrigin, mainCsp, assetVersion = "
     <meta name="twitter:description" content="${htmlEscape(descText)}" />
     <meta name="twitter:image" content="${htmlEscape(ogImage)}" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/card-art/${isZh && wave.greetingZh ? "spring-title.woff" : "great-vibes.woff2"}" as="font" crossorigin />
+    <link rel="preload" href="/card-art/${isZh && wave.greetingZh ? "spring-title.woff" : "great-vibes.woff"}" as="font" crossorigin />
     <link rel="stylesheet" href="/card.css?v=${htmlEscape(assetVersion)}" />
     <script type="application/ld+json">${JSON.stringify(schema)}</script>
+    <link rel="modulepreload" href="/card-scene.js" />
     <script type="module" src="/card.js?v=${htmlEscape(assetVersion)}"></script>
   </head>
   <body class="card-body theme-${htmlEscape(waveId)}${isPlayback ? " mode-playback" : " mode-studio"}" data-waves="${htmlEscape(JSON.stringify(HOLIDAY_WAVE_MAP))}" data-initial-wave="${htmlEscape(waveId)}" data-initial-mode="${isPlayback ? "playback" : "studio"}" data-initial-lang="${htmlEscape(lang)}" data-explicit-lang="${htmlEscape(explicitLang)}" data-site-origin="${htmlEscape(siteOrigin)}">
@@ -273,7 +274,7 @@ export function renderHolidayCardPage(url, siteOrigin, mainCsp, assetVersion = "
     </header>
     <main class="card-stage">
       <section class="scene" id="scene" aria-label="Greeting card">
-        <img class="landscape" alt="" src="/card-art/${wave.id}.webp" fetchpriority="high" />
+        <canvas class="landscape" aria-hidden="true"></canvas>
         <canvas id="fireworks-canvas" aria-hidden="true"></canvas>
         <div class="letter">
           <div class="greeting">

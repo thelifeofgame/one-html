@@ -1667,7 +1667,7 @@ test("Holiday HTML5 Fireworks Greeting Card (/card): SSR studio & fullscreen pla
   assert.ok(wrangler.assets.run_worker_first.includes("/cover/*"));
 });
 
-test("Card themes have matching preview art, shared link metadata and localized greetings", async (t) => {
+test("Card scenes render in canvas and retain themed social previews and localized greetings", async (t) => {
   const f = await fixture(t);
   for (const [theme, greeting] of [
     ["xmas", "Merry Christmas"],
@@ -1678,11 +1678,14 @@ test("Card themes have matching preview art, shared link metadata and localized 
     const art = `/card-art/${theme}`;
     assert.ok(html.includes(`<h1 id="display-title">${greeting}</h1>`));
     assert.ok(html.includes(`property="og:image" content="${origin}${art}.webp"`));
-    for (const path of [`${art}.webp`, `${art}-small.webp`]) {
-      assert.ok(html.includes(`src="${path}"`));
-      const image = await readFile(new URL(`../public${path}`, import.meta.url));
-      assert.equal(image.toString("ascii", 8, 12), "WEBP");
-    }
+    // Social crawlers can fetch the cover. Neither the page nor the theme
+    // picker should load raster assets in the user's browser.
+    const image = await readFile(new URL(`../public${art}.webp`, import.meta.url));
+    assert.equal(image.toString("ascii", 8, 12), "WEBP");
+    assert.doesNotMatch(html, /<img\b|(?:src|href)="[^"]+\.(?:webp|png|jpe?g)/i);
+    assert.match(html, /<canvas class="landscape"/);
+    assert.match(html, /<canvas id="fireworks-canvas"/);
+    assert.equal(html.match(/<canvas aria-hidden="true">/g)?.length, 3);
   }
   const shared = await (await f.request("/card?t=spring&to=Lin&msg=Best+%26+brightest%0A2027")).text();
   assert.match(shared, /id="display-title">Happy Lunar New Year</);

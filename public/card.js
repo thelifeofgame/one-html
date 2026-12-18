@@ -1,3 +1,5 @@
+import { paintLandscape } from "./card-scene.js";
+
 const body = document.body;
 const WAVES = JSON.parse(body.dataset.waves);
 const byId = (id) => document.getElementById(id);
@@ -120,6 +122,29 @@ function playFestiveChime() {
   });
 }
 
+// A canvas only repaints when it becomes visible, changes theme, or changes size.
+// Hidden editor thumbnails on shared cards are never painted.
+function watchLandscape(canvas, paint, miniature = false) {
+  let theme, lastWidth, lastHeight;
+  function render(nextTheme) {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (nextTheme === theme && width === lastWidth && height === lastHeight) return;
+    theme = nextTheme;
+    lastWidth = width;
+    lastHeight = height;
+    if (width && height) paint(canvas, theme, miniature);
+  }
+  new ResizeObserver(() => render(theme)).observe(canvas);
+  return render;
+}
+
+const setLandscape = watchLandscape(scene.querySelector(".landscape"), paintLandscape);
+for (const tab of document.querySelectorAll(".wave-tab")) {
+  const setThumbnail = watchLandscape(tab.querySelector("canvas"), paintLandscape, true);
+  setThumbnail(tab.dataset.wave);
+}
+
 // Keep the renderer self-contained so a downloaded card can run it offline too.
 function createSky(canvas, onBurst = () => {}) {
   const ctx = canvas.getContext("2d");
@@ -129,12 +154,16 @@ function createSky(canvas, onBurst = () => {}) {
     newyear: ["#ffc775", "#d6acff", "#ff90c7", "#87caff"],
     spring: ["#ffb851", "#ff7767", "#ffde86", "#ffa372"],
   };
+  const landscape = canvas.parentElement.querySelector(".landscape");
   let w, h, skyWidth, theme, palette, stars, nextLaunch, frameId;
+  let unit, landscapeTop;
   let shells = [];
   let side = 0;
 
   function resize() {
-    const scale = Math.min(devicePixelRatio, 2);
+    unit = landscape.clientHeight / 600;
+    landscapeTop = landscape.offsetTop - canvas.offsetTop;
+    const scale = Math.min(devicePixelRatio, 2, 3000 / canvas.clientWidth);
     const nextWidth = canvas.clientWidth;
     const nextHeight = canvas.clientHeight;
     const nextSky = canvas.parentElement.clientWidth;
@@ -250,6 +279,62 @@ function createSky(canvas, onBurst = () => {}) {
     }
   }
 
+  // The animation canvas covers the whole scene. Map the lights back to
+  // the static layer's coordinate system without redrawing its architecture.
+  function festivalLights(clock) {
+    ctx.save();
+    ctx.translate(0, landscapeTop);
+    ctx.scale(unit, unit);
+    const width = w / unit;
+    if (theme === "xmas") {
+      const treeHeight = Math.min(311, width * .36);
+      const cx = width * .148;
+      for (let i = 0; i < 24; i++) {
+        const a = (i * .618) % 1;
+        const y = treeHeight * (.19 + a * .72);
+        const x = cx + .26 * y * Math.sin(i * 124);
+        ctx.globalAlpha = Math.max(0, Math.sin(clock * 2.3 + i * 41)) ** 6;
+        glow(x, 588 - treeHeight + y, 9, "#ffbd49");
+        ctx.fillStyle = "#fff6d5";
+        ctx.fillRect(x - 3, 588 - treeHeight + y, 7, 1);
+        ctx.fillRect(x, 584 - treeHeight + y, 1, 9);
+      }
+      ctx.globalAlpha = .4 + Math.sin(clock * 3) * .26;
+      glow(cx, 588 - treeHeight * 1.02, 34, "#fff9b8");
+    } else if (theme === "newyear") {
+      const cx = width * (width < 950 ? .5 : .39);
+      for (let i = 0; i < 40; i++) {
+        const a = i * Math.PI / 20;
+        ctx.globalAlpha = (.5 + .5 * Math.cos(5 * a - clock * 3)) ** 3;
+        glow(cx + Math.cos(a) * 65, 415 + Math.sin(a) * 65, 9, "#ffdca6");
+      }
+      for (let i = 0; i < 9; i++) {
+        const u = (clock * .065 + i * .387) % 1;
+        const x = width * (.46 + .54 * (i % 2 ? u : 1 - u));
+        ctx.globalAlpha = .95;
+        glow(x, 435, 6, i % 2 ? "#ff6131" : "#fff2b5");
+      }
+    } else {
+      for (let i = 0; i < 14; i++) {
+        const progress = (i * .47 + clock / (26 + i)) % 1;
+        const x = width * ((i * .618) % 1) + Math.cos(i + clock * .6) * 12;
+        const y = 420 - progress * 436;
+        const r = 2.4 + (i % 4) * 1.3;
+        ctx.globalAlpha = Math.sin(progress * Math.PI) * .85;
+        glow(x, y, r * 3.8, "#ff641c");
+        ctx.fillStyle = "#ff7622";
+        ctx.beginPath();
+        ctx.moveTo(x - r, y - r);
+        ctx.lineTo(x + r, y - r);
+        ctx.lineTo(x + r * .64, y + r);
+        ctx.lineTo(x - r * .64, y + r);
+        ctx.fill();
+        glow(x, y + r * .55, r, "#fff8a4");
+      }
+    }
+    ctx.restore();
+  }
+
   function requestFrame() {
     if (!frameId) frameId = requestAnimationFrame(draw);
   }
@@ -273,6 +358,7 @@ function createSky(canvas, onBurst = () => {}) {
         ctx.fillRect(x, y - 4, .7, 9);
       }
     }
+    if (unit > 0) festivalLights(clock);
     if (!motion.matches && now > nextLaunch) {
       autoLaunch(500);
       nextLaunch = now + 1120;
@@ -285,6 +371,7 @@ function createSky(canvas, onBurst = () => {}) {
 
   motion.addEventListener("change", requestFrame);
   const observer = new ResizeObserver(resize);
+  observer.observe(landscape);
   observer.observe(canvas);
   observer.observe(canvas.parentElement);
   canvas.parentElement.addEventListener("click", (event) => {
@@ -341,7 +428,7 @@ function syncDisplay() {
   elMsg.value = state.msg;
   byId("display-title").textContent = t(wave().greeting, wave().greetingZh || wave().greeting);
   byId("display-date").textContent = wave().dateLabel;
-  scene.querySelector("img").src = `/card-art/${state.waveId}.webp`;
+  setLandscape(state.waveId);
   syncGreeting();
   updateCountdown();
 }
@@ -397,40 +484,38 @@ async function downloadStandaloneHtml() {
   button.disabled = true;
   const id = state.waveId;
   const lang = document.documentElement.lang;
-  const titleFont = lang === "zh-CN" && wave().greetingZh ? "spring-title.woff" : "great-vibes.woff2";
+  const titleFont = lang === "zh-CN" && wave().greetingZh ? "spring-title.woff" : "great-vibes.woff";
   const titleLicense = titleFont.split(".")[0] + "-LICENSE.txt";
   const offlineScene = scene.cloneNode(true);
   offlineScene.querySelector(".countdown").remove();
-  offlineScene.querySelector("canvas").removeAttribute("width");
-  offlineScene.querySelector("canvas").removeAttribute("height");
+  for (const canvas of offlineScene.querySelectorAll("canvas")) {
+    canvas.removeAttribute("width");
+    canvas.removeAttribute("height");
+  }
   const cta = document.createElement("a");
   cta.href = studioUrl();
   cta.className = "primary";
   cta.textContent = t("Make Your Own · OneHTML", "我也做一个 · OneHTML");
   try {
-    const [stylesheet, art, scriptFont, uiFont, headingLicense, uiLicense] = await Promise.all([
+    const [stylesheet, scriptFont, headingLicense] = await Promise.all([
       fetchText(document.querySelector('link[rel="stylesheet"]').href),
-      inlineFile(offlineScene.querySelector("img").src),
       inlineFile(`/card-art/${titleFont}`),
-      inlineFile("/card-art/inter.woff2"),
       fetchText(`/card-art/${titleLicense}`),
-      fetchText("/card-art/inter-LICENSE.txt"),
     ]);
-    const css = stylesheet
-      .replace(`/card-art/${titleFont}`, scriptFont)
-      .replace("/card-art/inter.woff2", uiFont);
-    offlineScene.querySelector("img").src = art;
+    const css = stylesheet.replace(`/card-art/${titleFont}`, scriptFont);
     const html = `<!doctype html>
 <html lang="${lang}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${offlineScene.querySelector("h1").textContent} · OneHTML</title>
-<style>/* ${headingLicense}
-${uiLicense} */
+<style>/* ${headingLicense} */
 ${css}</style></head>
 <body class="mode-playback theme-${id}">
 <main class="card-stage">${offlineScene.outerHTML}</main>
 <aside class="playback-actions"><div>${cta.outerHTML}</div></aside>
-<script>(${createSky})(document.getElementById("fireworks-canvas")).reset("${id}");</script>
+<script>
+(${watchLandscape})(document.querySelector(".landscape"), ${paintLandscape})("${id}");
+(${createSky})(document.getElementById("fireworks-canvas")).reset("${id}");
+</script>
 </body></html>`;
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([html], {type: "text/html;charset=utf-8"}));
