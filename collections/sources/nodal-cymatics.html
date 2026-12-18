@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nodal — a cymatics sand plate</title>
+<style>
+  :root{
+    --ink:#e7edf8;
+    --dim:#8a96ac;
+    --faint:#5b6478;
+    --line:rgba(150,175,230,.14);
+    --gold:#ffd27a;
+    --cyan:#8fe6ff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; overflow:hidden; background:#02030a; color:var(--ink);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    -webkit-font-smoothing:antialiased;
+    user-select:none;
+  }
+  #stage{position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair}
+  .ui{position:fixed; z-index:3; pointer-events:none}
+  header{top:0; left:0; padding:clamp(18px,3.2vw,42px)}
+  .kicker{
+    font-size:10px; letter-spacing:.34em; color:#6d7a93; margin-bottom:10px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .kicker::before{content:""; width:26px; height:1px; background:linear-gradient(90deg,var(--cyan),transparent); opacity:.7}
+  h1{
+    margin:0; font-family:"Helvetica Neue",Inter,system-ui,sans-serif;
+    font-weight:250; font-size:clamp(25px,3.5vw,42px); line-height:1.02;
+    letter-spacing:-.025em; color:#eef3fb;
+  }
+  h1 em{font-style:normal; color:var(--gold); font-weight:300}
+  .sub{margin:10px 0 0; font-size:11px; line-height:1.6; color:var(--dim); letter-spacing:.02em; max-width:34ch}
+  #hint{
+    left:50%; top:50%; transform:translate(-50%,-50%);
+    font-size:11px; letter-spacing:.16em; color:#aab6cc; text-transform:uppercase;
+    text-align:center; opacity:0; transition:opacity 1.2s ease; z-index:2;
+    text-shadow:0 0 18px #000;
+  }
+  #hint.show{opacity:.55}
+  footer{
+    left:50%; bottom:clamp(14px,2.4vw,30px); transform:translateX(-50%);
+    width:min(940px, calc(100vw - 32px));
+    pointer-events:auto;
+    background:linear-gradient(180deg,rgba(14,19,32,.72),rgba(8,11,20,.82));
+    border:1px solid var(--line);
+    border-radius:16px;
+    box-shadow:0 18px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    padding:15px 18px 14px;
+  }
+  .toprow{display:flex; align-items:baseline; justify-content:space-between; gap:18px; margin-bottom:11px}
+  .readout{display:flex; align-items:baseline; gap:12px; min-width:0}
+  .q{font-size:12px; letter-spacing:.16em; color:var(--gold); white-space:nowrap}
+  .q b{font-weight:500}
+  .modes{font-size:10.5px; color:var(--faint); letter-spacing:.08em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .state{font-size:9.5px; letter-spacing:.2em; color:#5f6c85; white-space:nowrap; text-transform:uppercase}
+  .state .dot{display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--cyan); margin-right:6px; vertical-align:1px; box-shadow:0 0 8px var(--cyan); opacity:.85}
+  .sliderrow{display:flex; align-items:center; gap:16px}
+  .track{position:relative; flex:1; height:26px; display:flex; align-items:center}
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:2px; margin:0;
+    background:linear-gradient(90deg, rgba(143,230,255,.55), rgba(255,210,122,.45));
+    border-radius:2px; outline:none; position:relative; z-index:2;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff8e8, #ffd27a 45%, #a9781f 100%);
+    border:1px solid rgba(255,255,255,.5); box-shadow:0 0 14px rgba(255,210,122,.85);
+    cursor:grab;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:13px; height:13px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff8e8, #ffd27a 45%, #a9781f 100%);
+    border:1px solid rgba(255,255,255,.5); box-shadow:0 0 14px rgba(255,210,122,.85);
+    cursor:grab;
+  }
+  .ticks{position:absolute; left:0; right:0; top:50%; height:12px; transform:translateY(-50%); z-index:1; pointer-events:none}
+  .ticks i{position:absolute; top:50%; width:1px; height:5px; background:rgba(160,185,235,.28); transform:translate(-.5px,-50%)}
+  .ticks i.on{height:11px; background:rgba(255,210,122,.75); box-shadow:0 0 6px rgba(255,210,122,.6)}
+  .buttons{display:flex; gap:6px; flex:0 0 auto}
+  button{
+    appearance:none; cursor:pointer; font:inherit; font-size:10px; letter-spacing:.1em;
+    color:#aab7cf; background:rgba(255,255,255,.025);
+    border:1px solid rgba(160,185,235,.16); border-radius:9px;
+    height:32px; min-width:32px; padding:0 10px; line-height:1;
+    transition:background .18s, color .18s, border-color .18s, transform .1s;
+    text-transform:lowercase;
+  }
+  button:hover{background:rgba(180,210,255,.08); color:#e8f0ff; border-color:rgba(180,210,255,.3)}
+  button:active{transform:translateY(1px)}
+  button:focus-visible{outline:1px solid var(--gold); outline-offset:2px}
+  button.on{color:#0a0d16; background:linear-gradient(180deg,#ffe3a3,#ffc85c); border-color:#ffe3a3; box-shadow:0 0 16px rgba(255,200,92,.35)}
+  button.icon{font-size:12px; min-width:34px}
+  #hint,footer{will-change:transform}
+  @media (max-width:640px){
+    .sub{display:none}
+    footer{width:calc(100vw - 20px); padding:12px 12px 11px}
+    .toprow{margin-bottom:8px}
+    .state{display:none}
+    button{height:30px; padding:0 8px}
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Interactive Chladni plate simulation"></canvas>
+
+<div class="ui" id="hint">drag the plate · scroll to sweep · space to strike</div>
+
+<header class="ui">
+  <div class="kicker">plate 01 · sand &amp; standing waves</div>
+  <h1>Nodal <em>/</em> Cymatics</h1>
+  <p class="sub">Grains migrate to the nodal lines of a vibrating square plate. Sweep the drive frequency and watch each figure dissolve into the next.</p>
+</header>
+
+<footer class="ui">
+  <div class="toprow">
+    <div class="readout">
+      <div class="q">q <b id="qval">2</b></div>
+      <div class="modes" id="mval">(1,1)</div>
+    </div>
+    <div class="state"><span class="dot"></span><span id="stateval">resonance</span></div>
+  </div>
+  <div class="sliderrow">
+    <div class="track">
+      <div class="ticks" id="ticks"></div>
+      <input id="freq" type="range" min="0" max="1000" value="0" step="1" aria-label="Drive frequency">
+    </div>
+    <div class="buttons">
+      <button class="icon" id="prev" title="Previous resonance (left arrow)">◀</button>
+      <button class="icon" id="next" title="Next resonance (right arrow)">▶</button>
+      <button id="sweep" title="Auto-sweep (s)">sweep</button>
+      <button id="strike" title="Strike the plate (space)">strike</button>
+      <button class="icon" id="sound" title="Sound on/off (m)">♪</button>
+      <button id="save" title="Save image">save</button>
+    </div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- configuration ----------
+  const G = 180;          // physics / surface grid
+  const PG = 300;         // particle density grid
+  const N = 6500;         // sand grains
+  const MAXQ = 50;        // highest modal index m^2+n^2
+  const FIELD_LR = 0.0031;   // gradient-descent rate
+  const BASE_NOISE = 0.00024;
+  const EXC_NOISE = 0.0049;
+  const EXC_DECAY = 0.988;
+
+  // ---------- modal groups ----------
+  function buildGroups(maxQ){
+    const map = new Map();
+    const M = 8;
+    for (let m = 1; m <= M; m++){
+      for (let n = 1; n <= M; n++){
+        const q = m*m + n*n;
+        if (q > maxQ) continue;
+        if (!map.has(q)) map.set(q, []);
+        map.get(q).push([m, n]);
+      }
+    }
+    return [...map.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([q, modes]) => ({ q, modes }));
+  }
+  const groups = buildGroups(MAXQ);
+  const NG = groups.length;
+
+  // sin/cos tables at cell centres for every mode number
+  const sinT = [null], cosT = [null];
+  for (let m = 1; m <= 8; m++){
+    const s = new Float32Array(G), c = new Float32Array(G);
+    for (let i = 0; i < G; i++){
+      const a = m * Math.PI * ((i + 0.5) / G);
+      s[i] = Math.sin(a); c[i] = Math.cos(a);
+    }
+    sinT[m] = s; cosT[m] = c;
+  }
+
+  // ---------- state ----------
+  let W = 0, H = 0, DPR = 1;
+  let plate = { x: 0, y: 0, s: 0 };
+  let pos = 0;                 // continuous resonance position [0, NG-1]
+  let fieldDirty = true;
+  let excitation = 0.35;
+  let sweeping = false;
+  let sweepDir = 1;
+  let nearestIndex = 0;
+  let lastAudioIndex = -1;
+  let lastPointer = null;
+  let gust = null;
+  let hintShownAt = 0;
+  let audio = null;
+  let soundOn = true;
+
+  // physics field
+  const A2 = new Float32Array(G*G);
+  const GX = new Float32Array(G*G);
+  const GY = new Float32Array(G*G);
+  const AMP = new Float32Array(G*G);
+
+  // particles
+  const px = new Float32Array(N);
+  const py = new Float32Array(N);
+  for (let i = 0; i < N; i++){
+    px[i] = Math.random();
+    py[i] = Math.random();
+  }
+
+  // particle density layer
+  const pbuf = new Float32Array(PG*PG);
+  const player = document.createElement("canvas");
+  player.width = PG; player.height = PG;
+  const pctx = player.getContext("2d");
+  const pimg = pctx.createImageData(PG, PG);
+  const DMAX = 22;
+  const LUT_N = 2048;
+  const lutA = new Uint8ClampedArray(LUT_N);
+  const lutR = new Uint8ClampedArray(LUT_N);
+  const lutG = new Uint8ClampedArray(LUT_N);
+  const lutB = new Uint8ClampedArray(LUT_N);
+  for (let k = 0; k < LUT_N; k++){
+    const d = (k / (LUT_N-1)) * DMAX;
+    const t = 1 - Math.exp(-d * 0.82);
+    const tc = t > 1 ? 1 : t;
+    lutA[k] = 255 * Math.min(1, tc * 1.05);
+    lutR[k] = 255;
+    lutG[k] = 218 - 30 * (1 - tc);
+    lutB[k] = 150 - 70 * (1 - tc);
+  }
+
+  // ---------- canvases ----------
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const surface = document.createElement("canvas");
+  surface.width = G; surface.height = G;
+  const sctx = surface.getContext("2d");
+  const simg = sctx.createImageData(G, G);
+  // ---------- field construction ----------
+  // Free-edge plate modes: W_mn = cos(m*pi*x) * cos(n*pi*y).
+  // Degenerate modes are combined into one real mode shape with equal
+  // weights (a physical choice of relative phase); A^2 = W^2, so the nodal
+  // set is a network of lines rather than isolated points.
+  const A2B = new Float32Array(G*G);
+  const GXB = new Float32Array(G*G);
+  const GYB = new Float32Array(G*G);
+
+  function computeGroup(group, Wout, WXout, WYout){
+    Wout.fill(0); WXout.fill(0); WYout.fill(0);
+    const modes = group.modes;
+    const c = 1 / Math.sqrt(modes.length);
+    for (let k = 0; k < modes.length; k++){
+      const m = modes[k][0], n = modes[k][1];
+      const sm = sinT[m], cm = cosT[m], sn = sinT[n], cn = cosT[n];
+      const wx = Math.PI * m * c;
+      const wy = Math.PI * n * c;
+      let idx = 0;
+      for (let j = 0; j < G; j++){
+        const sy = sn[j], cy = cn[j];
+        for (let i = 0; i < G; i++, idx++){
+          const sx = sm[i], cx = cm[i];
+          Wout[idx] += c * cx * cy;      // W
+          WXout[idx] -= wx * sx * cy;    // dW/dx
+          WYout[idx] -= wy * cx * sy;    // dW/dy
+        }
+      }
+    }
+    let mx = 0;
+    for (let k = 0; k < Wout.length; k++){
+      const v = Wout[k] < 0 ? -Wout[k] : Wout[k];
+      if (v > mx) mx = v;
+    }
+    const inv = 1 / (mx || 1);
+    for (let k = 0; k < Wout.length; k++){
+      Wout[k] *= inv;
+      WXout[k] *= inv;
+      WYout[k] *= inv;
+    }
+  }
+
+  function buildField(){
+    const p = Math.max(0, Math.min(NG - 1, pos));
+    let i0 = Math.floor(p);
+    if (i0 > NG - 1) i0 = NG - 1;
+    const i1 = Math.min(i0 + 1, NG - 1);
+    let frac = p - i0;
+    // Spend most of the slider travel on a clean resonance; cross over
+    // quickly in the middle so the sand never lingers in a noisy blend.
+    let t = (frac - 0.30) / 0.40;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    t = t * t * (3 - 2 * t);
+
+    computeGroup(groups[i0], A2, GX, GY);
+    if (i1 !== i0 && t > 0.0005){
+      computeGroup(groups[i1], A2B, GXB, GYB);
+      const u = 1 - t;
+      for (let k = 0; k < A2.length; k++){
+        A2[k] = u * A2[k] + t * A2B[k];
+        GX[k] = u * GX[k] + t * GXB[k];
+        GY[k] = u * GY[k] + t * GYB[k];
+      }
+    }
+
+    // A2 currently holds the (possibly blended) real displacement W.
+    // Convert to squared amplitude and its gradient: A^2 = W^2.
+    for (let k = 0; k < A2.length; k++){
+      const w = A2[k];
+      const gx = GX[k], gy = GY[k];
+      A2[k] = w * w;
+      GX[k] = 2 * w * gx;
+      GY[k] = 2 * w * gy;
+      AMP[k] = w < 0 ? -w : w;
+    }
+    nearestIndex = Math.round(p);
+    if (nearestIndex !== lastAudioIndex){
+      lastAudioIndex = nearestIndex;
+      updateAudio();
+    }
+    renderSurface();
+    fieldDirty = false;
+    updateReadout();
+  }
+
+  function renderSurface(){
+    const d = simg.data;
+    for (let j = 0; j < G; j++){
+      const ny = (j + 0.5) / G - 0.5;
+      let idx = j * G;
+      for (let i = 0; i < G; i++, idx++){
+        const a = AMP[idx];
+        const gx = GX[idx], gy = GY[idx];
+        const crest = Math.pow(a, 2.6);
+
+        // fake relief: light from upper-left
+        let light = 0.52 - 0.30 * (gx * 0.75 + gy * 0.75);
+        if (light < 0.12) light = 0.12;
+        if (light > 1.28) light = 1.28;
+
+        const nx = (i + 0.5) / G - 0.5;
+        const vig = 1 - 0.62 * (nx*nx + ny*ny) * 1.15;
+        const v = vig < 0.15 ? 0.15 : vig;
+
+        let r = (4 + 16 * crest + 7 * light) * v;
+        let g = (6 + 30 * crest + 10 * light) * v;
+        let b = (13 + 62 * crest + 16 * light) * v;
+
+        // faint contour glow around mid amplitudes
+        const ring = Math.exp(-((a - 0.55) * 5.2) * ((a - 0.55) * 5.2));
+        r += 3 * ring * v; g += 7 * ring * v; b += 12 * ring * v;
+
+        const o = idx * 4;
+        d[o] = r; d[o+1] = g; d[o+2] = b; d[o+3] = 255;
+      }
+    }
+    sctx.putImageData(simg, 0, 0);
+  }
+
+  // bilinear sampler
+  function sampleField(x, y, out){
+    let fx = x * G - 0.5, fy = y * G - 0.5;
+    if (fx < 0) fx = 0; else if (fx > G - 1.001) fx = G - 1.001;
+    if (fy < 0) fy = 0; else if (fy > G - 1.001) fy = G - 1.001;
+    const i0 = fx | 0, j0 = fy | 0;
+    const tx = fx - i0, ty = fy - j0;
+    const i1 = i0 + 1, j1 = j0 + 1;
+    const r0 = j0 * G, r1 = j1 * G;
+    const w00 = (1 - tx) * (1 - ty);
+    const w10 = tx * (1 - ty);
+    const w01 = (1 - tx) * ty;
+    const w11 = tx * ty;
+    const a = A2[r0+i0]*w00 + A2[r0+i1]*w10 + A2[r1+i0]*w01 + A2[r1+i1]*w11;
+    out.a = a;
+    out.gx = GX[r0+i0]*w00 + GX[r0+i1]*w10 + GX[r1+i0]*w01 + GX[r1+i1]*w11;
+    out.gy = GY[r0+i0]*w00 + GY[r0+i1]*w10 + GY[r1+i0]*w01 + GY[r1+i1]*w11;
+  }
+  const S = { a: 0, gx: 0, gy: 0 };
+
+  // ---------- sand dynamics ----------
+  function stepParticles(){
+    const exc = excitation;
+    const noise = BASE_NOISE + EXC_NOISE * exc;
+    const lr = FIELD_LR;
+
+    const g = gust;
+    if (g) g.life -= 1;
+    const gAlive = g && g.life > 0;
+    const gR2 = 0.20 * 0.20;
+
+    for (let k = 0; k < N; k++){
+      let x = px[k], y = py[k];
+      sampleField(x, y, S);
+      const a = S.a;
+      const jitter = noise * (0.07 + a);
+      x -= S.gx * lr;
+      y -= S.gy * lr;
+      x += (Math.random() - 0.5) * jitter * 2;
+      y += (Math.random() - 0.5) * jitter * 2;
+
+      if (gAlive){
+        const dx = x - g.x, dy = y - g.y;
+        const d2 = dx*dx + dy*dy;
+        if (d2 < gR2){
+          const f = (1 - d2 / gR2);
+          x += dx * 0.035 * f + g.vx * 0.020 * f;
+          y += dy * 0.035 * f + g.vy * 0.020 * f;
+        }
+      }
+
+      if (x < 0.002) x = 0.002; else if (x > 0.998) x = 0.998;
+      if (y < 0.002) y = 0.002; else if (y > 0.998) y = 0.998;
+      px[k] = x; py[k] = y;
+    }
+
+    excitation *= EXC_DECAY;
+    if (excitation < 0.018) excitation = 0.018;
+  }
+
+  // ---------- particle rendering ----------
+  function renderParticles(){
+    pbuf.fill(0);
+    const inv = PG;
+    for (let k = 0; k < N; k++){
+      let fx = px[k] * inv - 0.5;
+      let fy = py[k] * inv - 0.5;
+      if (fx < 0) fx = 0; else if (fx > PG - 1.001) fx = PG - 1.001;
+      if (fy < 0) fy = 0; else if (fy > PG - 1.001) fy = PG - 1.001;
+      const i0 = fx | 0, j0 = fy | 0;
+      const tx = fx - i0, ty = fy - j0;
+      const i1 = i0 + 1 < PG ? i0 + 1 : i0;
+      const j1 = j0 + 1 < PG ? j0 + 1 : j0;
+      const w00 = (1 - tx) * (1 - ty);
+      const w10 = tx * (1 - ty);
+      const w01 = (1 - tx) * ty;
+      const w11 = tx * ty;
+      pbuf[j0*PG+i0] += w00;
+      pbuf[j0*PG+i1] += w10;
+      pbuf[j1*PG+i0] += w01;
+      pbuf[j1*PG+i1] += w11;
+    }
+    const d = pimg.data;
+    const sc = (LUT_N - 1) / DMAX;
+    for (let k = 0; k < pbuf.length; k++){
+      let v = pbuf[k];
+      let idx = (v * sc) | 0;
+      if (idx >= LUT_N) idx = LUT_N - 1;
+      const o = k * 4;
+      d[o] = lutR[idx];
+      d[o+1] = lutG[idx];
+      d[o+2] = lutB[idx];
+      d[o+3] = lutA[idx];
+    }
+    pctx.putImageData(pimg, 0, 0);
+  }
+
+  // ---------- layout ----------
+  function resize(){
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.floor(window.innerWidth);
+    H = Math.floor(window.innerHeight);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    const compact = W < 700;
+    const availW = W * (compact ? 0.90 : 0.56);
+    const availH = H * (compact ? 0.64 : 0.70);
+    const size = Math.max(160, Math.min(availW, availH));
+    plate = {
+      x: W * (compact ? 0.5 : 0.56) - size / 2,
+      y: H * (compact ? 0.42 : 0.455) - size / 2,
+      s: size
+    };
+  }
+
+  function roundRectPath(c, x, y, w, h, r){
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  // ---------- scene ----------
+  function drawScene(){
+    const t = performance.now() / 1000;
+
+    // backdrop
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.42, Math.max(W, H) * 0.78);
+    bg.addColorStop(0, "#0a0e19");
+    bg.addColorStop(0.55, "#05070e");
+    bg.addColorStop(1, "#010208");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const { x, y, s } = plate;
+
+    // plate shadow / halo
+    ctx.save();
+    ctx.shadowColor = "rgba(120,170,255,.10)";
+    ctx.shadowBlur = 70;
+    ctx.shadowOffsetY = 18;
+    ctx.fillStyle = "#04060d";
+    roundRectPath(ctx, x, y, s, s, Math.max(6, s * 0.018));
+    ctx.fill();
+    ctx.restore();
+
+    // plate surface, clipped
+    ctx.save();
+    roundRectPath(ctx, x, y, s, s, Math.max(6, s * 0.018));
+    ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(surface, x, y, s, s);
+
+    // slow moving specular sheen
+    const cx = x + s * (0.5 + 0.34 * Math.cos(t * 0.19));
+    const cy = y + s * (0.5 + 0.30 * Math.sin(t * 0.23));
+    const sheen = ctx.createRadialGradient(cx, cy, 0, cx, cy, s * 0.75);
+    sheen.addColorStop(0, "rgba(120,190,255,.075)");
+    sheen.addColorStop(0.4, "rgba(80,120,220,.025)");
+    sheen.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.globalCompositeOperation = "screen";
+    ctx.fillStyle = sheen;
+    ctx.fillRect(x, y, s, s);
+
+    // sand
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(player, x, y, s, s);
+    ctx.globalCompositeOperation = "source-over";
+
+    // inner edge light
+    const edge = ctx.createLinearGradient(x, y, x, y + s);
+    edge.addColorStop(0, "rgba(170,210,255,.14)");
+    edge.addColorStop(0.5, "rgba(170,210,255,.03)");
+    edge.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
+    ctx.restore();
+
+    // outer hairline
+    ctx.save();
+    roundRectPath(ctx, x - 0.5, y - 0.5, s + 1, s + 1, Math.max(6, s * 0.018) + 0.5);
+    ctx.strokeStyle = "rgba(140,175,235,.10)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    // resize cursor hint while hovering? keep clean.
+  }
+
+  // ---------- main loop ----------
+  let last = performance.now();
+  function frame(now){
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+
+    if (sweeping){
+      pos += sweepDir * dt * 0.55;
+      if (pos >= NG - 1){ pos = NG - 1; sweepDir = -1; }
+      if (pos <= 0){ pos = 0; sweepDir = 1; }
+      syncSlider();
+      fieldDirty = true;
+      if (excitation < 0.55) excitation = 0.55;
+    }
+    if (fieldDirty) buildField();
+    stepParticles();
+    renderParticles();
+
+    drawScene();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- UI ----------
+  const freqEl = document.getElementById("freq");
+  const qEl = document.getElementById("qval");
+  const mEl = document.getElementById("mval");
+  const stateEl = document.getElementById("stateval");
+  const ticksEl = document.getElementById("ticks");
+  const hintEl = document.getElementById("hint");
+  const sweepBtn = document.getElementById("sweep");
+  const soundBtn = document.getElementById("sound");
+
+  // ticks
+  const tickNodes = [];
+  for (let i = 0; i < NG; i++){
+    const el = document.createElement("i");
+    el.style.left = (NG === 1 ? 0 : (i / (NG - 1)) * 100) + "%";
+    el.title = "q " + groups[i].q;
+    ticksEl.appendChild(el);
+    tickNodes.push(el);
+  }
+
+  function posFromSlider(){
+    return (parseInt(freqEl.value, 10) / 1000) * (NG - 1);
+  }
+  function syncSlider(){
+    freqEl.value = String(Math.round((pos / (NG - 1)) * 1000));
+  }
+  function formatModes(g){
+    return g.modes.map(([m, n]) => "(" + m + "," + n + ")").join(" ");
+  }
+  function updateReadout(){
+    const g = groups[nearestIndex];
+    qEl.textContent = String(g.q);
+    mEl.textContent = formatModes(g);
+    for (let i = 0; i < tickNodes.length; i++){
+      tickNodes[i].classList.toggle("on", i === nearestIndex);
+    }
+    if (!sweeping){
+      const frac = Math.abs(pos - nearestIndex);
+      stateEl.textContent = frac < 0.24 ? "on resonance" : "between modes";
+    } else {
+      stateEl.textContent = "sweeping";
+    }
+  }
+  function setPos(p, excite){
+    pos = Math.max(0, Math.min(NG - 1, p));
+    syncSlider();
+    fieldDirty = true;
+    if (excite) excitation = 1.0;
+    updateReadout();
+  }
+  function goToResonance(index){
+    setPos(index, true);
+  }
+
+  freqEl.addEventListener("input", () => {
+    if (sweeping) setSweeping(false);
+    setPos(posFromSlider(), true);
+    hideHint();
+  });
+
+  document.getElementById("prev").addEventListener("click", () => {
+    if (sweeping) setSweeping(false);
+    goToResonance(Math.max(0, Math.round(pos) - 1));
+  });
+  document.getElementById("next").addEventListener("click", () => {
+    if (sweeping) setSweeping(false);
+    goToResonance(Math.min(NG - 1, Math.round(pos) + 1));
+  });
+
+  function setSweeping(v){
+    sweeping = v;
+    sweepBtn.classList.toggle("on", v);
+    sweepBtn.textContent = v ? "stop" : "sweep";
+    if (v){
+      if (pos >= NG - 1) sweepDir = -1;
+      if (pos <= 0) sweepDir = 1;
+      excitation = Math.max(excitation, 0.8);
+      stateEl.textContent = "sweeping";
+    } else {
+      updateReadout();
+    }
+  }
+  sweepBtn.addEventListener("click", () => setSweeping(!sweeping));
+
+  function strike(){
+    excitation = 1.45;
+    for (let k = 0; k < N; k++){
+      px[k] += (Math.random() - 0.5) * 0.012;
+      py[k] += (Math.random() - 0.5) * 0.012;
+      if (px[k] < 0.002) px[k] = 0.002; else if (px[k] > 0.998) px[k] = 0.998;
+      if (py[k] < 0.002) py[k] = 0.002; else if (py[k] > 0.998) py[k] = 0.998;
+    }
+  }
+  document.getElementById("strike").addEventListener("click", strike);
+
+  // pointer interaction
+  function pointerNorm(e){
+    return {
+      x: (e.clientX - plate.x) / plate.s,
+      y: (e.clientY - plate.y) / plate.s
+    };
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    ensureAudio();
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetic / unsupported */ }
+    const p = pointerNorm(e);
+    if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1){
+      lastPointer = p;
+      excitation = Math.max(excitation, 0.9);
+      gust = { x: p.x, y: p.y, vx: 0, vy: 0, life: 14 };
+      hideHint();
+    }
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!lastPointer) return;
+    const p = pointerNorm(e);
+    const dx = p.x - lastPointer.x;
+    const dy = p.y - lastPointer.y;
+    lastPointer = p;
+    gust = {
+      x: p.x, y: p.y,
+      vx: Math.max(-1, Math.min(1, dx * 18)),
+      vy: Math.max(-1, Math.min(1, dy * 18)),
+      life: 12
+    };
+    excitation = Math.max(excitation, 0.9);
+  });
+  const endPointer = () => { lastPointer = null; };
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("dblclick", (e) => {
+    ensureAudio();
+    strike();
+    hideHint();
+  });
+
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    ensureAudio();
+    if (sweeping) setSweeping(false);
+    setPos(pos + (e.deltaY > 0 ? 0.42 : -0.42), true);
+    hideHint();
+  }, { passive: false });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target && e.target.tagName === "INPUT") return;
+    if (e.key === "ArrowLeft"){ e.preventDefault(); if (sweeping) setSweeping(false); goToResonance(Math.max(0, Math.round(pos) - 1)); }
+    else if (e.key === "ArrowRight"){ e.preventDefault(); if (sweeping) setSweeping(false); goToResonance(Math.min(NG - 1, Math.round(pos) + 1)); }
+    else if (e.key === " "){ e.preventDefault(); strike(); }
+    else if (e.key === "s" || e.key === "S"){ setSweeping(!sweeping); }
+    else if (e.key === "m" || e.key === "M"){ toggleSound(); }
+  });
+
+  // ---------- hint ----------
+  function startHint(){
+    hintEl.classList.add("show");
+    hintShownAt = performance.now();
+  }
+  function hideHint(){ hintEl.classList.remove("show"); }
+
+  // ---------- audio ----------
+  function ensureAudio(){
+    if (audio) {
+      if (audio.ctx.state === "suspended") audio.ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      const actx = new AC();
+      const master = actx.createGain();
+      master.gain.value = 0;
+      master.connect(actx.destination);
+
+      const filt = actx.createBiquadFilter();
+      filt.type = "lowpass";
+      filt.frequency.value = 1200;
+      filt.Q.value = 0.7;
+      filt.connect(master);
+
+      const osc1 = actx.createOscillator();
+      osc1.type = "sine";
+      const osc2 = actx.createOscillator();
+      osc2.type = "triangle";
+      const g1 = actx.createGain(); g1.gain.value = 0.6;
+      const g2 = actx.createGain(); g2.gain.value = 0.12;
+      osc1.connect(g1).connect(filt);
+      osc2.connect(g2).connect(filt);
+      osc1.start(); osc2.start();
+
+      audio = { ctx: actx, master, filt, osc1, osc2 };
+      updateAudio();
+      if (soundOn) {
+        master.gain.setTargetAtTime(0.032, actx.currentTime, 0.35);
+      }
+    } catch (err){ /* audio is optional */ }
+  }
+
+  function noteForIndex(i){
+    const steps = [0, 2, 4, 7, 9];
+    const oct = Math.floor(i / 5);
+    const semi = steps[i % 5] + 12 * oct;
+    return 82.41 * Math.pow(2, semi / 12);
+  }
+
+  function updateAudio(){
+    if (!audio) return;
+    const f = noteForIndex(Math.max(0, Math.min(NG - 1, nearestIndex)));
+    const now = audio.ctx.currentTime;
+    audio.osc1.frequency.setTargetAtTime(f, now, 0.08);
+    audio.osc2.frequency.setTargetAtTime(f * 0.5, now, 0.08);
+    audio.filt.frequency.setTargetAtTime(Math.min(5000, f * 3.2), now, 0.1);
+  }
+
+  function toggleSound(){
+    soundOn = !soundOn;
+    soundBtn.classList.toggle("on", soundOn);
+    ensureAudio();
+    if (!audio) return;
+    const now = audio.ctx.currentTime;
+    audio.master.gain.setTargetAtTime(soundOn ? 0.032 : 0, now, 0.12);
+    if (soundOn) updateAudio();
+  }
+  soundBtn.addEventListener("click", toggleSound);
+
+  // ---------- save ----------
+  document.getElementById("save").addEventListener("click", () => {
+    const g = groups[nearestIndex];
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "nodal-q" + g.q + "-" + Date.now() + ".png";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, "image/png");
+  });
+
+  // ---------- boot ----------
+  function init(){
+    resize();
+    window.addEventListener("resize", () => { resize(); });
+    stageInitialState();
+    soundBtn.classList.toggle("on", soundOn);
+
+    const paramStr = location.search || (location.hash ? location.hash.slice(1) : "");
+    const params = new URLSearchParams(paramStr);
+    if (params.has("shot")){
+      let startPos = 0;
+      if (params.has("q")){
+        const qv = parseInt(params.get("q"), 10);
+        const found = groups.findIndex(g => g.q === qv);
+        startPos = found >= 0 ? found : 0;
+      } else if (params.has("i")){
+        startPos = Math.max(0, Math.min(NG - 1, parseInt(params.get("i"), 10) || 0));
+      } else if (params.has("p")){
+        startPos = Math.max(0, Math.min(NG - 1, parseFloat(params.get("p")) || 0));
+      }
+      pos = startPos;
+      syncSlider();
+      buildField();
+      excitation = 1.35;
+      const steps = parseInt(params.get("steps") || "760", 10);
+      for (let s = 0; s < steps; s++) stepParticles();
+      excitation = 0.02;
+      renderParticles();
+      drawScene();
+      document.getElementById("hint").style.display = "none";
+
+      if (params.has("bench")){
+        const NFR = parseInt(params.get("bench"), 10) || 120;
+        const t0 = performance.now();
+        for (let f = 0; f < NFR; f++){
+          pos = 0.4 + (f / NFR) * 6.0;
+          fieldDirty = true;
+          buildField();
+          stepParticles();
+          renderParticles();
+          drawScene();
+        }
+        const ms = performance.now() - t0;
+        const fps = 1000 / (ms / NFR);
+        stateEl.textContent = NFR + "f · " + (ms / NFR).toFixed(2) + " ms · " + fps.toFixed(0) + " fps";
+      }
+      last = performance.now();
+      return; // no animation loop in shot mode
+    }
+
+    startHint();
+    requestAnimationFrame(frame);
+    setInterval(() => { if (hintEl.classList.contains("show") && performance.now() - hintShownAt > 9000) hideHint(); }, 1000);
+  }
+
+  function stageInitialState(){
+    // start on the second resonance: a pleasing cross figure
+    pos = Math.min(1, NG - 1);
+    syncSlider();
+    fieldDirty = true;
+    buildField();
+    excitation = 1.0;
+    updateReadout();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

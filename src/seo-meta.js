@@ -863,6 +863,150 @@ export const CURATED_WORK_METADATA = {
         "沙箱安全一键复制 Tailwind v4 @theme、CSS 变量与 JSON 设计令牌"
     ]
 },
+  "spectral-horn": {
+      "seoTitle": "Spectral Horn — Play js13k 2026 #1 Optical Physics Puzzle — OneHTML",
+      "metaDescription": "Play Spectral Horn, the js13kGames 2026 #1 winner: solve 17 optical prism, Snell-law refraction & rainbow dispersion puzzles in one 34KB HTML file.",
+      "tags": [
+          "#js13kGames",
+          "#OpticalPhysics",
+          "#HTML5Game",
+          "#Canvas",
+          "#Puzzle",
+          "#SingleFileHTML"
+      ],
+      "sentences": [
+          "Spectral Horn is the js13kGames 2026 overall #1 winning optical physics puzzle game created by Filip Paulů in a self-contained single HTML file.",
+          "Instead of pre-baked tricks, it simulates genuine Snell-law refraction, Cauchy chromatic dispersion, and total internal reflection across crystal prisms and mirrors in pure Canvas 2D.",
+          "Players guide beams of light through 17 handcrafted puzzle chambers or experiment freely inside a built-in optical sandbox with procedural audio feedback.",
+          "Every line of physics math, rendering, and sound synthesis runs locally in your browser with zero external libraries or asset downloads.",
+          "Launch Spectral Horn directly in OneHTML's zero-trust sandbox and experience one of the finest 13KB engineering feats on the modern web."
+      ],
+      "sentences_zh": [
+          "《光谱独角（Spectral Horn）》是由 Filip Paulů 打造的 js13kGames 2026 全球总冠军作品，是一款浓缩在单个极简 HTML 文件中的光学物理益智游戏。",
+          "游戏拒绝伪特效，使用纯 Canvas 2D 实时计算斯涅尔折射定律、柯西色散公式与全内反射光学路径，将白光精准折射为绚丽彩虹光谱。",
+          "内含 17 个层层递进的光学解谜关卡以及自由光学沙盘模式，并配有程序化实时合成的悦耳反馈音效。",
+          "全部物理引擎、图形渲染与音频合成均在本地浏览器零依赖运行，无需下载任何贴图或第三方框架。",
+          "在 OneHTML 零信任隔离沙盒中即刻开玩，亲身感受现代 Web 13KB 极客编程的巅峰魅力。"
+      ],
+      "highlights": [
+          "js13kGames 2026 #1 Overall Winner in Pure Canvas 2D",
+          "True Snell-Law Refraction, Cauchy Dispersion & TIR Optics",
+          "17 Handcrafted Optical Puzzles + Freeform Sandbox Mode"
+      ],
+      "highlights_zh": [
+          "js13kGames 2026 全球总冠军，纯 Canvas 2D 零依赖渲染",
+          "真实模拟斯涅尔折射、柯西色散与全内反射物理光学",
+          "内含 17 关精巧光学谜题与自由棱镜实验沙盘"
+      ]
+  },
+  "meow-or-never": {
+      "seoTitle": "Meow or Never — Play 11KB Black Cat Tactical Card Game — OneHTML",
+      "metaDescription": "Play Meow or Never online: a fast 11KB js13kGames tactical Black Cat card game for solo or 4-player pass-and-play in a single HTML file.",
+      "tags": [
+          "#CardGame",
+          "#js13kGames",
+          "#HTML5Game",
+          "#Strategy",
+          "#Multiplayer",
+          "#SingleFileHTML"
+      ],
+      "sentences": [
+          "Meow or Never is a sharp, ultra-compact tactical card game crafted by Markus Fisch for js13kGames 2025 in just 11KB of self-contained HTML.",
+          "On each turn, play a card equal to or higher than the table card, swap in a lower one when cornered, or unleash the Black Cat anytime to trigger the endgame.",
+          "When the final Black Cat hits the table or the draw pile runs dry, the player holding the highest hand total claims victory.",
+          "Built for instant quick rounds on both desktop and mobile screens, it supports solo play as well as up to four players pass-and-play without needing a physical deck.",
+          "Play immediately in OneHTML's zero-trust offline sandbox with zero external scripts, cookies, or tracking."
+      ],
+      "sentences_zh": [
+          "《黑猫绝杀（Meow or Never）》是 Markus Fisch 为 js13kGames 2025 创作的超轻量策略卡牌桌游，整套游戏仅占 11KB 单个 HTML 文件。",
+          "每回合你必须打出点数不小于桌面牌面的手牌，若无法压制则只能换回一张更低点数的牌，也可随时祭出“黑猫”改变战局节奏。",
+          "当最后一张黑猫被打出或牌库抽空时，对局即刻结算，手中剩余牌面总点数最高的玩家获胜。",
+          "专为随时随地来一局快节奏博弈而设计，全面适配桌面与手机触屏，支持单人游玩及最多 4 人同屏传机对战。",
+          "在 OneHTML 零信任离线沙盒中秒开畅玩，零外部脚本、免登录且无任何广告追踪。"
+      ],
+      "highlights": [
+          "Complete 11KB Tactical Card Game with Bold Minimalist Art",
+          "Risk-Reward Black Cat Endgame Trigger & Card-Swap Tactics",
+          "Instant Solo or Up-to-4-Player Pass-and-Play on Desktop & Mobile"
+      ],
+      "highlights_zh": [
+          "仅 11KB 封装完整策略卡牌玩法与极简高对比度牌面美学",
+          "独创黑猫随时终局与换牌控分机制，每回合充满博弈张力",
+          "支持单人体验及最多 4 人同屏快局，桌面与手机触屏丝滑适配"
+      ]
+  },
+  "nodal-cymatics": {
+      "seoTitle": "Nodal Cymatics — 6,500-Grain Chladni Sand Plate & Web Audio — OneHTML",
+      "metaDescription": "Explore Nodal Cymatics: a single-file 6,500-grain Chladni sand-plate physics lab & Web Audio pentatonic instrument across 18 resonant modes.",
+      "tags": [
+          "#Cymatics",
+          "#Physics",
+          "#WebAudio",
+          "#Canvas",
+          "#GenerativeArt",
+          "#SingleFileHTML"
+      ],
+      "sentences": [
+          "Nodal is a zero-dependency interactive Chladni-plate cymatics instrument built by Dimas inside a single 30KB HTML file.",
+          "As you sweep the plate drive frequency across 18 resonant standing-wave mode groups, 6,500 simulated sand grains vibrate and migrate onto crisp geometric nodal lines.",
+          "A companion Web Audio synthesizer maps the nearest harmonic resonance to a gentle pentatonic tone so you can both see and hear standing-wave physics.",
+          "Every particle trajectory, plate eigenmode calculation, and audio envelope runs natively on the client with zero external dependencies or network calls.",
+          "Experiment with acoustic geometry, sprinkle fresh sand, and morph hypnotic harmonic figures inside OneHTML's isolated sandbox."
+      ],
+      "sentences_zh": [
+          "Nodal 是由 Dimas 打造的零依赖单文件克拉尼声波振板（Chladni Plate）交互物理乐器，全量源码仅 30KB。",
+          "滑动驱动频率穿越 18 组方形薄板驻波共振模态时，6500 颗物理仿真沙粒会在高频振动下自动汇聚到清晰的几何节线图案中。",
+          "内置 Web Audio 声学合成器会将当前最近的共振频率映射为柔和空灵的五声音阶共鸣，让驻波物理同时可看可听。",
+          "所有沙粒动力学积分、本征模态场计算与音频包络均在浏览器端原生运算，零外部库依赖且完全断网可用。",
+          "在 OneHTML 安全隔离沙盒中自由调频、重新撒沙，沉浸式探索声学几何与自然共振之美。"
+      ],
+      "highlights": [
+          "Real-Time 6,500-Grain Chladni Standing-Wave Sand Simulation",
+          "18 Resonant Plate Mode Groups with Smooth Frequency Morphing",
+          "Built-In Web Audio Pentatonic Resonance Drone (Zero External Assets)"
+      ],
+      "highlights_zh": [
+          "6500 颗物理沙粒实时演化克拉尼驻波几何节线图案",
+          "内置 18 组薄板共振模态群，滑频即可无缝变形过渡",
+          "自带 Web Audio 五声音阶共振音效，纯单文件零外部资源"
+      ]
+  },
+  "spacemoji": {
+      "seoTitle": "Spacemoji — Interactive 3D Emoji Warp Starfield (8KB HTML5) — OneHTML",
+      "metaDescription": "Experience Spacemoji, the viral 8.6KB Show HN single-file HTML5 Canvas 3D emoji starfield—click and hold anywhere to blast into hyperdrive warp.",
+      "tags": [
+          "#Canvas",
+          "#3DProjection",
+          "#GenerativeArt",
+          "#InteractiveArt",
+          "#ShowHN",
+          "#SingleFileHTML"
+      ],
+      "sentences": [
+          "Spacemoji is a playful viral Show HN single-file HTML5 Canvas experiment by j-ncel that turns 700 emojis into a hypnotic 3D perspective starfield.",
+          "Every emoji streams outward from deep space with smooth focal-length projection, depth scaling, and silky 60fps Canvas 2D motion.",
+          "Click or press and hold anywhere on the screen to engage hyperdrive warp speed, stretching your flight through an interstellar tunnel of icons.",
+          "Packed into just 8.6KB of clean, readable vanilla JavaScript and HTML with zero external libraries or image files, it starts instantaneously.",
+          "Launch Spacemoji inside OneHTML's isolated sandbox for a quick burst of joyful retro-futuristic browser art."
+      ],
+      "sentences_zh": [
+          "Spacemoji 是由 j-ncel 创作、在 Show HN 走红的单文件 HTML5 Canvas 互动视觉实验，仅用 8.6KB 代码便将 700 个 Emoji 化作迷人的 3D 星际隧道。",
+          "每个表情符号都基于真实三维透视投影算法从深空迎面飞来，呈现层次分明的景深缩放与丝滑的 60fps 画布动画。",
+          "只需在画面任意位置按住鼠标或长按触屏，即可瞬间启动超光速跃迁模式，体验高速穿梭表情星海的爽快节奏。",
+          "整份源码全部由简洁易读的原生 JavaScript 与单文件 HTML 编写，零外部库、零图片请求，打开即瞬时渲染。",
+          "在 OneHTML 安全隔离沙盒中随时开启一场轻松解压的赛博星际漫游。"
+      ],
+      "highlights": [
+          "700-Particle 3D Perspective Emoji Starfield in 8.6KB",
+          "Hold-to-Warp Smooth Hyperdrive Acceleration Physics",
+          "100% Vanilla HTML5 Canvas 2D with Zero External Dependencies"
+      ],
+      "highlights_zh": [
+          "8.6KB 纯原生代码驱动 700 粒子 3D 透视 Emoji 星海",
+          "支持长按丝滑加速进入超光速跃迁，松手柔和巡航",
+          "纯 HTML5 Canvas 2D 零外部依赖，毫秒级首帧启动"
+      ]
+  }
 };
 
 export function buildConciseMetaDescription(input, maxLen = 155) {

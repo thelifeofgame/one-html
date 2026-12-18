@@ -1533,5 +1533,207 @@
       "色盲无障碍模拟",
       "零上传开发工具"
     ]
+  },
+  {
+    "id": "spectral-horn",
+    "title": "Spectral Horn — 13KB Optical Prism Physics Puzzle",
+    "title_zh": "光谱独角 · 13KB 光学棱镜物理益智冠军作",
+    "description": "js13kGames 2026 #1 overall winner by Filip Paulů: bend, disperse, and reflect real Snell-law & Cauchy rainbow beams across 17 optical puzzles plus sandbox mode in pure Canvas 2D.",
+    "description_zh": "js13kGames 2026 全球总冠军力作（Filip Paulů 打造）：在纯 Canvas 2D 单文件中实现真实的斯涅尔定律、柯西色散与全内反射光学物理，包含 17 个烧脑棱镜谜题与自由光学沙盘。",
+    "category": "game",
+    "credit": "Filip Paulů · @ingSlonik",
+    "license": "MIT",
+    "controls": "Drag & Rotate Optical Mirrors/Prisms · Click Light Emitters · Solve 17 Refraction Puzzles or Experiment in Sandbox Mode",
+    "controls_zh": "拖拽并旋转光学棱镜与反射镜 · 引导白光色散为彩虹光谱 · 挑战 17 关物理光学谜题或进入沙盘自由实验",
+    "source_url": "https://github.com/js13kGames/spectral-horn",
+    "cover": "/covers/spectral-horn.png",
+    "source_file": "collections/sources/spectral-horn.html",
+    "original_filename": "spectral-horn.html",
+    "versions": [
+      {
+        "file": "spectral-horn.html",
+        "original_filename": "spectral-horn.html",
+        "sha256": "5d2ade2fbf77e66d411c81475a690ba0d4fb29d6e5d0c3053c7268d1f24f2f38",
+        "license": "MIT",
+        "source_note": "js13kGames 2026 #1 overall winning entry by Filip Paulů (@ingSlonik), single-file HTML build archived under MIT License."
+      }
+    ],
+    "collections": [
+      "13kb-demoscene",
+      "physics-simulation",
+      "weekend-arcade",
+      "geek-miracles"
+    ],
+    "featured_rank": 2,
+    "related_ids": [
+      "q1k3",
+      "underrun",
+      "nodal-cymatics"
+    ],
+    "tags_en": [
+      "js13k 2026 Winner",
+      "Optical Physics",
+      "Prism Puzzle",
+      "Canvas 2D",
+      "13KB Miracle"
+    ],
+    "tags_zh": [
+      "js13k 2026冠军",
+      "光学物理谜题",
+      "色散与全反射",
+      "Canvas 2D",
+      "13KB代码奇迹"
+    ]
+  },
+  {
+    "id": "meow-or-never",
+    "title": "Meow or Never — 11KB Black Cat Tactical Card Game",
+    "title_zh": "黑猫绝杀 · 11KB 极简策略卡牌桌游",
+    "description": "Clever js13kGames 2025 tactical card game by Markus Fisch in just 11KB: play equal-or-higher cards, swap lower ones, or drop the Black Cat at the decisive moment—highest hand total wins.",
+    "description_zh": "Markus Fisch 打造的 11KB 极简策略卡牌桌游（js13kGames 2025 精选）：打出大于等于上家的牌、忍痛换回低牌，或瞅准时机打出“黑猫”瞬间终结牌局，手牌总点数最高者获胜。",
+    "category": "game",
+    "credit": "Markus Fisch",
+    "license": "Unlicense",
+    "controls": "Tap or Click Cards to Play Higher / Swap Lower · Drop the Black Cat Anytime to Trigger Endgame · Supports Solo & Pass-and-Play",
+    "controls_zh": "点击手牌出牌（不小于桌面牌面）或换回更低点数 · 随时打出黑猫牌触发终局 · 支持单人及最多 4 人同屏快局",
+    "source_url": "https://github.com/js13kGames/meow-or-never",
+    "cover": "/covers/meow-or-never.png",
+    "source_file": "collections/sources/meow-or-never.html",
+    "original_filename": "meow-or-never.html",
+    "versions": [
+      {
+        "file": "meow-or-never.html",
+        "original_filename": "meow-or-never.html",
+        "sha256": "ed8eb105c1f31b1858321b5f3f05ecbaeb08097f56a06226b0996ba2cc413f6f",
+        "license": "Unlicense",
+        "source_note": "js13kGames 2025 single-file HTML tactical card game by Markus Fisch, released into the public domain under The Unlicense."
+      }
+    ],
+    "collections": [
+      "13kb-demoscene",
+      "weekend-arcade",
+      "geek-miracles"
+    ],
+    "featured_rank": 5,
+    "related_ids": [
+      "daily-grid-tactics",
+      "spectral-horn",
+      "dungeon-rogue-13k"
+    ],
+    "tags_en": [
+      "Tactical Card Game",
+      "js13kGames",
+      "11KB HTML5",
+      "Pass & Play",
+      "Quick Rounds"
+    ],
+    "tags_zh": [
+      "策略卡牌桌游",
+      "js13k精选",
+      "11KB超轻量",
+      "同屏聚会游戏",
+      "快节奏博弈"
+    ]
+  },
+  {
+    "id": "nodal-cymatics",
+    "title": "Nodal — 6,500-Grain Chladni Cymatics Sand Plate",
+    "title_zh": "Nodal 克拉尼声波沙盘 · 6500 粒共振几何乐器",
+    "description": "Mesmerizing single-file Chladni-plate acoustic instrument: sweep drive frequencies across 18 resonant standing-wave modes as 6,500 physical sand grains dance into geometric patterns while singing pentatonic Web Audio tones.",
+    "description_zh": "令人屏息的单文件克拉尼声波振板实验乐器：滑动驱动频率穿越 18 组驻波共振模态，观看 6500 颗物理沙粒在振动中汇集成惊艳的几何节线图案，同时聆听柔和的五声音阶 Web Audio 共鸣。",
+    "category": "visual",
+    "credit": "Dimas · @dimassaa",
+    "license": "MIT",
+    "controls": "Sweep Frequency Slider or Pick 18 Resonance Modes · Shake & Sprinkle Fresh Sand Grains · Toggle Web Audio Pentatonic Drone",
+    "controls_zh": "拖动频率滑块或切换 18 组驻波共振模式 · 重新撒沙观察节线演化 · 开启五声音阶 Web Audio 声波共振音效",
+    "source_url": "https://github.com/dimassaa/nodal-cymatics",
+    "cover": "/covers/nodal-cymatics.png",
+    "source_file": "collections/sources/nodal-cymatics.html",
+    "original_filename": "nodal-cymatics.html",
+    "versions": [
+      {
+        "file": "nodal-cymatics.html",
+        "original_filename": "nodal-cymatics.html",
+        "sha256": "01a367b0c909680eafa6df24a6523110add74b23946fd683f962e488aa1387d2",
+        "license": "MIT",
+        "source_note": "Zero-dependency single-file Chladni cymatics sand-plate physics simulation and Web Audio pentatonic instrument by Dimas (@dimassaa), MIT License."
+      }
+    ],
+    "collections": [
+      "physics-simulation",
+      "webaudio-synth",
+      "ai-physics-lens",
+      "geek-miracles"
+    ],
+    "featured_rank": 2,
+    "related_ids": [
+      "webgl-fluid",
+      "sand-spiel-lite",
+      "web-audio-synth-studio"
+    ],
+    "tags_en": [
+      "Chladni Cymatics",
+      "6500 Sand Grains",
+      "Acoustic Physics",
+      "Web Audio Synth",
+      "Zero Dependencies"
+    ],
+    "tags_zh": [
+      "克拉尼声波图样",
+      "6500沙粒物理",
+      "驻波共振实验",
+      "Web Audio五声音阶",
+      "零外部依赖"
+    ]
+  },
+  {
+    "id": "spacemoji",
+    "title": "Spacemoji — 3D Emoji Warp Hyperdrive",
+    "title_zh": "Spacemoji · 8KB 3D 表情包超光速星际跃迁",
+    "description": "Viral Show HN single-file HTML5 Canvas 3D starfield: 700 emojis stream past in smooth perspective projection—click or tap and hold anywhere to engage blinding hyperdrive warp speed.",
+    "description_zh": "风靡 Show HN 的 8.6KB 单文件 HTML5 Canvas 3D 星海奇观：700 个 Emoji 在三维透视投影中迎面飞驰，长按鼠标或屏幕即可瞬间开启流光溢彩的超光速跃迁模式。",
+    "category": "visual",
+    "credit": "j-ncel",
+    "license": "MIT",
+    "controls": "Click or Tap & Hold Anywhere to Engage Hyperdrive Warp · Release to Glide Back to Cruise Speed",
+    "controls_zh": "按住鼠标左键或长按屏幕开启超光速星际跃迁 · 松开即可平滑回落至太空巡航速度",
+    "source_url": "https://github.com/j-ncel/Spacemoji",
+    "cover": "/covers/spacemoji.png",
+    "source_file": "collections/sources/spacemoji.html",
+    "original_filename": "spacemoji.html",
+    "versions": [
+      {
+        "file": "spacemoji.html",
+        "original_filename": "spacemoji.html",
+        "sha256": "9a5a27a31c0fa78d5f8e338ee6e8ec5db725cb53255a465d99e428916587f276",
+        "license": "MIT",
+        "source_note": "Single-file HTML5 Canvas 3D perspective emoji warp animation by j-ncel (Show HN favorite), MIT License."
+      }
+    ],
+    "collections": [
+      "13kb-demoscene",
+      "geek-miracles",
+      "weekend-arcade"
+    ],
+    "featured_rank": 6,
+    "related_ids": [
+      "gravity-particle-constellation",
+      "glsl-raymarching-studio",
+      "nodal-cymatics"
+    ],
+    "tags_en": [
+      "3D Starfield",
+      "Emoji Art",
+      "Hyperdrive Warp",
+      "8KB Canvas",
+      "Show HN"
+    ],
+    "tags_zh": [
+      "3D星海透视",
+      "Emoji创意视觉",
+      "超光速跃迁",
+      "8KB极简画布",
+      "Show HN爆款"
+    ]
   }
 ]

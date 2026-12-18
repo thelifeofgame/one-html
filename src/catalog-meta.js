@@ -770,6 +770,116 @@ export const CATALOG_CURATION_META = {
       "色盲无障碍模拟",
       "零上传开发工具"
     ]
+  },
+  "spectral-horn": {
+    "collections": [
+      "13kb-demoscene",
+      "physics-simulation",
+      "weekend-arcade",
+      "geek-miracles"
+    ],
+    "featured_rank": 2,
+    "related_ids": [
+      "q1k3",
+      "underrun",
+      "nodal-cymatics"
+    ],
+    "tags_en": [
+      "js13k 2026 Winner",
+      "Optical Physics",
+      "Prism Puzzle",
+      "Canvas 2D",
+      "13KB Miracle"
+    ],
+    "tags_zh": [
+      "js13k 2026冠军",
+      "光学物理谜题",
+      "色散与全反射",
+      "Canvas 2D",
+      "13KB代码奇迹"
+    ]
+  },
+  "meow-or-never": {
+    "collections": [
+      "13kb-demoscene",
+      "weekend-arcade",
+      "geek-miracles"
+    ],
+    "featured_rank": 5,
+    "related_ids": [
+      "daily-grid-tactics",
+      "spectral-horn",
+      "dungeon-rogue-13k"
+    ],
+    "tags_en": [
+      "Tactical Card Game",
+      "js13kGames",
+      "11KB HTML5",
+      "Pass & Play",
+      "Quick Rounds"
+    ],
+    "tags_zh": [
+      "策略卡牌桌游",
+      "js13k精选",
+      "11KB超轻量",
+      "同屏聚会游戏",
+      "快节奏博弈"
+    ]
+  },
+  "nodal-cymatics": {
+    "collections": [
+      "physics-simulation",
+      "webaudio-synth",
+      "ai-physics-lens",
+      "geek-miracles"
+    ],
+    "featured_rank": 2,
+    "related_ids": [
+      "webgl-fluid",
+      "sand-spiel-lite",
+      "web-audio-synth-studio"
+    ],
+    "tags_en": [
+      "Chladni Cymatics",
+      "6500 Sand Grains",
+      "Acoustic Physics",
+      "Web Audio Synth",
+      "Zero Dependencies"
+    ],
+    "tags_zh": [
+      "克拉尼声波图样",
+      "6500沙粒物理",
+      "驻波共振实验",
+      "Web Audio五声音阶",
+      "零外部依赖"
+    ]
+  },
+  "spacemoji": {
+    "collections": [
+      "13kb-demoscene",
+      "geek-miracles",
+      "weekend-arcade"
+    ],
+    "featured_rank": 6,
+    "related_ids": [
+      "gravity-particle-constellation",
+      "glsl-raymarching-studio",
+      "nodal-cymatics"
+    ],
+    "tags_en": [
+      "3D Starfield",
+      "Emoji Art",
+      "Hyperdrive Warp",
+      "8KB Canvas",
+      "Show HN"
+    ],
+    "tags_zh": [
+      "3D星海透视",
+      "Emoji创意视觉",
+      "超光速跃迁",
+      "8KB极简画布",
+      "Show HN爆款"
+    ]
   }
 };
 

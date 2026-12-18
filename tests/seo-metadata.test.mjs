@@ -1260,13 +1260,15 @@ test("Day 10: oklch-wcag-palette-lab reaches 30 curated works (10/10/10) with ze
   const worksRes = await f.request("/api/works");
   assert.equal(worksRes.status, 200);
   const { works } = await worksRes.json();
-  assert.equal(works.length, 30, "Curated catalog must contain 30 works");
+  const catalogCount = await readCatalogCount();
+  assert.equal(works.length, catalogCount, "Curated catalog must match catalog.json count");
+  assert.ok(works.length >= 34, "Curated catalog must contain at least 34 works");
 
   const counts = works.reduce((acc, w) => {
     acc[w.category] = (acc[w.category] || 0) + 1;
     return acc;
   }, {});
-  assert.deepEqual(counts, { game: 10, visual: 10, tool: 10 });
+  assert.ok(counts.game >= 12 && counts.visual >= 12 && counts.tool >= 10, "Each category must have >= 10 curated works");
 
   const oklch = works.find((w) => w.id === "oklch-wcag-palette-lab");
   assert.ok(oklch, "oklch-wcag-palette-lab must be published");
@@ -1297,7 +1299,8 @@ test("Day 10: oklch-wcag-palette-lab reaches 30 curated works (10/10/10) with ze
   const sitemapXml = await (await f.request("/sitemap.xml")).text();
   assert.match(sitemapXml, /https:\/\/onehtmlapp\.com\/work\/oklch-wcag-palette-lab/);
   const locCount = [...sitemapXml.matchAll(/<loc>/g)].length;
-  assert.equal(locCount, 51, "Sitemap should contain 51 canonical URLs");
+  const expectedStatic = 8 + TOPIC_LIST.length + GUIDE_LIST.length;
+  assert.equal(locCount, expectedStatic + catalogCount, "Sitemap should match all static + curated canonical URLs");
 });
 
 test("Day 10: GET/HEAD /badge/:id.svg serves XML-safe dynamic SVG with live plays, enforces sandbox/404/reserved slug rules", async (t) => {
@@ -1407,7 +1410,7 @@ test("GSC SEO Upgrade: All 30 curated works expose search-intent seoTitle and re
   const f = await fixture(t);
 
   const ids = Object.keys(CURATED_WORK_METADATA);
-  assert.equal(ids.length, 30);
+  assert.equal(ids.length, await readCatalogCount());
   for (const id of ids) {
     const meta = CURATED_WORK_METADATA[id];
     assert.ok(meta.seoTitle && meta.seoTitle.endsWith("— OneHTML"), `${id} must define seoTitle ending with — OneHTML`);
@@ -1490,7 +1493,8 @@ test("SEO P2 Regression: all 20 non-work hub/category/topic/guide pages and all 
   const sitemapPaths = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
     new URL(m[1]).pathname,
   );
-  assert.equal(sitemapPaths.length, 51, "Sitemap must contain 51 URLs (21 non-work + 30 works)");
+  const catalogCount = await readCatalogCount();
+  assert.equal(sitemapPaths.length, nonWorkPaths.length + catalogCount, `Sitemap must contain ${nonWorkPaths.length + catalogCount} URLs`);
 
   for (const p of nonWorkPaths) {
     assert.ok(sitemapPaths.includes(p), `Sitemap must include non-work page ${p}`);
@@ -1716,4 +1720,49 @@ test("Site-wide UX Polish: wrapped footer, mobile bottom dock, recent plays stri
   const pgJs = await readFile(new URL("../public/playground.js", import.meta.url), "utf8");
   assert.match(pgJs, /pg-autosave-badge/);
   assert.match(pgJs, /e\.key === "s" \|\| e\.key === "S"/);
+});
+
+test("Curated Wave (2026-12-18): spectral-horn, meow-or-never, nodal-cymatics, and spacemoji pass SSR, cover, SEO, and zero-external-script checks + site-wide motion hooks", async (t) => {
+  const f = await fixture(t);
+  const newIds = ["spectral-horn", "meow-or-never", "nodal-cymatics", "spacemoji"];
+  const { works } = await (await f.request("/api/works")).json();
+
+  for (const id of newIds) {
+    const work = works.find((w) => w.id === id);
+    assert.ok(work, `${id} must be published in /api/works`);
+    assert.equal(work.cover, `/covers/${id}.png`);
+    assert.equal(isWorkIndexable(work), true);
+
+    const meta = getWorkEnrichedDetails(work);
+    assert.ok(meta.metaDescription.length > 50 && meta.metaDescription.length <= 155);
+
+    const coverBytes = await readFile(new URL(`../public/covers/${id}.png`, import.meta.url));
+    assert.equal(coverBytes.readUInt32BE(16), 1200);
+    assert.equal(coverBytes.readUInt32BE(20), 630);
+
+    const htmlSource = await readFile(new URL(`../collections/sources/${id}.html`, import.meta.url), "utf8");
+    assert.doesNotMatch(htmlSource, /<script[^>]+src=/i, `${id} must have zero external script tags`);
+
+    const workRes = await f.request(`/work/${id}`);
+    assert.equal(workRes.status, 200);
+    const workHtml = await workRes.text();
+    assert.match(workHtml, new RegExp(`<link rel="canonical" href="${origin}/work/${id}" \\/>`), `${id} must render canonical tag`);
+  }
+
+  const sitemapXml = await (await f.request("/sitemap.xml")).text();
+  const llmsTxt = await (await f.request("/llms.txt")).text();
+  for (const id of newIds) {
+    assert.match(sitemapXml, new RegExp(`<loc>${origin}/work/${id}</loc>`));
+    assert.match(llmsTxt, new RegExp(`${origin}/work/${id}`));
+  }
+
+  // Site-wide motion & accessibility hooks
+  const indexHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const stylesCss = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");
+  const layoutCss = await readFile(new URL("../public/layout.css", import.meta.url), "utf8");
+  assert.match(indexHtml, /id="scroll-progress"/);
+  assert.match(stylesCss, /@keyframes card-enter/);
+  assert.match(stylesCss, /@keyframes icon-pop/);
+  assert.match(stylesCss, /prefers-reduced-motion: reduce/);
+  assert.match(layoutCss, /@keyframes dialog-pop-in/);
 });

@@ -5,7 +5,7 @@ import {
   consumePendingSubmitDraft,
   clearPendingSubmitDraft,
   renderWorkBanner,
-} from "./playground.js?v=20261218e";
+} from "./playground.js?v=20261218f";
 import { detectExternalNetworkUrls } from "./ai-unwrap.js?v=20261211b";
 import { art } from "./art.js";
 import { createPlayer } from "./player.js";
@@ -1316,7 +1316,7 @@ function renderWorks() {
     return;
   }
   if (state.view === "leaderboard") {
-    element.innerHTML = `<div class="leader-list">${works.map((work, index) => `<article class="leader-row${work.sponsored ? " is-sponsored" : ""}"><span class="rank">${String(index + 1).padStart(2, "0")}</span><a class="leader-cover" href="/work/${esc(work.id)}" data-work="${work.id}" aria-label="${esc(title(work))}">${artwork(work)}</a><div class="leader-copy"><div class="leader-title-line"><a class="card-title" href="/work/${esc(work.id)}" data-work="${work.id}">${esc(title(work))}</a>${work.sponsored ? `<span class="leader-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}<button type="button" class="author-chip" data-author="${esc(work.credit)}" title="${t("Filter by creator", "按该创作者筛选")}">${esc(work.credit)}</button><span class="kb-pill">${esc(formatKb(work.content_bytes))}</span><span class="plays-badge" title="${t("Total plays", "累计试玩")}">▶ <span data-work-plays="${work.id}">${Number(work.plays) || 0}</span></span></div><p>${esc(description(work))}</p></div><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button></article>`).join("")}</div>`;
+    element.innerHTML = `<div class="leader-list">${works.map((work, index) => `<article class="leader-row is-entering${work.sponsored ? " is-sponsored" : ""}" style="--stagger:${Math.min(index, 10)}"><span class="rank">${String(index + 1).padStart(2, "0")}</span><a class="leader-cover" href="/work/${esc(work.id)}" data-work="${work.id}" aria-label="${esc(title(work))}">${artwork(work)}</a><div class="leader-copy"><div class="leader-title-line"><a class="card-title" href="/work/${esc(work.id)}" data-work="${work.id}">${esc(title(work))}</a>${work.sponsored ? `<span class="leader-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}<button type="button" class="author-chip" data-author="${esc(work.credit)}" title="${t("Filter by creator", "按该创作者筛选")}">${esc(work.credit)}</button><span class="kb-pill">${esc(formatKb(work.content_bytes))}</span><span class="plays-badge" title="${t("Total plays", "累计试玩")}">▶ <span data-work-plays="${work.id}">${Number(work.plays) || 0}</span></span></div><p>${esc(description(work))}</p></div><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button></article>`).join("")}</div>`;
     return;
   }
   const guestSavedBanner =
@@ -1325,8 +1325,8 @@ function renderWorks() {
       : "";
   element.innerHTML = guestSavedBanner + works
     .map(
-      (work) =>
-        `<article class="work-card${work.sponsored ? " is-sponsored" : ""}"><a class="cover-button" href="/work/${esc(work.id)}" data-work="${work.id}" aria-label="${t("Open", "打开")} ${esc(title(work))}">${artwork(work)}<span class="cover-tag">${icon(work.category)}${categoryName(work.category)}</span>${work.sponsored ? `<span class="cover-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}<span class="cover-quick-play" aria-hidden="true">▶ ${t("Play", "试玩")}</span><span class="cover-play"><span>${icon("play")}</span></span></a><div class="card-content"><div class="card-title-row"><a class="card-title" href="/work/${esc(work.id)}" data-work="${work.id}">${esc(title(work))}</a><button class="bookmark ${work.saved ? "active" : ""}" data-save="${work.id}" aria-label="${work.saved ? t("Unsave", "取消收藏") : t("Save", "收藏")} ${esc(title(work))}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}</button></div><p class="card-description">${esc(description(work))}</p><div class="card-footer"><button type="button" class="author author-filter-btn ${state.author === work.credit ? "active" : ""}" data-author="${esc(work.credit)}" title="${t("Filter by creator", "点击筛选该创作者的全部作品")}"><span class="avatar">${work.original ? "✳" : esc((work.credit || "O")[0].toUpperCase())}</span><span>${esc(work.credit)}</span></button><div class="card-interactions"><span class="mini-button kb-pill" title="${t("File size", "文件体积")}">${esc(formatKb(work.content_bytes))}</span><span class="mini-button plays-pill" title="${t("Plays", "试玩次数")}">▶ <span data-work-plays="${work.id}">${Number(work.plays) || 0}</span></span><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><a class="mini-button" href="/work/${esc(work.id)}" data-work="${work.id}" aria-label="${t("Comments", "评论")} ${esc(title(work))}">${icon("chat")}<span>${work.comment_count}</span></a></div></div></div></article>`,
+      (work, index) =>
+        `<article class="work-card is-entering${work.sponsored ? " is-sponsored" : ""}" style="--stagger:${Math.min(index, 11)}"><a class="cover-button" href="/work/${esc(work.id)}" data-work="${work.id}" aria-label="${t("Open", "打开")} ${esc(title(work))}">${artwork(work)}<span class="cover-tag">${icon(work.category)}${categoryName(work.category)}</span>${work.sponsored ? `<span class="cover-sponsored">✳ ${t("Sponsored", "赞助推荐")}</span>` : ""}<span class="cover-quick-play" aria-hidden="true">▶ ${t("Play", "试玩")}</span><span class="cover-play"><span>${icon("play")}</span></span></a><div class="card-content"><div class="card-title-row"><a class="card-title" href="/work/${esc(work.id)}" data-work="${work.id}">${esc(title(work))}</a><button class="bookmark ${work.saved ? "active" : ""}" data-save="${work.id}" aria-label="${work.saved ? t("Unsave", "取消收藏") : t("Save", "收藏")} ${esc(title(work))}" aria-pressed="${Boolean(work.saved)}">${icon("bookmark")}</button></div><p class="card-description">${esc(description(work))}</p><div class="card-footer"><button type="button" class="author author-filter-btn ${state.author === work.credit ? "active" : ""}" data-author="${esc(work.credit)}" title="${t("Filter by creator", "点击筛选该创作者的全部作品")}"><span class="avatar">${work.original ? "✳" : esc((work.credit || "O")[0].toUpperCase())}</span><span>${esc(work.credit)}</span></button><div class="card-interactions"><span class="mini-button kb-pill" title="${t("File size", "文件体积")}">${esc(formatKb(work.content_bytes))}</span><span class="mini-button plays-pill" title="${t("Plays", "试玩次数")}">▶ <span data-work-plays="${work.id}">${Number(work.plays) || 0}</span></span><button class="mini-button ${work.liked ? "active" : ""}" data-like="${work.id}" aria-label="${t("Like", "点赞")} ${esc(title(work))}" aria-pressed="${Boolean(work.liked)}">${icon("heart")}<span>${work.likes}</span></button><a class="mini-button" href="/work/${esc(work.id)}" data-work="${work.id}" aria-label="${t("Comments", "评论")} ${esc(title(work))}">${icon("chat")}<span>${work.comment_count}</span></a></div></div></div></article>`,
     )
     .join("");
 }
@@ -2438,6 +2438,7 @@ document.addEventListener("click", async (event) => {
         element.dataset.versionSource,
       );
     if (element.dataset.like || element.dataset.save) {
+      triggerPopAnimation(element);
       element.disabled = true;
       try {
         await interact(
@@ -3225,15 +3226,130 @@ load()
   });
 
 
+const prefersReducedMotion = () =>
+  window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function triggerPopAnimation(el) {
+  if (!el || prefersReducedMotion()) return;
+  el.classList.remove("is-popping");
+  void el.offsetWidth;
+  el.classList.add("is-popping");
+  setTimeout(() => el.classList.remove("is-popping"), 460);
+}
+
 const backToTopBtn = $("#back-to-top");
 const siteHeaderEl = $("#site-header") || $(".site-header");
+const scrollProgressEl = $("#scroll-progress");
+let scrollRaf = 0;
+
 function syncScrollChrome() {
+  scrollRaf = 0;
   const y = window.scrollY || document.documentElement.scrollTop || 0;
   if (siteHeaderEl) siteHeaderEl.classList.toggle("is-scrolled", y > 12);
   if (backToTopBtn) backToTopBtn.classList.toggle("visible", y > 560);
+  if (scrollProgressEl) {
+    const maxScroll = Math.max(
+      1,
+      document.documentElement.scrollHeight - window.innerHeight,
+    );
+    const ratio = Math.min(1, Math.max(0, y / maxScroll));
+    scrollProgressEl.style.setProperty("--scroll-progress", ratio.toFixed(4));
+  }
 }
-window.addEventListener("scroll", syncScrollChrome, { passive: true });
+window.addEventListener(
+  "scroll",
+  () => {
+    if (!scrollRaf) scrollRaf = requestAnimationFrame(syncScrollChrome);
+  },
+  { passive: true },
+);
+window.addEventListener("resize", () => {
+  if (!scrollRaf) scrollRaf = requestAnimationFrame(syncScrollChrome);
+}, { passive: true });
 syncScrollChrome();
 backToTopBtn?.addEventListener("click", () => {
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({
+    top: 0,
+    behavior: prefersReducedMotion() ? "auto" : "smooth",
+  });
 });
+
+// Subtle GPU-accelerated 3D tilt on Hero featured card (desktop fine pointer only)
+if (
+  window.matchMedia &&
+  window.matchMedia("(hover: hover) and (pointer: fine)").matches
+) {
+  let activeTiltCard = null;
+  document.addEventListener(
+    "pointermove",
+    (event) => {
+      if (prefersReducedMotion()) return;
+      const card = event.target?.closest?.(".featured");
+      if (card !== activeTiltCard) {
+        if (activeTiltCard) {
+          activeTiltCard.classList.remove("is-tilting");
+          activeTiltCard.style.setProperty("--tilt-x", "0deg");
+          activeTiltCard.style.setProperty("--tilt-y", "0deg");
+        }
+        activeTiltCard = card || null;
+      }
+      if (!activeTiltCard) return;
+      const rect = activeTiltCard.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+      activeTiltCard.classList.add("is-tilting");
+      activeTiltCard.style.setProperty("--tilt-x", (-ny * 4.2).toFixed(2) + "deg");
+      activeTiltCard.style.setProperty("--tilt-y", (nx * 4.8).toFixed(2) + "deg");
+    },
+    { passive: true },
+  );
+  document.addEventListener("pointerleave", () => {
+    if (!activeTiltCard) return;
+    activeTiltCard.classList.remove("is-tilting");
+    activeTiltCard.style.setProperty("--tilt-x", "0deg");
+    activeTiltCard.style.setProperty("--tilt-y", "0deg");
+    activeTiltCard = null;
+  });
+}
+
+// Gentle IntersectionObserver scroll-reveal for lower page sections (zero LCP impact)
+let revealObserver = null;
+function initRevealObserver() {
+  if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") return;
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            revealObserver.unobserve(entry.target);
+          }
+        }
+      },
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.06 },
+    );
+  }
+  const targets = document.querySelectorAll(
+    "#sponsor-banner .sponsor-banner, #closing-note, #home-seo-overview, .related-works-section",
+  );
+  for (const el of targets) {
+    if (el.classList.contains("is-revealed") || el.hidden) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.96) {
+      el.classList.add("is-revealed");
+      continue;
+    }
+    el.classList.add("reveal-section");
+    revealObserver.observe(el);
+  }
+}
+const motionMutationTarget = $("#main-content");
+if (motionMutationTarget && typeof MutationObserver !== "undefined") {
+  let revealTimer = 0;
+  new MutationObserver(() => {
+    clearTimeout(revealTimer);
+    revealTimer = setTimeout(initRevealObserver, 40);
+  }).observe(motionMutationTarget, { childList: true, subtree: true });
+}
+initRevealObserver();

@@ -2793,7 +2793,7 @@ async function renderLaunch(env, siteOrigin) {
     <meta name="twitter:description" content="${htmlEscape(descText)}" />
     <meta name="twitter:image" content="${htmlEscape(ogImage)}" />
     <script type="application/ld+json">${JSON.stringify(schema)}</script>
-    <link rel="stylesheet" href="/styles.css?v=20261218e" />
+    <link rel="stylesheet" href="/styles.css?v=20261218f" />
     <script type="module" src="/launch.js?v=20261218a"></script>
   </head>
   <body>
@@ -3024,7 +3024,7 @@ async function renderGuideLanding(guideSlug, env, siteOrigin) {
     <meta name="twitter:description" content="${htmlEscape(guide.description)}" />
     <meta name="twitter:image" content="${htmlEscape(ogImage)}" />
     <script type="application/ld+json">${JSON.stringify(schema)}</script>
-    <link rel="stylesheet" href="/styles.css?v=20261218e" />
+    <link rel="stylesheet" href="/styles.css?v=20261218f" />
   </head>
   <body>
     <header class="site-header">

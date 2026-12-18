@@ -1313,3 +1313,50 @@ dialog.medium {
   flex-wrap: wrap;
   margin-top: 16px;
 }
+
+/* ============================================================
+   Silky Modal Dialog & Control Motion (2026-12-18)
+   ============================================================ */
+@keyframes dialog-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.972);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+dialog[open] {
+  animation: dialog-pop-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+dialog[open]::backdrop {
+  animation: backdrop-fade-in 0.22s ease-out both;
+}
+.close-button {
+  transition: background-color 0.18s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.close-button:hover {
+  transform: rotate(90deg) scale(1.06);
+}
+.close-button:active {
+  transform: rotate(90deg) scale(0.94);
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open],
+  dialog[open]::backdrop {
+    animation: none !important;
+  }
+  .close-button:hover,
+  .close-button:active {
+    transform: none !important;
+  }
+}
