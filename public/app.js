@@ -1296,7 +1296,7 @@ function syncActiveFilterStrip(worksCount) {
   }
   if (state.author) parts.push(`${t("Creator", "创作者")}: ${state.author}`);
   if (state.search.trim()) parts.push(`"${state.search.trim()}"`);
-  slot.innerHTML = `<div class="active-filter-strip" role="status"><span>${t("Showing", "当前匹配")} <strong>${worksCount}</strong> ${t("creations for", "个作品 · 筛选：")}${esc(parts.join(" · "))}</span><button type="button" class="active-filter-reset" data-action="reset">× ${t("Reset filters", "重置筛选")}</button></div>`;
+  slot.innerHTML = `<div class="active-filter-strip" role="status"><span>${t("Showing", "当前匹配")} <strong>${worksCount}</strong> ${worksCount === 1 ? t("creation for ", "个作品 · 筛选：") : t("creations for ", "个作品 · 筛选：")}${esc(parts.join(" · "))}</span><button type="button" class="active-filter-reset" data-action="reset">× ${t("Reset filters", "重置筛选")}</button></div>`;
 }
 
 function renderWorks() {
