@@ -187,6 +187,6 @@
   - 浏览器打开主站：拖入非 HTML 被拒绝；拖入 HTML 后预览台编辑器里是该文件；作者筛选会改地址并藏起新作条；作品页按钮为「留言申请置顶」和「申请 7 天置顶。这个页面不收款。」
   - Cloudflare 节点 `https://onehtml.onehtml.workers.dev` 首页源码已有拖放区和 “New this week”，作品页源码已是不收款按钮，且没有「$5 起」。
 - **未完成**：
-  - 本机 `onehtml.service` 由 ubuntu 用户托管，当前账号不能重启。主站域名仍由这个旧进程出第一屏 HTML；脚本加载后访客看到的是新界面。需要 ubuntu 执行 `systemctl --user restart onehtml.service` 后，第一屏源码才与代码一致。
+  - 本机主站第一屏仍由 12 月 21 日 10:15 拉起的旧进程输出。启动脚本已加上 `--watch`，并写好一次性安装脚本 `scripts/install-openbot-restart.sh`。老板用 sudo 跑一次后，这次会重启，之后改源码会自己重新加载，OpenBot 也能自己重启 `onehtml` 和 `tokencost-wrapped`。
   - 没有批量引进作品。js13kGames 是唯一成规模、许可清楚的单文件比赛库，但每件上限约 13 KB，解决不了「看起来单薄」。网上那些 GPT 大作多数没有可引用的开源许可，没有抓取。冠军作 Spectral Horn 已在馆内。
   - 没有向 Reddit、HN、X、V2EX 发帖。

@@ -10,4 +10,5 @@ export SITE_ORIGIN="https://onehtmlapp.com"
 export SANDBOX_ORIGIN="https://sandbox.onehtmlapp.com"
 export TRUST_PROXY="1"
 
-exec /opt/node24/bin/node --experimental-sqlite --no-warnings scripts/dev.mjs
+# Restart the process when imported source changes. systemd keeps the parent.
+exec /opt/node24/bin/node --watch --experimental-sqlite --no-warnings scripts/dev.mjs
