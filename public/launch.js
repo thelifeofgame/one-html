@@ -88,8 +88,8 @@
         );
       } else if (presetOffer === "paid") {
         noteInput.value = t(
-          "Featured Sponsor Spotlight ($5+ / 7 days priority placement)",
-          "申请 Featured Sponsor 优先置顶展示（$5+ / 7 天）",
+          "Spotlight request. A person confirms by email. This page does not charge.",
+          "置顶申请。人工邮件确认。这个页面不收款。",
         );
       }
     }

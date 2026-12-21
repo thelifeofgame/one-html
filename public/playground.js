@@ -459,8 +459,27 @@ export function isUnsavedCustomDraft(state, incomingHtml = "") {
   return Boolean(saved) || Boolean(state.playground?.dirtyDraft);
 }
 
+const PREVIEW_IMPORT_KEY = "onehtml.preview-import";
+
+function takePreviewImport() {
+  try {
+    const text = sessionStorage.getItem(PREVIEW_IMPORT_KEY);
+    if (!text) return "";
+    sessionStorage.removeItem(PREVIEW_IMPORT_KEY);
+    return text;
+  } catch {
+    return "";
+  }
+}
+
 export function initPlaygroundState(state) {
-  const savedDraft = readPlaygroundDraft();
+  const imported = takePreviewImport();
+  const savedDraft = imported || readPlaygroundDraft();
+  if (imported) {
+    try {
+      localStorage.setItem("onehtml.playground.draft", imported);
+    } catch {}
+  }
   if (!state.playground) {
     state.playground = {
       code: savedDraft || PLAYGROUND_TEMPLATES.particles,

@@ -1483,6 +1483,26 @@ function renderSsrWorkCard(work, siteOrigin) {
           </article>`;
 }
 
+function renderFreshStripHtml(works, siteOrigin) {
+  const list = Array.isArray(works) ? works : [];
+  const weekAgo = Date.now() - 7 * 86400000;
+  const newest = [...list].sort((a, b) => (Number(b.created_at) || 0) - (Number(a.created_at) || 0));
+  const thisWeek = newest.filter((work) => (Number(work.created_at) || 0) >= weekAgo);
+  const fresh = (thisWeek.length ? thisWeek : newest).slice(0, 8);
+  if (!fresh.length) return `<div class="fresh-works-strip" id="fresh-works-strip" hidden></div>`;
+  const heading = thisWeek.length ? "New this week" : "Latest arrivals";
+  const note = thisWeek.length
+    ? "These stay off the main order. The list below is unchanged."
+    : "Nothing new in the last 7 days. These are the latest files on record.";
+  const cards = fresh
+    .map((work) => {
+      const thumb = resolveCardThumbUrl(work, siteOrigin);
+      return `<a class="fresh-card" href="${siteOrigin}/work/${htmlEscape(work.id)}"><span class="fresh-card-art"><img src="${htmlEscape(thumb)}" alt="" loading="lazy" decoding="async"></span><span class="fresh-card-copy"><strong>${htmlEscape(work.title || work.id)}</strong><small>${htmlEscape(work.credit || "")}</small></span></a>`;
+    })
+    .join("");
+  return `<div class="fresh-works-strip" id="fresh-works-strip"><div class="fresh-works-head"><div><h2>${heading}</h2><p>${note}</p></div><a href="${siteOrigin}/feed.xml">RSS</a></div><div class="fresh-works-list">${cards}</div></div>`;
+}
+
 function injectSsrWorksIntoGrid(html, works, siteOrigin) {
   if (!Array.isArray(works) || !works.length) return html;
   const cardsHtml = works.map((w) => renderSsrWorkCard(w, siteOrigin)).join("\n          ");
@@ -1712,7 +1732,7 @@ async function renderWorkDetail(work, env, siteOrigin) {
         <button class="button button-outline" type="button" data-copy-prompt="${htmlEscape(work.id)}">✨ Copy AI Prompt</button>
         <button class="button button-outline" data-action="share" data-share-work="${htmlEscape(work.id)}">Share &amp; Embed</button>
         <button class="button button-outline" id="showcase-stop-player" data-action="showcase-stop-player" hidden>End play</button>
-        <button class="button button-soft" data-sponsor-work="${htmlEscape(work.id)}">✳ Promote this work</button>
+        <button class="button button-soft" data-sponsor-work="${htmlEscape(work.id)}">✳ Request a spotlight (no charge)</button>
         <span id="showcase-player-status" class="player-status" role="status"></span>
       </div>
 
@@ -1798,7 +1818,7 @@ async function renderWorkDetail(work, env, siteOrigin) {
             </div>
           </dl>
           <div class="detail-promote-box">
-            <button class="button button-outline form-full" data-sponsor-work="${htmlEscape(work.id)}">✳ Promote this work · 申请首页 7 天置顶（$5 起）</button>
+            <button class="button button-outline form-full" data-sponsor-work="${htmlEscape(work.id)}">✳ Request a 7-day spotlight · 申请置顶（不收款）</button>
           </div>
         </aside>
       </article>
@@ -1842,7 +1862,7 @@ async function renderHome(env, siteOrigin) {
 
   const works = (
     await env.DB.prepare(
-      `SELECT w.id, w.title, w.title_zh, w.description, w.description_zh, w.category, w.credit, w.cover,
+      `SELECT w.id, w.title, w.title_zh, w.description, w.description_zh, w.category, w.credit, w.cover, w.created_at,
       ((SELECT COUNT(*) FROM votes v WHERE v.work_id=w.id) + COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'guest_like:' || w.id), 0)) AS likes,
       (SELECT COUNT(*) FROM comments c WHERE c.work_id=w.id AND c.status='visible') AS comment_count,
       COALESCE((SELECT vc.count FROM visit_counts vc WHERE vc.id = 'play:' || w.id), 0) AS plays,
@@ -1903,7 +1923,7 @@ async function renderHome(env, siteOrigin) {
   });
   const heroFeatured = sortedHomeWorks.find((w) => w.id === "saltline") || sortedHomeWorks[0];
   const heroCoverUrl = heroFeatured ? resolveCardThumbUrl(heroFeatured, siteOrigin) : `${siteOrigin}/covers/default-og.png`;
-  const homeHeroHtml = `<section class="hero container" id="hero"><div class="hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span>Small files. Big possibilities. · Zero-Trust Sandbox</span><h1>Run, host &amp; share <em>single-file HTML5</em> &amp; AI web apps.</h1><p class="hero-description">Discover ${sortedHomeWorks.length} playable browser games, WebGL shaders, and offline developer tools—or paste Claude Artifacts and ChatGPT HTML5 code into our isolated sandbox.</p><div class="hero-cta"><a class="button button-primary" href="${siteOrigin}/preview">Run HTML / AI Code Online →</a><a class="button button-outline" href="${siteOrigin}/claude-artifacts-viewer">Claude Artifacts Hosting</a></div><div class="hero-small"><span>No installs. Just play.</span><span>Dual-domain CSP isolation.</span></div></div><div class="hero-feature">${heroFeatured ? `<a class="featured" href="${siteOrigin}/work/${htmlEscape(heroFeatured.id)}" data-work="${htmlEscape(heroFeatured.id)}"><div class="featured-art"><div class="work-art"><img src="${htmlEscape(heroCoverUrl)}" alt="${htmlEscape(heroFeatured.title)}" loading="eager" decoding="async" /></div></div><div class="featured-caption"><div><strong>${heroFeatured.id === "saltline" ? "A whole harbor. In 1.4 MB." : htmlEscape(heroFeatured.title)}</strong><small>${htmlEscape(heroFeatured.credit || "OneHTML Lab")}</small></div><span class="round-play">▶</span></div></a>` : ""}</div></section>`;
+  const homeHeroHtml = `<section class="hero container" id="hero"><div class="hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span>Small files. Big possibilities. · Zero-Trust Sandbox</span><h1>Run, host &amp; share <em>single-file HTML5</em> &amp; AI web apps.</h1><p class="hero-description">Drop a finished .html file here. It opens in the sandbox. The shelf below keeps the works already collected.</p><div class="hero-cta"><a class="button button-primary" href="${siteOrigin}/preview">Run HTML / AI Code Online →</a><a class="button button-outline" href="${siteOrigin}/claude-artifacts-viewer">Claude Artifacts Hosting</a></div><div class="hero-drop" id="hero-drop"><strong>Drop a .html file here</strong><span>One file, up to 2 MB. Nothing is published until you submit it.</span></div><div class="hero-small"><span>No installs. Just play.</span><span>Dual-domain CSP isolation.</span></div></div><div class="hero-feature">${heroFeatured ? `<a class="featured" href="${siteOrigin}/work/${htmlEscape(heroFeatured.id)}" data-work="${htmlEscape(heroFeatured.id)}"><div class="featured-art"><div class="work-art"><img src="${htmlEscape(heroCoverUrl)}" alt="${htmlEscape(heroFeatured.title)}" loading="eager" decoding="async" /></div></div><div class="featured-caption"><div><strong>${heroFeatured.id === "saltline" ? "A whole harbor. In 1.4 MB." : htmlEscape(heroFeatured.title)}</strong><small>${htmlEscape(heroFeatured.credit || "OneHTML Lab")}</small></div><span class="round-play">▶</span></div></a>` : ""}</div></section>`;
 
   const homeGuideCards = GUIDE_LIST.map(
     (g) => `<a class="seo-guide-card" href="${siteOrigin}${g.path}"><span class="seo-guide-eyebrow">${htmlEscape(g.eyebrow)}</span><h3>${htmlEscape(g.heading)}</h3><p>${htmlEscape(g.description)}</p><span class="seo-guide-cta">Read guide &amp; try live →</span></a>`,
@@ -1923,6 +1943,10 @@ async function renderHome(env, siteOrigin) {
   modified = modified.replace('<section class="hero container" id="hero"></section>', homeHeroHtml);
   modified = modified.replace('<section class="holiday-banner container" id="holiday-card-banner" hidden></section>', renderHomepageHolidayBanner(siteOrigin));
   modified = modified.replace("</main>", `  ${homeSeoOverview}\n    </main>`);
+  modified = modified.replace(
+    '<div class="fresh-works-strip" id="fresh-works-strip" hidden></div>',
+    renderFreshStripHtml(works, siteOrigin),
+  );
   modified = injectSsrWorksIntoGrid(modified, sortedHomeWorks, siteOrigin);
 
   const headers = new Headers(baseAsset.headers);
@@ -2794,7 +2818,7 @@ async function renderLaunch(env, siteOrigin) {
     <meta name="twitter:image" content="${htmlEscape(ogImage)}" />
     <script type="application/ld+json">${JSON.stringify(schema)}</script>
     <link rel="stylesheet" href="/styles.css?v=20261218f" />
-    <script type="module" src="/launch.js?v=20261218a"></script>
+    <script type="module" src="/launch.js?v=20261221b"></script>
   </head>
   <body>
     <header class="site-header">
@@ -2848,7 +2872,7 @@ async function renderLaunch(env, siteOrigin) {
             <p data-i18n-en="No account or upfront payment required. Reservations are saved for manual review (payment_collected: false) and never auto-charge." data-i18n-zh="无需注册登录，也不会产生任何自动扣款。所有申请均由管理员人工核验确认，明确标记为预约登记。">No account or upfront payment required. Reservations are saved for manual review (payment_collected: false) and never auto-charge.</p>
             <div class="launch-mode-pills" role="group" aria-label="Offer tier">
               <button type="button" class="topic-pill active" data-launch-mode="sponsor" data-launch-preset="free" data-i18n-en="🎁 Launch Week Free 7d Claim" data-i18n-zh="🎁 首发月免费 7 天置顶">🎁 Launch Week Free 7d Claim</button>
-              <button type="button" class="topic-pill" data-launch-mode="sponsor" data-launch-preset="paid" data-i18n-en="✳ Featured Sponsor ($5+ / 7d)" data-i18n-zh="✳ Featured Sponsor（$5 起 / 7 天）">✳ Featured Sponsor ($5+ / 7d)</button>
+              <button type="button" class="topic-pill" data-launch-mode="sponsor" data-launch-preset="paid" data-i18n-en="✳ Spotlight request (no charge)" data-i18n-zh="✳ 置顶申请（不收款）">✳ Spotlight request (no charge)</button>
               <button type="button" class="topic-pill" data-launch-mode="pro" data-i18n-en="💎 Pro Early-Bird (Clean Embed + Domain)" data-i18n-zh="💎 Pro 早鸟（无水印嵌入 &amp; 自定义域名）">💎 Pro Early-Bird (Clean Embed + Domain)</button>
             </div>
           </div>
@@ -2867,7 +2891,7 @@ async function renderLaunch(env, siteOrigin) {
                 <input type="email" name="email" maxlength="254" required placeholder="founder@example.com" data-placeholder-en="founder@example.com" data-placeholder-zh="your@email.com" />
               </label>
               <label class="field" id="launch-amount-field-wrap">
-                <span data-i18n-en="Reference Tier (USD / 7d · min $5)" data-i18n-zh="参考档位（美元 / 7 天 · 最低 $5）">Reference Tier (USD / 7d · min $5)</span>
+                <span data-i18n-en="Reference amount in USD (not charged)" data-i18n-zh="参考金额（美元，不扣款）">Reference amount in USD (not charged)</span>
                 <input type="number" name="amount" id="launch-amount-input" min="5" max="10000" step="1" value="5" required />
               </label>
             </div>
