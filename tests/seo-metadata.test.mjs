@@ -1766,3 +1766,143 @@ test("Curated Wave (2026-12-18): spectral-horn, meow-or-never, nodal-cymatics, a
   assert.match(stylesCss, /prefers-reduced-motion: reduce/);
   assert.match(layoutCss, /@keyframes dialog-pop-in/);
 });
+
+test("SEO Audit 2026-12-21 (P0/P1): 11+ hub/topic/card/work titles stay <=68 chars, UGC meta descriptions reach 125-155 chars, and thin/unreviewed UGC is gated noindex", async (t) => {
+  const f = await fixture(t);
+
+  // 1. All 11 previously overlong routes + extra tightened topic hubs must be 50-68 chars (raw & HTML-escaped)
+  const titleRoutes = [
+    "/card",
+    "/topics/ai-physics-lens",
+    "/topics/geek-miracles",
+    "/leaderboard",
+    "/tools",
+    "/topics/physics-simulation",
+    "/topics/dev-productivity",
+    "/experiments",
+    "/topics/webaudio-synth",
+    "/launch",
+    "/work/cellular-automata-sandbox",
+    "/topics/zero-upload-devkit",
+    "/topics/13kb-demoscene",
+    "/topics/ai-artifacts",
+  ];
+  for (const route of titleRoutes) {
+    const res = await f.request(route);
+    assert.equal(res.status, 200, `${route} must return 200`);
+    const html = await res.text();
+    const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
+    assert.ok(titleMatch, `${route} must have <title>`);
+    const escapedTitle = titleMatch[1].trim();
+    const decodedTitle = escapedTitle.replace(/&amp;/g, "&").replace(/&#39;/g, "'");
+    assert.ok(
+      decodedTitle.length >= 48 && decodedTitle.length <= 68,
+      `${route} raw title length must be 48-68 (got ${decodedTitle.length}: ${decodedTitle})`,
+    );
+    assert.ok(
+      escapedTitle.length <= 68,
+      `${route} escaped title length must be <=68 (got ${escapedTitle.length}: ${escapedTitle})`,
+    );
+    assert.match(decodedTitle, /OneHTML$/);
+  }
+
+  // 2. Dynamic UGC meta descriptions must incorporate summary + size + sandbox USP in 125-155 chars (no thin boilerplate)
+  const ugcQualitySamples = [
+    {
+      id: "mime-picnic-christmas-charades",
+      title: "Mime Picnic | Christmas Charades",
+      description:
+        "Pass one screen between two teams of at least two. Can you act out a penguin wrapping a gift without making a sound? Give each team 30 seconds, then pass the screen to the next actor. Choose 12 Christmas scenes or 36 Picnic mix cards.",
+      category: "game",
+      credit: "Dawat Cards",
+      status: "published",
+      content_bytes: 19786,
+    },
+    {
+      id: "dawat-deck-relay-powerpoint-slide-compare",
+      title: "Dawat Deck Relay | PowerPoint Slide Compare",
+      description:
+        "A speaker hands you a new file. Which slides should you rehearse again? Compare two saves of the same .pptx locally, up to 12 slides per file. Try the eight slide example, then check the previous and current slide numbers.",
+      category: "tool",
+      credit: "Dawat Cards",
+      status: "published",
+      content_bytes: 119186,
+    },
+    {
+      id: "nebular-hyper-lane-dreadnought",
+      title: "NEBULAR: Hyper-Lane Dreadnought",
+      description:
+        "60 FPS pure HTML5 Canvas sci-fi fleet runner — blast +2 / x2 multiplier gates, dodge crimson boss beams, and preview NEBULAR: Dreadnought Battles (14.2 MB native Android 3D Space 4X, permanent zero forced ads). Full Demo: https://nebular.navulallc.com/demo/",
+      category: "game",
+      credit: "Navula LLC",
+      status: "published",
+      content_bytes: 61691,
+    },
+  ];
+
+  for (const sample of ugcQualitySamples) {
+    assert.equal(isWorkIndexable(sample), true, `${sample.id} should pass indexability gate`);
+    const details = getWorkEnrichedDetails(sample);
+    assert.ok(
+      details.metaDescription.length >= 125 && details.metaDescription.length <= 155,
+      `${sample.id} metaDescription must be 125-155 chars (got ${details.metaDescription.length}: ${details.metaDescription})`,
+    );
+    assert.doesNotMatch(details.metaDescription, /is an engaging single-file/i);
+    assert.doesNotMatch(details.metaDescription, /https?:\/\//i);
+    assert.match(details.metaDescription, /KB single-file/i);
+    assert.match(details.metaDescription, /OneHTML sandbox/i);
+  }
+
+  // 3. Strengthened UGC indexability gate blocks thin static pages (game-hub), gibberish (fuxxugxuxuu), and unreviewed/pending works
+  assert.equal(
+    isWorkIndexable({
+      id: "game-hub",
+      title: "GAME HUB | عالمك التفاعلي للألعاب",
+      description: "متعتك الرقمية تبدأ من هنا. تعرّف على أشهر أنواع الألعاب وكيف تطور مستواك في اللعب.",
+      category: "game",
+      status: "published",
+      content_bytes: 8048,
+    }),
+    false,
+    "Thin 8KB / 82-char UGC static page (game-hub) must be gated noindex",
+  );
+  assert.equal(
+    isWorkIndexable({
+      id: "fuxxugxuxuu",
+      title: "Fuxxugxuxuu",
+      description: "Hcdgfuxusvcuc",
+      category: "game",
+      status: "published",
+      content_bytes: 442633,
+    }),
+    false,
+    "Gibberish short-description UGC (fuxxugxuxuu) must be gated noindex",
+  );
+  assert.equal(
+    isWorkIndexable({
+      id: "unreviewed-pending-work",
+      title: "Pending High Detail Demo",
+      description:
+        "A rich single-file WebGL2 simulation with interactive shader controls, zero external scripts, and offline sandbox execution.",
+      category: "visual",
+      status: "pending",
+      content_bytes: 42000,
+    }),
+    false,
+    "Pending/unreviewed UGC must never be indexable",
+  );
+  assert.equal(
+    isWorkIndexable({
+      id: "admin-noindexed-demo",
+      title: "Beginner HTML Demo",
+      description:
+        "A rich single-file WebGL2 simulation with interactive shader controls, zero external scripts, and offline sandbox execution.",
+      category: "visual",
+      status: "published",
+      review_note: "Approved for creator showcase [noindex]",
+      content_bytes: 22000,
+    }),
+    false,
+    "Published UGC marked [noindex] in review_note must be gated noindex",
+  );
+});

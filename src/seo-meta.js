@@ -422,7 +422,7 @@ export const CURATED_WORK_METADATA = {
     ],
   },
   "cellular-automata-sandbox": {
-    seoTitle: "Conway's Game of Life & Cellular Automata Simulator Online — OneHTML",
+    seoTitle: "Game of Life & Cellular Automata Simulator Online — OneHTML",
     metaDescription: "Run Conway's Game of Life, Brian's Brain, and Langton's Ant at 60fps in a zero-dependency single-file HTML5 cellular automata sandbox.",
     tags: ["#ClaudeArtifacts", "#Canvas", "#CellularAutomata", "#Simulation", "#GenerativeArt", "#SingleFileHTML"],
     sentences: [
@@ -1032,25 +1032,128 @@ export function buildConciseMetaDescription(input, maxLen = 155) {
   return `${cut}...`;
 }
 
+function formatWorkSizeLabel(bytes) {
+  const n = Number(bytes) || 0;
+  if (n <= 0) return "";
+  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)}MB`;
+  return `${Math.max(1, Math.round(n / 1024))}KB`;
+}
+
+function htmlEscapedLength(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/'/g, "&#39;").length;
+}
+
+function trimToSentenceOrWords(text, maxLen) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean || clean.length <= maxLen) return clean;
+  const slice = clean.slice(0, maxLen);
+  const minSentence = Math.floor(maxLen * 0.65);
+  const re = /[.!?。！？](?=\s|$)/g;
+  let bestEnd = -1;
+  let m;
+  while ((m = re.exec(slice)) !== null) {
+    if (m.index + 1 >= minSentence) bestEnd = m.index + 1;
+  }
+  if (bestEnd >= minSentence) {
+    return slice.slice(0, bestEnd).trim();
+  }
+  let cut = clean.slice(0, maxLen - 3);
+  const lastSpace = cut.lastIndexOf(" ");
+  if (lastSpace >= Math.floor(maxLen * 0.55)) {
+    cut = cut.slice(0, lastSpace);
+  }
+  cut = cut.replace(/[,;:\-—\s]+$/, "");
+  return `${cut}...`;
+}
+
+export function buildDynamicWorkMetaDescription(work, categoryLabel, maxLen = 155) {
+  const title = String(work?.title || "Creation").replace(/\s+/g, " ").trim();
+  const verb =
+    work?.category === "game"
+      ? "Play"
+      : work?.category === "visual"
+        ? "Explore"
+        : "Use";
+  const kb = formatWorkSizeLabel(work?.content_bytes);
+  const shortCat =
+    work?.category === "game"
+      ? "HTML5 game"
+      : work?.category === "visual"
+        ? "HTML5 visual experiment"
+        : "HTML5 web tool";
+  const sizeTag = kb ? `${kb} single-file ${shortCat}` : `single-file ${shortCat}`;
+  const sandboxSuffix =
+    work?.category === "tool"
+      ? `Runs locally in a ${sizeTag} with zero uploads in OneHTML sandbox.`
+      : `Launch this ${sizeTag} instantly in OneHTML zero-install sandbox.`;
+  const shortSuffix =
+    work?.category === "tool"
+      ? `Offline ${sizeTag} in OneHTML sandbox.`
+      : `Free ${sizeTag} in OneHTML sandbox.`;
+
+  const rawDesc = String(work?.description || "")
+    .replace(/\s+/g, " ")
+    .replace(/\b(?:Full\s+Demo|Demo|Website|Source)\s*:\s*https?:\/\/\S+/gi, "")
+    .replace(/https?:\/\/\S+/gi, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.。!！?？]+$/, "");
+
+  if (!rawDesc) {
+    return trimToSentenceOrWords(`${verb} ${title} — ${sandboxSuffix}`, maxLen);
+  }
+
+  const lead = `${verb} ${title}: ${rawDesc}.`;
+  if (htmlEscapedLength(`${lead} ${sandboxSuffix}`) <= maxLen) {
+    return `${lead} ${sandboxSuffix}`;
+  }
+  if (htmlEscapedLength(`${lead} ${shortSuffix}`) <= maxLen) {
+    return `${lead} ${shortSuffix}`;
+  }
+
+  const suffixEsc = htmlEscapedLength(shortSuffix);
+  const budget = maxLen - suffixEsc - 1;
+  if (budget >= 65) {
+    const compactLead = trimToSentenceOrWords(lead, budget);
+    const combined = `${compactLead} ${shortSuffix}`;
+    if (combined.length >= 105 && htmlEscapedLength(combined) <= maxLen) {
+      return combined;
+    }
+  }
+  return trimToSentenceOrWords(lead, maxLen);
+}
+
+export const NON_INDEXABLE_WORK_IDS = new Set([
+  // Audited thin static intro page (8KB, 419B JS, non-playable) — kept live on-site for creator, excluded from search index
+  "game-hub",
+]);
+
 export function isWorkIndexable(work) {
   if (!work || !work.id) return false;
+  if (work.status && work.status !== "published") return false;
   const id = String(work.id).trim();
+  if (NON_INDEXABLE_WORK_IDS.has(id)) return false;
+  if (/\[\s*noindex\s*\]/i.test(String(work.review_note || ""))) return false;
   if (Object.hasOwn(CURATED_WORK_METADATA, id)) return true;
   if (/^(?:work-[a-f0-9]{6,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(id)) {
     return false;
   }
   const title = String(work.title || "").replace(/\s+/g, " ").trim();
   const desc = String(work.description || "").replace(/\s+/g, " ").trim();
-  if (title.length < 2 || desc.length < 40) return false;
+  if (title.length < 2 || desc.length < 60) return false;
   const bareDesc = desc.replace(/[\s\p{P}\p{S}]+/gu, "").toLowerCase();
   const bareTitle = title.replace(/[\s\p{P}\p{S}]+/gu, "").toLowerCase();
-  if (bareDesc.length < 30 || bareDesc === bareTitle) return false;
+  if (bareDesc.length < 45 || bareDesc === bareTitle) return false;
   if (new Set(bareDesc).size < 8) return false;
   const tokens = desc.split(/[\s,.;:!?，。；：！？、\n]+/).filter(Boolean);
-  if (tokens.length >= 4) {
-    const uniqueRatio = new Set(tokens.map((t) => t.toLowerCase())).size / tokens.length;
-    if (uniqueRatio < 0.4) return false;
-  }
+  if (tokens.length < 8) return false;
+  const uniqueRatio = new Set(tokens.map((t) => t.toLowerCase())).size / tokens.length;
+  if (uniqueRatio < 0.4) return false;
   return true;
 }
 
@@ -1161,12 +1264,12 @@ export function getWorkEnrichedDetails(work) {
   const rawTitle = String(work.title || "").replace(/\s+/g, " ").trim();
   const dynamicSeoModifier =
     work.category === "game"
-      ? "Free Single-File HTML5 Game"
+      ? "Single-File HTML5 Game"
       : work.category === "visual"
-        ? "Interactive HTML5 Experiment"
-        : "Offline Single-File Web Tool";
+        ? "HTML5 Visual Experiment"
+        : "Offline HTML5 Web Tool";
   const seoTitle =
-    rawTitle.length > 0 && rawTitle.length < 36
+    rawTitle.length > 0 && rawTitle.length <= 28
       ? `${rawTitle} — ${dynamicSeoModifier} — OneHTML`
       : `${rawTitle || "Creation"} — OneHTML`;
 
@@ -1179,6 +1282,6 @@ export function getWorkEnrichedDetails(work) {
     highlights_zh,
     descriptionFull: sentences.join(" "),
     descriptionFull_zh: sentences_zh.join(""),
-    metaDescription: buildConciseMetaDescription(sentences, 155),
+    metaDescription: buildDynamicWorkMetaDescription(work, categoryLabel, 155),
   };
 }

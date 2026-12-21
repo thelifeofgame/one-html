@@ -206,7 +206,7 @@ export function renderHolidayCardPage(url, siteOrigin, mainCsp, assetVersion = "
       : `${wave.emoji} ${wave.nameEn} Fireworks Card for ${displayTo}${from ? ` from ${displayFrom}` : ""} | OneHTML`
     : isZh
       ? "节日 HTML 烟花贺卡生成器 — 圣诞 · 2027 元旦 · 春节（2.6）| OneHTML"
-      : "Holiday HTML5 Fireworks Greeting Card Maker — Christmas, 2027 & Lunar New Year | OneHTML";
+      : "Holiday HTML5 Fireworks Card Maker — Christmas, 2027 — OneHTML";
 
   const descText = isPlayback && msg
     ? isZh

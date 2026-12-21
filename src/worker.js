@@ -1319,7 +1319,7 @@ const CATEGORY_SEO_CONFIG = {
   visual: {
     path: "/experiments",
     label: "Experiments",
-    title: "Interactive HTML5 Visual Experiments, WebGL Shaders & 3D Physics — OneHTML",
+    title: "Interactive HTML5 Experiments, WebGL & 3D Physics — OneHTML",
     description:
       "Explore interactive WebGL fluid simulations, Three.js 3D dioramas, falling-sand physics toys, and generative AI visual experiments in single-file HTML.",
     heading: "Interactive Visual Experiments & Simulations",
@@ -1327,7 +1327,7 @@ const CATEGORY_SEO_CONFIG = {
   tool: {
     path: "/tools",
     label: "Little tools",
-    title: "Zero-Dependency Single-File HTML5 Web Tools & Developer Utilities — OneHTML",
+    title: "Offline Single-File HTML5 Web Tools & Dev Utilities — OneHTML",
     description:
       "Use lightweight single-file HTML5 web tools, Markdown mindmaps, JSON/Regex labs, and CSS studios in an offline zero-trust browser sandbox.",
     heading: "Single-File HTML5 Web Tools & Developer Utilities",
@@ -2271,7 +2271,7 @@ async function renderLlmsTxt(env, siteOrigin) {
   const works = (
     (
       await env.DB.prepare(
-        "SELECT id, title, description, category, credit FROM works WHERE status='published' ORDER BY CASE category WHEN 'game' THEN 0 WHEN 'visual' THEN 1 ELSE 2 END, created_at ASC",
+        "SELECT id, title, description, category, credit, status, review_note, COALESCE(NULLIF(content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=works.current_version_id), 0) AS content_bytes FROM works WHERE status='published' ORDER BY CASE category WHEN 'game' THEN 0 WHEN 'visual' THEN 1 ELSE 2 END, created_at ASC",
       ).all()
     ).results || []
   ).filter(isWorkIndexable);
@@ -2340,7 +2340,7 @@ async function renderFeedXml(env, siteOrigin) {
   const works = (
     (
       await env.DB.prepare(
-        "SELECT id, title, description, category, credit, created_at FROM works WHERE status='published' ORDER BY created_at DESC LIMIT 100",
+        "SELECT id, title, description, category, credit, status, review_note, created_at, COALESCE(NULLIF(content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=works.current_version_id), 0) AS content_bytes FROM works WHERE status='published' ORDER BY created_at DESC LIMIT 100",
       ).all()
     ).results || []
   ).filter(isWorkIndexable);
@@ -2701,7 +2701,7 @@ async function renderLaunch(env, siteOrigin) {
   const toolCount = enriched.filter((w) => w.category === "tool").length;
 
   const launchUrl = `${siteOrigin}/launch`;
-  const titleText = "OneHTML Launch Hub — Featured Single-File Drops, Free 7d Spotlight & Pro";
+  const titleText = "Launch Hub — Featured Drops, 7d Spotlight & Pro — OneHTML";
   const descText =
     "Explore flagship single-file HTML5 drops and 4 curated collections. Claim a free 7-day spotlight without login or reserve Pro watermark-free embeds.";
   const ogImage = featuredDrops[0]
@@ -3135,7 +3135,7 @@ async function renderSitemap(env, siteOrigin) {
   const works = (
     (
       await env.DB.prepare(
-        "SELECT id, title, description, created_at FROM works WHERE status='published' ORDER BY created_at DESC",
+        "SELECT id, title, description, status, review_note, created_at, COALESCE(NULLIF(content_bytes, 0), (SELECT v.content_bytes FROM work_versions v WHERE v.id=works.current_version_id), 0) AS content_bytes FROM works WHERE status='published' ORDER BY created_at DESC",
       ).all()
     ).results || []
   ).filter(isWorkIndexable);

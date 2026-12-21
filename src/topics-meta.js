@@ -14,7 +14,7 @@ export const TOPIC_SEO_CONFIG = {
     path: "/topics/ai-artifacts",
     label: "✨ Claude & AI Artifacts",
     label_zh: "✨ Claude & AI 作品",
-    title: "Claude Artifacts & AI-Generated Single-File HTML5 Web Apps — OneHTML",
+    title: "Claude Artifacts & AI Single-File HTML5 Web Apps — OneHTML",
     title_zh: "Claude Artifacts 与 AI 生成单文件 HTML5 网页应用及小游戏 — OneHTML",
     description:
       "Play curated Claude Artifacts, GPT-5 web games, and AI-generated single-file HTML5 simulations inside OneHTML's isolated zero-trust sandbox.",
@@ -43,7 +43,7 @@ export const TOPIC_SEO_CONFIG = {
     path: "/topics/13kb-demoscene",
     label: "⚡ 13KB & Demoscene Gems",
     label_zh: "⚡ 13KB & 极客体积奇迹",
-    title: "13KB HTML5 Games, js13k Classics & Demoscene Micro-Creations — OneHTML",
+    title: "13KB HTML5 Games, js13k Classics & Demoscene Art — OneHTML",
     title_zh: "13KB 极客 HTML5 游戏、js13k 经典与超轻量代码奇迹 — OneHTML",
     description:
       "Explore 13KB HTML5 games, js13k winners, procedural micro-roguelikes, and demoscene miracles packed into a single self-contained HTML file.",
@@ -71,7 +71,7 @@ export const TOPIC_SEO_CONFIG = {
     path: "/topics/physics-simulation",
     label: "🎛️ Physics & Simulation",
     label_zh: "🎛️ 物理引擎与模拟",
-    title: "Interactive HTML5 Physics Engines, WebGL Fluid & Sand Simulations — OneHTML",
+    title: "HTML5 Physics Engines, WebGL Fluid & Sand Demos — OneHTML",
     title_zh: "HTML5 交互物理引擎、WebGL 流体力学与落沙模拟实验室 — OneHTML",
     description:
       "Play real-time HTML5 physics simulations, WebGL Navier-Stokes fluid shaders, cellular automata, falling-sand toys, and rigid-body pinball engines.",
@@ -100,7 +100,7 @@ export const TOPIC_SEO_CONFIG = {
     path: "/topics/webaudio-synth",
     label: "🎹 Web Audio & Synth",
     label_zh: "🎹 Web Audio & 合成器音效",
-    title: "Web Audio API Synthesizers, Chiptune Studios & Procedural Sound — OneHTML",
+    title: "Web Audio Synthesizers, Chiptune & Sound Studios — OneHTML",
     title_zh: "Web Audio API 网页合成器、8-Bit 芯片音乐工作站与程序化音效 — OneHTML",
     description:
       "Experiment with zero-dependency Web Audio API synthesizers, 8-bit chiptune sequencers, audio visualizers, and games with procedural sound effects.",
@@ -128,7 +128,7 @@ export const TOPIC_SEO_CONFIG = {
     path: "/topics/dev-productivity",
     label: "🛠️ Dev & Productivity Tools",
     label_zh: "🛠️ 开发者与生产力工具",
-    title: "Zero-Dependency Single-File Developer Tools & Local Web Utilities — OneHTML",
+    title: "Zero-Dependency Single-File Developer Tools Online — OneHTML",
     title_zh: "零依赖单文件开发者工具与本地隐私生产力套件 — OneHTML",
     description:
       "Run offline single-file HTML5 dev tools: Mermaid studios, CSV/SQL pivot benches, JWT/Diff/Cron debuggers, Markdown mindmaps, and JSON/Regex labs.",
@@ -174,7 +174,7 @@ export const TOPIC_SEO_CONFIG = {
     path: "/topics/ai-physics-lens",
     label: "🔬 AI & Physics Lens",
     label_zh: "🔬 AI 与物理透视镜",
-    title: "AI & Physics Lens — Transformer Visualizers & Real-Time HTML5 Simulations — OneHTML",
+    title: "AI Physics Lens — WebGL, Fluid & Transformer Demos — OneHTML",
     title_zh: "AI 与物理透视镜 · 注意力机制可视化与实时物理模拟 — OneHTML",
     description:
       "Explore AI interpretability sandboxes, NanoGPT Transformer attention lenses, WebGL fluid shaders, cellular automata, and 3D worlds in single-file HTML.",
@@ -191,7 +191,7 @@ export const TOPIC_SEO_CONFIG = {
     path: "/topics/geek-miracles",
     label: "💎 Geek Code Miracles",
     label_zh: "💎 极客代码奇迹",
-    title: "Geek Code Miracles — 13KB WebGL Engines, Demoscene & Single-File Engineering — OneHTML",
+    title: "Geek Code Miracles — 13KB WebGL & Demoscene Art — OneHTML",
     title_zh: "极客代码奇迹 · 13KB WebGL 引擎与单文件极限工程艺术 — OneHTML",
     description:
       "Extreme single-file HTML5 engineering: 13KB WebGL 3D Quake engines, raycast twin-stick shooters, procedural chiptune studios, and 3D worlds.",
@@ -208,7 +208,7 @@ export const TOPIC_SEO_CONFIG = {
     path: "/topics/zero-upload-devkit",
     label: "🔒 Zero-Upload DevKit",
     label_zh: "🔒 零上传开发者工具箱",
-    title: "Zero-Upload DevKit — Privacy-First Local HTML5 Developer Tools — OneHTML",
+    title: "Zero-Upload DevKit — Local Privacy-First HTML5 Tools — OneHTML",
     title_zh: "零上传开发者工具箱 · 100% 本地隐私安全的单文件开发套件 — OneHTML",
     description:
       "Process sensitive data 100% locally in a zero-network HTML5 sandbox (connect-src none). Includes CSV/SQL pivot, JWT/Diff/Cron, Mermaid, and JSON/Regex.",
@@ -234,7 +234,7 @@ export const LEADERBOARD_SEO_CONFIG = {
   path: "/leaderboard",
   label: "🏆 Leaderboard",
   label_zh: "🏆 排行榜",
-  title: "Top Single-File HTML5 Games, AI Artifacts & Web Tools Leaderboard — OneHTML",
+  title: "Top Single-File HTML5 Games & AI Tools Leaderboard — OneHTML",
   title_zh: "单文件 HTML5 作品排行榜 · 社区最受欢迎小游戏与 AI 工具 — OneHTML",
   description:
     "Browse the community leaderboard of top-played single-file HTML5 games, Claude Artifacts, WebGL experiments, and zero-dependency web tools.",
