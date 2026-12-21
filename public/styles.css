@@ -448,7 +448,6 @@ h1 em:after {
   font-size: 12px;
   text-decoration: none;
 }
-}
 .featured {
   position: relative;
   transform: rotate(2deg);
@@ -1588,6 +1587,48 @@ h2 {
   width: 375px;
   max-width: 100%;
   border: 1px solid #d8d7cd;
+}
+.stage-viewport.is-document-view {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: #000;
+  border-radius: 0;
+}
+.stage-viewport.is-document-view .stage-frame-container,
+.stage-viewport.is-document-view iframe {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.document-exit {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 10px;
+  z-index: 3;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(18, 43, 32, 0.88);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+html.pg-document-open,
+html.pg-document-open body {
+  overflow: hidden;
+}
+html.pg-document-open .mobile-nav {
+  display: none;
 }
 .playground-iframe {
   width: 100%;
@@ -3267,6 +3308,10 @@ a.tech-tag:hover {
   .mobile-nav-item svg {
     width: 17px;
     height: 17px;
+  }
+  .mobile-nav-emoji {
+    font-size: 16px;
+    line-height: 17px;
   }
   .mobile-nav-item.active {
     color: var(--orange-dark);

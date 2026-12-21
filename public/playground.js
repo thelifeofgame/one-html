@@ -1212,11 +1212,43 @@ function bindPlaygroundEvents({ state, t, icon, toast, openUpload, openVersionUp
     });
   });
 
+  const showDocumentView = (target, on) => {
+    target.classList.toggle("is-document-view", on);
+    target.querySelector(".document-exit")?.remove();
+    document.documentElement.classList.toggle("pg-document-open", on);
+    if (!on) {
+      if (target._restoreParent) {
+        target._restoreParent.appendChild(target);
+        target._restoreParent = null;
+      }
+      return;
+    }
+    if (target.parentElement !== document.body) {
+      target._restoreParent = target.parentElement;
+      document.body.appendChild(target);
+    }
+    const exit = document.createElement("button");
+    exit.type = "button";
+    exit.className = "document-exit";
+    exit.textContent = t("Back", "返回");
+    exit.addEventListener("click", (event) => {
+      event.stopPropagation();
+      showDocumentView(target, false);
+    });
+    target.appendChild(exit);
+  };
+
   btnFullscreen?.addEventListener("click", () => {
     const target = stageViewport || document.getElementById("pg-frame-container");
     if (!target) return;
+    const phone = window.matchMedia("(hover: none) and (pointer: coarse), (max-width: 800px)").matches;
+    if (phone) {
+      showDocumentView(target, !target.classList.contains("is-document-view"));
+      return;
+    }
     if (!document.fullscreenElement) {
-      target.requestFullscreen?.() || target.webkitRequestFullscreen?.();
+      const request = target.requestFullscreen?.({ navigationUI: "hide" }) || target.webkitRequestFullscreen?.();
+      if (request?.catch) request.catch(() => showDocumentView(target, true));
     } else {
       document.exitFullscreen?.() || document.webkitExitFullscreen?.();
     }

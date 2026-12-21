@@ -1331,6 +1331,12 @@ test("frontend app.js and playground.js implement canonical /work/:id navigation
   assert.match(pgSource, /\(Remix\)/);
   assert.match(pgSource, /variant:\s*"adapted"/);
   assert.match(pgSource, /2 \* 1024 \* 1024/);
+  assert.match(appSource, /function openWorkLikeABrowser/);
+  assert.match(appSource, /function wantsBrowserDocument/);
+  assert.match(appSource, /\/play\?count=0/);
+  assert.match(appSource, /referrerPolicy = "no-referrer"/);
+  assert.match(pgSource, /is-document-view/);
+  assert.match(pgSource, /document-exit/);
 });
 
 test("PATCH /api/works/:id and admin publish_now support editing existing code and metadata safely", async (t) => {

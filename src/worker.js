@@ -1720,12 +1720,12 @@ async function renderWorkDetail(work, env, siteOrigin) {
       </div>
 
       <div class="player-actions showcase-player-actions" id="showcase-player-actions">
+        <button class="button button-outline" data-action="showcase-fullscreen" data-target-work="${htmlEscape(work.id)}">Fullscreen</button>
         <button class="button button-outline" type="button" data-action="prev-work" title="Previous creation (←)">← <span>Prev</span></button>
         <button class="button button-outline" type="button" data-action="next-work" title="Next creation (→)"><span>Next</span> →</button>
         <button class="button button-outline" data-like="${htmlEscape(work.id)}" aria-label="Like ${htmlEscape(work.title)}">♥ <span>${likesCount}</span></button>
         <button class="button button-outline" data-save="${htmlEscape(work.id)}"><span>Save</span></button>
         <button class="button button-outline" type="button" data-action="showcase-reload-player" data-target-work="${htmlEscape(work.id)}" title="Reload sandbox">↻ <span>Reload</span></button>
-        <button class="button button-outline" data-action="showcase-fullscreen" data-target-work="${htmlEscape(work.id)}">Fullscreen</button>
         <a class="button button-outline" href="${siteOrigin}/preview?work=${htmlEscape(work.id)}" data-open-preview="${htmlEscape(work.id)}">Open in Preview</a>
         ${officialUrl ? `<a class="button button-primary" href="${htmlEscape(officialUrl)}" target="_blank" rel="noopener">Visit Official Website ↗</a>` : ""}
         <a class="button button-outline" href="/api/works/${htmlEscape(work.id)}/download" download="${htmlEscape(work.id)}.html" data-download-work="${htmlEscape(work.id)}">⬇ Download .html</a>
