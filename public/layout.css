@@ -185,6 +185,9 @@ dialog.medium {
   justify-content: space-between;
   gap: 20px;
 }
+.player-heat {
+  display: none;
+}
 .player-heading {
   display: flex;
   align-items: center;
@@ -1367,10 +1370,14 @@ dialog[open]::backdrop {
     padding-top: env(safe-area-inset-top, 0px);
   }
   .header-inner {
-    height: 56px;
-    flex-wrap: nowrap;
+    height: auto;
+    min-height: 52px;
+    flex-wrap: wrap;
     align-items: center;
-    padding-top: 0;
+    justify-content: flex-start;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    row-gap: 6px;
     gap: 8px;
     width: calc(100% - 24px);
   }
@@ -1386,9 +1393,28 @@ dialog[open]::backdrop {
     font-size: 28px;
   }
   .header-actions {
-    gap: 6px;
+    display: contents;
+  }
+  .header-stats {
+    display: flex;
+    order: 8;
+    flex: 1 0 100%;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 0;
+    padding: 7px 12px;
+    font-size: 13px;
+    box-sizing: border-box;
+  }
+  .header-stats .stats-label,
+  .player-heat .stats-label {
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .language-button {
     margin-left: auto;
-    flex-wrap: nowrap;
   }
   .header-actions > .text-button {
     display: inline-flex;
@@ -1616,7 +1642,27 @@ dialog[open]::backdrop {
     height: 40px;
   }
   .player-header {
+    flex-wrap: wrap;
     padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 10px;
+  }
+  .player-heat {
+    display: flex;
+    order: -1;
+    flex: 1 0 100%;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    margin: 0 0 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #f6f6ee;
+    border: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .player-heading {
+    flex: 1;
+    min-width: 0;
   }
   .player-heading p {
     font-size: 12px;
@@ -1641,38 +1687,65 @@ dialog[open]::backdrop {
     white-space: normal;
     text-align: center;
   }
+  #modal-content,
   .player-actions,
+  .player-actions-grouped,
   .showcase-player-actions,
   .player-actions-row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
-  .player-actions::-webkit-scrollbar,
-  .showcase-player-actions::-webkit-scrollbar,
-  .player-actions-row::-webkit-scrollbar {
-    display: none;
-  }
-  .player-actions {
+  .player-actions,
+  .player-actions-grouped,
+  .showcase-player-actions {
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow: visible;
     padding: 10px 12px;
+  }
+  .player-actions-row,
+  .showcase-player-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    overflow: visible;
+    gap: 8px;
   }
   .player-actions .button,
   .player-actions-row .button,
   .player-actions-row a.button,
   .showcase-player-actions .button,
   .showcase-player-actions a.button {
-    flex: 0 0 auto;
-    min-height: 40px;
+    flex: 1 1 calc(50% - 8px);
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
   }
   .player-actions .report-button {
     margin-left: 0;
   }
-  [data-action="fullscreen"],
-  [data-action="showcase-fullscreen"] {
-    position: sticky;
-    left: 0;
-    z-index: 2;
+  .player-actions-row.is-secondary .button,
+  .player-actions-row.is-secondary a.button {
+    min-height: 44px;
+  }
+  .player-status:empty,
+  #showcase-player-status:empty {
+    display: none;
+  }
+  .player-actions [data-action="fullscreen"],
+  .player-actions-row [data-action="fullscreen"],
+  .showcase-player-actions [data-action="showcase-fullscreen"],
+  #showcase-player-actions [data-action="showcase-fullscreen"] {
+    position: static;
+    flex: 1 0 100%;
+    min-height: 48px;
+    font-size: 15px;
+    font-weight: 700;
     background: var(--ink);
     color: #fff;
     border-color: var(--ink);

@@ -1337,6 +1337,10 @@ test("frontend app.js and playground.js implement canonical /work/:id navigation
   assert.match(appSource, /referrerPolicy = "no-referrer"/);
   assert.match(pgSource, /is-document-view/);
   assert.match(pgSource, /document-exit/);
+  assert.match(appSource, /class="player-heat"/);
+  const layoutSource = await readFile(new URL("../public/layout.css", import.meta.url), "utf8");
+  assert.match(layoutSource, /\.player-actions-row \[data-action="fullscreen"\][\s\S]*?flex:\s*1 0 100%/);
+  assert.match(layoutSource, /\.header-stats\s*\{[^}]*display:\s*flex/);
 });
 
 test("PATCH /api/works/:id and admin publish_now support editing existing code and metadata safely", async (t) => {
