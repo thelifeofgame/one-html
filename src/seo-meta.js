@@ -1006,6 +1006,42 @@ export const CURATED_WORK_METADATA = {
           "支持长按丝滑加速进入超光速跃迁，松手柔和巡航",
           "纯 HTML5 Canvas 2D 零外部依赖，毫秒级首帧启动"
       ]
+  },
+  "fractal-explorer": {
+      "seoTitle": "Fractal Explorer — 40 Fractals in 2D and 3D — OneHTML",
+      "metaDescription": "Play Fractal Explorer by Fabrice-breizh: 36 interactive 2D fractals plus 4 realtime WebGL2 3D views, six languages including Chinese, MIT, offline.",
+      "tags": [
+          "#Fractal",
+          "#WebGL2",
+          "#Mandelbulb",
+          "#GenerativeArt",
+          "#HTML5",
+          "#SingleFileHTML"
+      ],
+      "sentences": [
+          "Fractal Explorer by Fabrice-breizh is a single-file offline HTML work with 36 interactive planar fractals and 4 realtime WebGL2 3D fractals.",
+          "The realtime set is Mandelbulb, Mandelbox, Menger Sponge, and Quaternion Julia, drawn in the browser with no external scripts.",
+          "Drag to pan and scroll or pinch to zoom the plane set, then switch into a 3D fractal and orbit the rendered shape.",
+          "The interface ships in six languages, including Chinese, and the hosted copy keeps the MIT license notice above the original file.",
+          "Open Fractal Explorer in OneHTML's isolated sandbox and explore the set on desktop or a phone."
+      ],
+      "sentences_zh": [
+          "《分形探索器》由 Fabrice-breizh 以 MIT 许可发布，是一份可离线打开的单文件 HTML：36 个可交互平面分形，外加 4 个 WebGL2 实时三维分形。",
+          "实时三维包括 Mandelbulb、Mandelbox、Menger Sponge 与 Quaternion Julia，全部在浏览器内绘制，没有外部脚本。",
+          "平面分形可以拖拽平移，并用滚轮或双指缩放；再点开一个三维分形即可看到实时画面。",
+          "界面提供含中文在内的 6 种语言。托管副本仅在文件最上方补上完整 MIT 许可注释，作品逻辑未改。",
+          "在 OneHTML 隔离沙箱中用桌面或手机打开即可探索。"
+      ],
+      "highlights": [
+          "36 Interactive 2D Fractals plus 4 Realtime WebGL2 3D Sets",
+          "Mandelbulb, Mandelbox, Menger Sponge, and Quaternion Julia",
+          "Six UI Languages Including Chinese, MIT, Single-File Offline"
+      ],
+      "highlights_zh": [
+          "36 个可交互平面分形，加 4 个 WebGL2 实时三维",
+          "含 Mandelbulb、Mandelbox、Menger Sponge、Quaternion Julia",
+          "含中文在内的 6 种界面语言，MIT，单文件离线"
+      ]
   }
 };
 

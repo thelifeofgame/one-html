@@ -880,6 +880,32 @@ export const CATALOG_CURATION_META = {
       "8KB极简画布",
       "Show HN爆款"
     ]
+  },
+  "fractal-explorer": {
+    "collections": [
+      "physics-simulation",
+      "geek-miracles"
+    ],
+    "featured_rank": 90,
+    "related_ids": [
+      "glsl-raymarching-studio",
+      "nodal-cymatics",
+      "spectral-horn"
+    ],
+    "tags_en": [
+      "Fractal",
+      "WebGL2",
+      "Mandelbulb",
+      "2D and 3D",
+      "Offline single file"
+    ],
+    "tags_zh": [
+      "分形",
+      "WebGL2三维",
+      "Mandelbulb",
+      "单文件离线",
+      "六种语言"
+    ]
   }
 };
 

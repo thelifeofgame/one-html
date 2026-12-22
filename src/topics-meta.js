@@ -91,6 +91,7 @@ export const TOPIC_SEO_CONFIG = {
       "glsl-raymarching-studio",
       "spectral-horn",
       "nodal-cymatics",
+      "fractal-explorer",
     ],
     pattern: /physics|simulation|fluid|sand|pinball|suika|automata|gravity/i,
   },

@@ -1735,5 +1735,55 @@
       "8KB极简画布",
       "Show HN爆款"
     ]
+  },
+  {
+    "id": "fractal-explorer",
+    "title": "Fractal Explorer — 40 Fractals in 2D and 3D",
+    "title_zh": "分形探索器 · 40 种平面与实时三维分形",
+    "description": "Single-file offline Fractal Explorer by Fabrice-breizh under MIT: 36 interactive planar fractals, plus 4 realtime WebGL2 3D fractals (Mandelbulb, Mandelbox, Menger Sponge, Quaternion Julia), with 6 interface languages including Chinese.",
+    "description_zh": "Fabrice-breizh 的单文件离线分形探索器（MIT）：36 个可交互平面分形，以及 4 个 WebGL2 实时三维分形（Mandelbulb、Mandelbox、Menger Sponge、Quaternion Julia），界面含中文在内的 6 种语言。",
+    "category": "visual",
+    "credit": "Fabrice-breizh",
+    "license": "MIT",
+    "controls": "Drag to pan and scroll or pinch to zoom on 2D fractals. Open Mandelbulb, Mandelbox, Menger Sponge, or Quaternion Julia for realtime WebGL2.",
+    "controls_zh": "平面分形可拖拽平移，滚轮或双指缩放。可打开 Mandelbulb、Mandelbox、Menger Sponge、Quaternion Julia 四个 WebGL2 实时三维分形。",
+    "source_url": "https://github.com/Fabrice-breizh/Fractales-Explorer",
+    "cover": "/covers/fractal-explorer.png",
+    "source_file": "collections/sources/fractal-explorer.html",
+    "original_filename": "fractales.html",
+    "versions": [
+      {
+        "file": "fractal-explorer.html",
+        "original_filename": "fractales.html",
+        "sha256": "7733c7de6ca68f17f521ac924765767ebe152735ec7f66b81dec366341c1d1fa",
+        "license": "MIT",
+        "source_revision": "9923aab9064fc5d9bd5781ab21640cc4d4b4651f",
+        "source_note": "托管副本在文件最上方增加了 HTML 注释，写入完整 MIT 许可（Copyright (c) 2026 Fabrice-breizh 与 Permission 全文），以便副本带上版权声明和许可正文。作品逻辑未改，其余字节与提交 9923aab9064fc5d9bd5781ab21640cc4d4b4651f 的 fractales.html 一致。"
+      }
+    ],
+    "collections": [
+      "physics-simulation",
+      "geek-miracles"
+    ],
+    "featured_rank": 90,
+    "related_ids": [
+      "glsl-raymarching-studio",
+      "nodal-cymatics",
+      "spectral-horn"
+    ],
+    "tags_en": [
+      "Fractal",
+      "WebGL2",
+      "Mandelbulb",
+      "2D and 3D",
+      "Offline single file"
+    ],
+    "tags_zh": [
+      "分形",
+      "WebGL2三维",
+      "Mandelbulb",
+      "单文件离线",
+      "六种语言"
+    ]
   }
 ]
