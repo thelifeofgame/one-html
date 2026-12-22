@@ -215,3 +215,15 @@
   - 同一宽度打开作品弹窗：「全屏」单独一行，宽约一屏、高 48，点在按钮中间能点中它。上一个、下一个、收藏、重载、随机试玩、分享左右都在屏幕内。弹窗顶部同样有 24 小时和总访问。
   - 主站与 Cloudflare 备用站首页都已换成这版样式。
 - **未完成**：没有向 Reddit、HN、X、V2EX 发帖。
+
+## 2026-12-22（上架 Fractal Explorer）
+- **起因**：老板批准把 Fabrice-breizh 的 Fractal Explorer 作为已发布精选作品上架。沙箱里收藏存不住，已知并接受，这次不改沙箱策略，也不改分形程序。
+- **已上线**（提交 `9f1527f`）：
+  1. 作品 id `fractal-explorer`。来源固定为仓库 Fractales-Explorer 的提交 `9923aab9064fc5d9bd5781ab21640cc4d4b4651f`。文件最上方加了完整 MIT 许可注释，其余字节与该提交的 `fractales.html` 一致。
+  2. 封面用该提交里的 `assets/mandelbrot.png`，本地裁成 1200×630，不外链 GitHub。登记进已有专题 physics-simulation 与 geek-miracles。主列表仍按赞助金额、点赞、再按提交从旧到新。
+  3. 公开页：https://onehtmlapp.com/work/fractal-explorer
+- **验证**：
+  - `npm test` 85/85 通过。
+  - 本地 `http://127.0.0.1:4391/work/fractal-explorer`、Cloudflare `https://onehtml.onehtml.workers.dev/work/fractal-explorer`、主站公开页均为 200。本机 `systemctl --user restart onehtml.service` 失败：当前账号没有 ubuntu 的用户 systemd。运行中的 `node --watch` 已能读到这件作品，没有改用别的办法重启别人的服务。
+  - 浏览器：桌面打开作品页并进入沙箱，2D 拖动后地址里的视图坐标有变化。约 390 宽（工具视口 375）点「全屏」离开主站，进入 `sandbox.onehtmlapp.com/play/` 整页。点开 Mandelbulb 3D 后页面进入三维，画面画出金色 Mandelbulb。点收藏出现原文：Save failed. Browser storage is unavailable or full. Export your favorites before freeing space.
+- **未完成**：没有向 Reddit、HN、X、V2EX 发帖。收藏仍失败，按约定不修。
