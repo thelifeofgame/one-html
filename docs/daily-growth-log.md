@@ -227,3 +227,13 @@
   - 本地 `http://127.0.0.1:4391/work/fractal-explorer`、Cloudflare `https://onehtml.onehtml.workers.dev/work/fractal-explorer`、主站公开页均为 200。本机 `systemctl --user restart onehtml.service` 失败：当前账号没有 ubuntu 的用户 systemd。运行中的 `node --watch` 已能读到这件作品，没有改用别的办法重启别人的服务。
   - 浏览器：桌面打开作品页并进入沙箱，2D 拖动后地址里的视图坐标有变化。约 390 宽（工具视口 375）点「全屏」离开主站，进入 `sandbox.onehtmlapp.com/play/` 整页。点开 Mandelbulb 3D 后页面进入三维，画面画出金色 Mandelbulb。点收藏出现原文：Save failed. Browser storage is unavailable or full. Export your favorites before freeing space.
 - **未完成**：没有向 Reddit、HN、X、V2EX 发帖。收藏仍失败，按约定不修。
+
+## 2026-12-23（备用站补齐 6 件已发布作品）
+- **起因**：主站已发布的 6 件作品在 Cloudflare 备用站打不开。主站为准，只补数据，不改作品、排序规则、置顶文案和沙箱。
+- **已补到备用站的 id**：`ai-photoshoot-prompt-builder-mindlyflow`、`dawat-deck-relay-powerpoint-slide-compare`、`mime-picnic-christmas-charades`、`nebular-hyper-lane-dreadnought`、`fuxxugxuxuu`、`game-hub`。待审的 `apple-of-fortune` 没有发布。
+- **验证**：
+  - `npm test` 85/85 通过。
+  - 备用站这 6 个 `/work/<id>` 都是 200。前 4 件没有 noindex，出现在首页、网址图和订阅源。后 2 件是 `noindex, nofollow`，首页能看到，网址图和订阅源都没有。
+  - 主站与备用站首页都是 41 张卡，网址图都是 60 条，订阅源都是 39 条，路径差集为零。
+  - 浏览器打开备用站的 AI Photoshoot Prompt Builder 和 GAME HUB，都是作品页，不是 404。
+- **未对齐**：备用站没有这 6 位作者的会员记录，所以没有拷贝会员号。页面仍显示原署名。Dawat 的 5 美元已联系赞助、NEBULAR 的 1 个赞没有跟着过去。没有向 Reddit、HN、X、V2EX 发帖。
