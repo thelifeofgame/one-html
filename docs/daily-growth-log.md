@@ -237,3 +237,14 @@
   - 主站与备用站首页都是 41 张卡，网址图都是 60 条，订阅源都是 39 条，路径差集为零。
   - 浏览器打开备用站的 AI Photoshoot Prompt Builder 和 GAME HUB，都是作品页，不是 404。
 - **未对齐**：备用站没有这 6 位作者的会员记录，所以没有拷贝会员号。页面仍显示原署名。Dawat 的 5 美元已联系赞助、NEBULAR 的 1 个赞没有跟着过去。没有向 Reddit、HN、X、V2EX 发帖。
+
+## 2026-12-25（备用站补上 costa-neon）
+- **起因**：主站已发布的 `costa-neon` 在 Cloudflare 备用站打不开。主站为准，只补这一件的数据和封面，不改作品、说明、署名、许可证、排序、置顶文案和沙箱。说明太短，继续不收录。
+- **已补**：作品 id `costa-neon`（游戏，署名 Otávio，说明 Simply game）。源文件按原版本写入备用站存储。封面 `/covers/costa-neon.png` 随 Workers 资源发布。待审的 `apple-of-fortune` 没有发布。
+- **验证**：
+  - `npm test` 85/85 通过。
+  - 主站、本机 `127.0.0.1:4391`、备用站的 `/work/costa-neon` 都是 200，响应头都是 `X-Robots-Tag: noindex, nofollow`。三端封面都是 200，体积 291282 字节。
+  - 主站与备用站首页都是 42 张卡，都能看到这一件。网址图都是 60 条，路径差集为零，都没有 `costa-neon`。订阅源体积一致，也都没有这一条。
+  - 浏览器打开备用站作品页，标题是 Costa neon — OneHTML，页面上有署名 Otávio 和 Play Costa neon，不是 404。
+  - 本机 `systemctl --user restart onehtml.service` 失败：当前账号是 openbot，用户级 systemd 连不上 ubuntu 的服务。主站这一页本来就能打开，没有改用别的办法重启。
+- **未对齐**：备用站没有这位作者的会员记录，所以没有拷贝会员号。页面仍显示 Otávio。没有向 Reddit、HN、X、V2EX 发帖。
