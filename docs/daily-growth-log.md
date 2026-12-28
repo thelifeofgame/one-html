@@ -257,3 +257,11 @@
   - 主站与备用站文档标题都是 `Echoes of the Void — Particle Constellation — OneHTML`。两边 meta description 原文都是 `Play Echoes of the Void: Particle Constellation — an interactive single-file HTML5 creation... Free 17KB single-file HTML5 game in OneHTML sandbox.`，147 字。浏览器打开备用站后，标签标题也是这一句。
   - `costa-neon`、`fuxxugxuxuu`、`game-hub` 在主站和备用站都是 200，响应头与页面都是 `noindex, nofollow`，网址图里都没有。沙箱首页仍是 404，`/play/` 试探仍是 403，都带 noindex。
   - 本机 `node --watch` 已读到改动。没有重启 ubuntu 的用户级 systemd。
+
+## 2026-12-28（Fractal Explorer 数量更正）
+- **改动**：只改 `fractal-explorer` 这一页的旧数字和三维名单。作品文件没动。目录标题和中英文说明，以及这一页的文档标题、简介、正文和要点，改为目录 46 项、三维组 5 项：Mandelbulb 3D、Mandelbox 3D、Menger Sponge、Sierpiński Tetrahedron、Quaternion Julia 3D。拖拽缩放、六种语言、MIT 和沙箱那几句留着。薄内容闸门和沙箱没放宽。中文副标题 `title_zh` 不在这次范围内，中文「关于」标题里仍是「40 种」。
+- **验证**：
+  - `npm test` 86/86 通过。
+  - 主站与 `https://onehtml.onehtml.workers.dev/work/fractal-explorer` 的文档标题都是 `Fractal Explorer — 46 Fractals, 5 in 3D — OneHTML`。浏览器在中文和英文下，标签标题都是这一句。
+  - 英文正文前两句、中文正文前两句与给定原文一致。页面上不再出现 `40 Fractals`、`36`、`36 个` 或「4 个三维」。
+  - 没有发帖。没有重启 ubuntu 的用户级 systemd。本机 `node --watch` 已读到改动。

@@ -650,6 +650,9 @@ function computeDocumentTitle() {
   if (openWorkId === "echoes-of-the-void") {
     return "Echoes of the Void — Particle Constellation — OneHTML";
   }
+  if (openWorkId === "fractal-explorer") {
+    return "Fractal Explorer — 46 Fractals, 5 in 3D — OneHTML";
+  }
   if (state.work) {
     return `${title(state.work)} — OneHTML`;
   }

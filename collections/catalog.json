@@ -1738,10 +1738,10 @@
   },
   {
     "id": "fractal-explorer",
-    "title": "Fractal Explorer — 40 Fractals in 2D and 3D",
+    "title": "Fractal Explorer — 46 Fractals, 5 in 3D",
     "title_zh": "分形探索器 · 40 种平面与实时三维分形",
-    "description": "Single-file offline Fractal Explorer by Fabrice-breizh under MIT: 36 interactive planar fractals, plus 4 realtime WebGL2 3D fractals (Mandelbulb, Mandelbox, Menger Sponge, Quaternion Julia), with 6 interface languages including Chinese.",
-    "description_zh": "Fabrice-breizh 的单文件离线分形探索器（MIT）：36 个可交互平面分形，以及 4 个 WebGL2 实时三维分形（Mandelbulb、Mandelbox、Menger Sponge、Quaternion Julia），界面含中文在内的 6 种语言。",
+    "description": "Single-file offline Fractal Explorer by Fabrice-breizh under MIT: 46 fractals in the catalog, including 5 in the 3D group (Mandelbulb 3D, Mandelbox 3D, Menger Sponge, Sierpiński Tetrahedron, Quaternion Julia 3D), with 6 interface languages including Chinese.",
+    "description_zh": "Fabrice-breizh 的单文件离线分形探索器（MIT）：目录 46 项，其中三维组 5 项（Mandelbulb 3D、Mandelbox 3D、Menger Sponge、Sierpiński Tetrahedron、Quaternion Julia 3D），界面含中文在内的 6 种语言。",
     "category": "visual",
     "credit": "Fabrice-breizh",
     "license": "MIT",
