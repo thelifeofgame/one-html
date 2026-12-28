@@ -1906,3 +1906,104 @@ test("SEO Audit 2026-12-21 (P0/P1): 11+ hub/topic/card/work titles stay <=68 cha
     "Published UGC marked [noindex] in review_note must be gated noindex",
   );
 });
+
+test("Echoes of the Void uses a specific Particle Constellation title while thin works stay noindex", async (t) => {
+  const f = await fixture(t);
+  const now = Date.now();
+  const description =
+    "Particle Constellation — an interactive single-file HTML5 creation running in OneHTML's isolated sandbox.";
+  await f.store.DB.prepare(
+    `INSERT INTO works (id, title, description, category, credit, source_url, license, status, object_key, cover, created_at, content_bytes)
+     VALUES (?, ?, ?, 'game', ?, '', '', 'published', ?, 'custom', ?, ?)`,
+  )
+    .bind(
+      "echoes-of-the-void",
+      "Echoes of the Void",
+      description,
+      "OneHTML",
+      "versions/echoes-of-the-void/test.html",
+      now,
+      12000,
+    )
+    .run();
+
+  const thinWorks = [
+    {
+      id: "costa-neon",
+      title: "Costa neon",
+      description: "Simply game",
+    },
+    {
+      id: "fuxxugxuxuu",
+      title: "Fuxxugxuxuu",
+      description: "Hcdgfuxusvcuc",
+    },
+    {
+      id: "game-hub",
+      title: "GAME HUB",
+      description: "A short static intro page.",
+    },
+  ];
+  for (const work of thinWorks) {
+    await f.store.DB.prepare(
+      `INSERT INTO works (id, title, description, category, credit, source_url, license, status, object_key, cover, created_at, content_bytes)
+       VALUES (?, ?, ?, 'game', 'OneHTML', '', '', 'published', ?, 'custom', ?, 8000)`,
+    )
+      .bind(work.id, work.title, work.description, `versions/${work.id}/test.html`, now)
+      .run();
+    assert.equal(
+      isWorkIndexable({ ...work, category: "game", status: "published" }),
+      false,
+      `${work.id} must stay out of the index`,
+    );
+  }
+
+  const page = await f.request("/work/echoes-of-the-void");
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(
+    html,
+    /<title>Echoes of the Void — Particle Constellation — OneHTML<\/title>/,
+  );
+  const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(
+    appJs,
+    /openWorkId === "echoes-of-the-void"[\s\S]{0,180}Echoes of the Void — Particle Constellation — OneHTML/,
+  );
+  const meta = html.match(/<meta name="description" content="([^"]*)"/);
+  assert.ok(meta, "work page must include a meta description");
+  const metaDescription = meta[1]
+    .replaceAll("&amp;", "&")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'");
+  assert.ok(
+    metaDescription.length <= 160,
+    `meta description must be <=160 chars (got ${metaDescription.length})`,
+  );
+  const stored = await f.store.DB.prepare(
+    "SELECT description FROM works WHERE id='echoes-of-the-void'",
+  ).first();
+  assert.equal(stored.description, description);
+
+  const generic = getWorkEnrichedDetails({
+    id: "other-short-game",
+    title: "Short Title",
+    description:
+      "A longer published game description that stays on the generic title rule and is not this one work.",
+    category: "game",
+    status: "published",
+  });
+  assert.equal(
+    generic.seoTitle,
+    "Short Title — Single-File HTML5 Game — OneHTML",
+  );
+
+  const sitemap = await (await f.request("/sitemap.xml")).text();
+  assert.match(sitemap, /\/work\/echoes-of-the-void</);
+  for (const work of thinWorks) {
+    const thinPage = await f.request(`/work/${work.id}`);
+    assert.equal(thinPage.status, 200);
+    assert.equal(thinPage.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert.doesNotMatch(sitemap, new RegExp(`/work/${work.id}<`));
+  }
+});

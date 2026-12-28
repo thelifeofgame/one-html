@@ -646,6 +646,10 @@ function computeDocumentTitle() {
     return INITIAL_SSR_TITLE;
   }
   const pathWorkMatch = location.pathname.match(/^\/work\/([a-z0-9-]+)$/);
+  const openWorkId = state.work?.id || pathWorkMatch?.[1];
+  if (openWorkId === "echoes-of-the-void") {
+    return "Echoes of the Void — Particle Constellation — OneHTML";
+  }
   if (state.work) {
     return `${title(state.work)} — OneHTML`;
   }

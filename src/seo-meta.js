@@ -1304,10 +1304,15 @@ export function getWorkEnrichedDetails(work) {
       : work.category === "visual"
         ? "HTML5 Visual Experiment"
         : "Offline HTML5 Web Tool";
+  const seoTitleOverrides = {
+    "echoes-of-the-void":
+      "Echoes of the Void — Particle Constellation — OneHTML",
+  };
   const seoTitle =
-    rawTitle.length > 0 && rawTitle.length <= 28
+    seoTitleOverrides[work.id] ||
+    (rawTitle.length > 0 && rawTitle.length <= 28
       ? `${rawTitle} — ${dynamicSeoModifier} — OneHTML`
-      : `${rawTitle || "Creation"} — OneHTML`;
+      : `${rawTitle || "Creation"} — OneHTML`);
 
   return {
     seoTitle,

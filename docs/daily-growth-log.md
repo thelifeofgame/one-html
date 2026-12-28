@@ -248,3 +248,12 @@
   - 浏览器打开备用站作品页，标题是 Costa neon — OneHTML，页面上有署名 Otávio 和 Play Costa neon，不是 404。
   - 本机 `systemctl --user restart onehtml.service` 失败：当前账号是 openbot，用户级 systemd 连不上 ubuntu 的服务。主站这一页本来就能打开，没有改用别的办法重启。
 - **未对齐**：备用站没有这位作者的会员记录，所以没有拷贝会员号。页面仍显示 Otávio。没有向 Reddit、HN、X、V2EX 发帖。
+
+## 2026-12-28（Echoes of the Void 文档标题）
+- **改动**：只给 `echoes-of-the-void` 加了具体文档标题 `Echoes of the Void — Particle Constellation — OneHTML`。短标题的通用拼接规则没改，其他作品没改。库里的说明保持原文，105 字。
+- **备用站**：改标题前这一页是 404。已按主站原样补上作品和封面，没有改说明、署名、许可证或 HTML。备用站没有这位作者的会员记录，没有拷贝会员号，页面仍显示 Artist abhi Chauhan。
+- **验证**：
+  - `npm test` 86/86 通过。
+  - 主站与备用站文档标题都是 `Echoes of the Void — Particle Constellation — OneHTML`。两边 meta description 原文都是 `Play Echoes of the Void: Particle Constellation — an interactive single-file HTML5 creation... Free 17KB single-file HTML5 game in OneHTML sandbox.`，147 字。浏览器打开备用站后，标签标题也是这一句。
+  - `costa-neon`、`fuxxugxuxuu`、`game-hub` 在主站和备用站都是 200，响应头与页面都是 `noindex, nofollow`，网址图里都没有。沙箱首页仍是 404，`/play/` 试探仍是 403，都带 noindex。
+  - 本机 `node --watch` 已读到改动。没有重启 ubuntu 的用户级 systemd。
