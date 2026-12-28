@@ -1041,7 +1041,9 @@ export const CURATED_WORK_METADATA = {
           "目录 46 项，其中三维组 5 项",
           "Mandelbulb 3D、Mandelbox 3D、Menger Sponge、Sierpiński Tetrahedron、Quaternion Julia 3D",
           "含中文在内的 6 种界面语言，MIT，单文件离线"
-      ]
+      ],
+      "controls": "Drag to pan and scroll or pinch to zoom on 2D fractals. The 3D group is Mandelbulb 3D, Mandelbox 3D, Menger Sponge, Sierpiński Tetrahedron, and Quaternion Julia 3D.",
+      "controls_zh": "平面分形可拖拽平移，滚轮或双指缩放。三维组 5 项：Mandelbulb 3D、Mandelbox 3D、Menger Sponge、Sierpiński Tetrahedron、Quaternion Julia 3D。"
   }
 };
 
@@ -1204,6 +1206,8 @@ export function getWorkEnrichedDetails(work) {
       sentences_zh: curated.sentences_zh || [],
       highlights: curated.highlights || [],
       highlights_zh: curated.highlights_zh || [],
+      controls: curated.controls || "",
+      controls_zh: curated.controls_zh || "",
       descriptionFull: curated.sentences.join(" "),
       descriptionFull_zh: (curated.sentences_zh || []).join(""),
       metaDescription: buildConciseMetaDescription(curated.metaDescription || curated.sentences, 155),

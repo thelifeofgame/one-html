@@ -265,3 +265,11 @@
   - 主站与 `https://onehtml.onehtml.workers.dev/work/fractal-explorer` 的文档标题都是 `Fractal Explorer — 46 Fractals, 5 in 3D — OneHTML`。浏览器在中文和英文下，标签标题都是这一句。
   - 英文正文前两句、中文正文前两句与给定原文一致。页面上不再出现 `40 Fractals`、`36`、`36 个` 或「4 个三维」。
   - 没有发帖。没有重启 ubuntu 的用户级 systemd。本机 `node --watch` 已读到改动。
+
+## 2026-12-28（Fractal Explorer 中文标题与操作说明）
+- **改动**：只改 `fractal-explorer`。中文标题改为「分形探索器 · 目录 46 项，三维 5 项」。操作说明改为拖拽缩放，三维组 5 项：Mandelbulb 3D、Mandelbox 3D、Menger Sponge、Sierpiński Tetrahedron、Quaternion Julia 3D。作品文件、收录闸门和沙箱没动。作品表没有操作说明这两栏，所以操作说明写在这一页自己的文案里。中文标题已写入本地库和备用站。
+- **验证**：
+  - `npm test` 86/86 通过。
+  - 浏览器切到中文后，主站和备用站的「关于」标题都是「关于《分形探索器 · 目录 46 项，三维 5 项》」，页面上不再出现「40 种」。
+  - 中文操作说明原文是：平面分形可拖拽平移，滚轮或双指缩放。三维组 5 项：Mandelbulb 3D、Mandelbox 3D、Menger Sponge、Sierpiński Tetrahedron、Quaternion Julia 3D。
+  - 没有发帖。没有重启 ubuntu 的用户级 systemd。
