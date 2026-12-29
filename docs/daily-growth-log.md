@@ -273,3 +273,17 @@
   - 浏览器切到中文后，主站和备用站的「关于」标题都是「关于《分形探索器 · 目录 46 项，三维 5 项》」，页面上不再出现「40 种」。
   - 中文操作说明原文是：平面分形可拖拽平移，滚轮或双指缩放。三维组 5 项：Mandelbulb 3D、Mandelbox 3D、Menger Sponge、Sierpiński Tetrahedron、Quaternion Julia 3D。
   - 没有发帖。没有重启 ubuntu 的用户级 systemd。
+
+## 2026-12-29（备用站补上 car-racing 与抽屉间距工具）
+- **起因**：主站已发布的 `car-racing` 和 `will-the-drawer-still-open-beside-the-bed` 在备用站打不开。主站为准，只补这两件的数据和缺的封面，不改作品、说明、署名、许可证、排序、置顶文案和沙箱。
+- **已补**：
+  - `car-racing`（游戏，署名 Govind Chaudhari，说明 Car racing game hai，5214 字节）。说明太短，继续不收录。封面 `/covers/car-racing.png` 随 Workers 资源发布，67539 字节。
+  - `will-the-drawer-still-open-beside-the-bed`（工具，署名 Jamie Mercer from Capable Group Design Build Renovations，说明 335 字，18082 字节）。来源仍是原链接。封面两边本来就是 200，没有换。这一件跟主站一样可收录。
+  - 备用站没有这两位作者的会员记录，没有拷贝会员号。页面仍显示原来的署名。待审和已拒绝的封面没有发布。
+- **验证**：
+  - `npm test` 86/86 通过。
+  - 主站与备用站这两件作品页都是 200。`car-racing` 两边响应头都是 `X-Robots-Tag: noindex, nofollow`，网址图和订阅源都没有它。封面两边都是 200，67539 字节。
+  - 抽屉这一件两边作品页都是 200，没有 noindex。网址图两边都是 62 条，都有这一条。订阅源两边都是 41 条，都有这一条。封面两边都是 200，110764 字节。
+  - 首页两边都是 45 张卡，差集为空。`echoes-of-the-void` 两边仍是 200。
+  - 浏览器打开备用站，看到 Car racing（署名 Govind Chaudhari）和 Will the drawer still open beside the bed?，都不是 404。
+  - 没有发帖。没有重启 ubuntu 的用户级 systemd。
